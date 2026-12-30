@@ -92,6 +92,8 @@ export function present(state: State, copy: Copy, now: number): Model {
     }
     case 'done': {
       const sitting = screen.rest || sit
+      const minutes = Math.round(screen.seconds / 60)
+      const time = minutes > 0 ? ui.minutes.replace('{n}', String(minutes)) : ''
       return {
         ...look,
         seated: sitting,
@@ -99,7 +101,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         routine: screen.routine.id,
         pose: posture(stand, sitting),
         title: ui.done,
-        detail: screen.rest ? ui.enough : ui.minutes.replace('{n}', String(Math.round(screen.seconds / 60))),
+        detail: screen.rest ? ui.enough : time,
         since: (now - screen.since) / 1000,
         menu: menu(state, copy),
       }

@@ -18,16 +18,16 @@ A routine takes 4 to 6 minutes. Each beat opens one petal, and eight beats fill 
 
 ## Eight routines
 
-| Routine | Moves | Minutes | Based on |
-| ------------------ | ----- | ------- | ----------------------------------------------------------------------- |
-| Jiamusi dance | 9 | 5.3 | The full demonstration of Set 5, without its section 6, which thrusts the hips |
-| Baduanjin | 10 | 5.7 | The standard form of China's General Administration of Sport |
-| Tai chi | 8 | 4.5 | Eight forms of the 24-form |
-| Yangko | 8 | 4.2 | Teaching films of the north-eastern style |
-| Five Animals | 10 | 5.9 | The standard form of China's General Administration of Sport |
-| Clapping | 10 | 4.3 | Sets published by Chinese hospitals and universities |
-| Neck and shoulders | 9 | 6.1 | NHS sitting exercises and an orthopaedic doctor's demonstration |
-| Chair exercise | 10 | 4.9 | NHS sitting exercises and chair exercise films |
+| Routine            | Moves | Minutes | Based on                                                                       |
+| ------------------ | ----- | ------- | ------------------------------------------------------------------------------ |
+| Jiamusi dance      | 9     | 5.3     | The full demonstration of Set 5, without its section 6, which thrusts the hips |
+| Baduanjin          | 10    | 5.7     | The standard form of China's General Administration of Sport                   |
+| Tai chi            | 8     | 4.5     | Eight forms of the 24-form                                                     |
+| Yangko             | 8     | 4.2     | Teaching films of the north-eastern style                                      |
+| Five Animals       | 10    | 5.9     | The standard form of China's General Administration of Sport                   |
+| Clapping           | 10    | 4.3     | Sets published by Chinese hospitals and universities                           |
+| Neck and shoulders | 9     | 6.1     | NHS sitting exercises and an orthopaedic doctor's demonstration                |
+| Chair exercise     | 10    | 4.9     | NHS sitting exercises and chair exercise films                                 |
 
 The coach is drawn live and is not a video, so it can slow down or sit down without a stutter. Each move was compared with its film beat by beat. A program also checks joint angles, hand speed, and hands that pass through the body.
 
@@ -35,12 +35,12 @@ Stop if anything feels wrong. Ask a doctor first if you have an injury or an ill
 
 ## The remote
 
-| Key | On the square | During a routine |
-| ----------- | ------------------------------------ | ------------------------------------- |
-| OK | Begin | Pause |
-| Left, right | Another routine | Previous move, next move |
-| Up, down | Down opens the options on the right | Faster, slower |
-| Back | Back to the routine | Pause, and once more for the square |
+| Key         | On the square                       | During a routine                    |
+| ----------- | ----------------------------------- | ----------------------------------- |
+| OK          | Begin                               | Pause                               |
+| Left, right | Another routine                     | Previous move, next move            |
+| Up, down    | Down opens the options on the right | Faster, slower                      |
+| Back        | Back to the routine                 | Pause, and once more for the square |
 
 **Care mode** enlarges the words, slows the pace, replaces the small print with one very large count, and reads out every choice. It is the option **Bigger, slower** on the square, and it stays on.
 
@@ -95,15 +95,15 @@ npm install
 npm run dev
 ```
 
-| Folder | Contents |
-| -------------- | --------------------------------------------------------- |
-| `src/routines` | The moves of the eight routines |
-| `src/core` | The skeleton, the seated posture, and the interpolation |
-| `src/audio` | The band, which plays live and keeps the beat for the app |
-| `src/view` | The printed cloth |
-| `src/app` | The remote control, the state, and the records |
-| `server` | Films, companion, and speech, with only the Go standard library |
-| `tools` | Pose sheets and checks, font cutting, and voice clips |
+| Folder         | Contents                                                        |
+| -------------- | --------------------------------------------------------------- |
+| `src/routines` | The moves of the eight routines                                 |
+| `src/core`     | The skeleton, the seated posture, and the interpolation         |
+| `src/audio`    | The band, which plays live and keeps the beat for the app       |
+| `src/view`     | The printed cloth                                               |
+| `src/app`      | The remote control, the state, and the records                  |
+| `server`       | Films, companion, and speech, with only the Go standard library |
+| `tools`        | Pose sheets and checks, font cutting, and voice clips           |
 
 `node tools/sheet.mjs taichi --seated --out taichi.png` draws every beat of a routine and lists unsafe moves. Run `npm run check` before you commit.
 
