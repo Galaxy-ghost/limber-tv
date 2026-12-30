@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -20,10 +19,13 @@ type videoLibrary struct {
 }
 
 type video struct {
-	Title string `json:"title"`
-	URL   string `json:"url"`
-	Voice string `json:"voice,omitempty"`
-	order string
+	ID      string `json:"id"`
+	Seconds int    `json:"seconds"`
+	Cover   string `json:"cover,omitempty"`
+	Title   string `json:"title"`
+	URL     string `json:"url"`
+	Voice   string `json:"voice,omitempty"`
+	order   string
 }
 
 func videoType(name string) string {
@@ -76,7 +78,7 @@ func (library videoLibrary) scan() []video {
 				n = strings.TrimLeft(n, "0")
 				return fmt.Sprintf("%03d%s", len(n), n)
 			})
-			item := video{title, "/videos/" + url.PathEscape(name), library.voice.link(title), order}
+			item := video{ID: name, Title: title, URL: "/videos/" + url.PathEscape(name), Voice: library.voice.link(title), order: order}
 			at, _ := slices.BinarySearchFunc(items, item, compareVideos)
 			if at < limit {
 				items = slices.Insert(items, at, item)
@@ -87,12 +89,6 @@ func (library videoLibrary) scan() []video {
 			return items
 		}
 	}
-}
-
-func (library videoLibrary) list(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string][]video{"videos": library.scan()})
 }
 
 // Long playback can keep making progress without giving a stalled reader an unlimited connection.

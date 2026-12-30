@@ -16,12 +16,13 @@ FROM ${HUB}/library/golang:1.27-alpine AS build
 WORKDIR /app/server
 COPY server/ ./
 COPY --from=web /app/server/web ./web
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /limber .
+RUN mkdir /films && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /limber .
 
 FROM scratch
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /limber /limber
-ENV CONTAINER=1
+COPY --from=build --chown=65532:65532 /films /films
+ENV CONTAINER=1 FILMS_DIR=/films
 USER 65532:65532
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD ["/limber", "healthcheck"]

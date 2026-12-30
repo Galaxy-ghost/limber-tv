@@ -8,12 +8,15 @@ services:
     ports:
       - "${PORT:-8080}:8080"
     volumes:
+      - films:/films
       - type: bind
         source: ${VIDEOS_DIR:-./videos}
         target: /videos
         read_only: true
     environment:
       VIDEOS_DIR: /videos
+      FILMS_DIR: /films
+      FILMS_GB: ${FILMS_GB:-20}
       ARK_API_KEY: ${ARK_API_KEY:-}
       ARK_MODEL: ${ARK_MODEL:-}
       ARK_BASE_URL: ${ARK_BASE_URL:-}
@@ -34,3 +37,6 @@ services:
     security_opt: [no-new-privileges:true]
     mem_limit: 1g
     pids_limit: 64
+
+volumes:
+  films:
