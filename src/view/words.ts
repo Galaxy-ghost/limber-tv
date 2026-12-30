@@ -75,6 +75,8 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
   listNode.className = 'view-list'
   listNode.setAttribute('role', 'listbox')
   const rows: Row[] = []
+  const detail = add('p', root)
+  detail.className = 'view-detail'
   const cursor = add('div', root)
   cursor.className = 'view-cursor'
   cursor.setAttribute('aria-hidden', 'true')
@@ -168,7 +170,13 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const fitted = fit(want, box.room, box.even)
       word.fitted = fitted
       node.textContent = fitted.text
-      const height = fitted.lines * fitted.size * box.leading
+      const limited = id === 'start' || id === 'title'
+      const lines = limited ? Math.min(fitted.lines, box.room.lines) : fitted.lines
+      const height = lines * fitted.size * box.leading
+      if (limited) {
+        node.style.maxWidth = px(box.room.width + 2)
+        node.style.maxHeight = px(height + 1)
+      }
       node.style.fontSize = px(fitted.size)
       node.style.lineHeight = String(box.leading)
       node.style.left = px(box.x)
@@ -179,7 +187,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       word.bottom = word.top + height
       node.style.top = px(word.top)
       for (const [beside] of tags) if (made?.words[beside]?.next === id) words[beside].era = -1
-      if (!fresh || id === 'count' || id === 'start') return
+      if (!fresh || id === 'count' || id === 'start' || id === 'label') return
       word.flip = !word.flip
       node.style.animation = `view-in-${word.flip ? 'a' : 'b'} 0.36s ease-out`
     },
@@ -188,12 +196,17 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const list = made?.list
       const choices = (list && menu?.choices) || null
       const focus = menu ? menu.focus : -1
-      const texts = choices ? choices.map((item) => item.text).join('\n') : ''
+      const info = menu?.detail ?? ''
+      const texts = choices ? choices.map((item) => item.text).join('\n') + info : ''
       if (menuEra === era && lastFocus === focus && lastChoices === texts && lastStart === start) return
+      const rearranged = menuEra !== era
       menuEra = era
       lastFocus = focus
       lastChoices = texts
       lastStart = start
+      cursor.style.transition = rearranged ? 'none' : list?.detail ? 'transform 0.12s ease-out' : ''
+      detail.textContent = info
+      const extra = info && list?.detail ? list.detail * 1.25 : 0
       const startLit = start && focus < 0
       words.start.node.style.transform = startLit ? 'scale(1.22)' : 'none'
       cursor.style.visibility = 'hidden'
@@ -206,19 +219,30 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
         const item = row(rows, listNode, 'li', 'choice', i)
         const place = i - first
         const seen = list && choices && i < count && place >= 0 && place < list.rows
+        const entering = item.node.style.visibility === 'hidden' || item.era !== era
         item.node.style.visibility = seen ? '' : 'hidden'
         if (!seen) {
           item.node.removeAttribute('role')
           continue
         }
+        item.node.style.transition = entering ? 'none' : list.detail ? 'transform 0.12s ease-out' : ''
         choice(item, choices[i]?.text ?? '', list)
         const lit = i === focus
         const gutter = list.align === 'left' ? list.size * 1.35 : list.size * 1.2
         const grow = lit ? Math.max(1, Math.min(list.grow, (list.width - gutter) / item.width)) : 1
         item.node.setAttribute('role', 'option')
         item.node.setAttribute('aria-selected', String(lit))
-        item.node.style.transform = `translateY(${px(list.y + place * list.pitch)}) scale(${grow})`
+        const top = list.y + place * list.pitch
+        item.node.style.transform = `translateY(${px(top + (i > focus ? extra : 0))}) scale(${grow})`
         if (!lit) continue
+        if (info && list.detail) {
+          const width = list.width - gutter
+          const style = detail.style
+          style.fontSize = px(fit(info, { max: list.detail, min: 34, width, lines: 1 }, false).size)
+          style.lineHeight = '1.1'
+          style.left = px(list.x + gutter)
+          style.top = px(top + list.pitch * 0.91)
+        }
         const r = list.size * 0.62
         const x = list.align === 'left' ? list.x + r * 0.95 : list.x - item.width * grow - r - list.size * 0.3
         light(x, list.y + (place + 0.5) * list.pitch, r)
@@ -230,6 +254,10 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       if (!made || (nameEra === era && same)) return
       const { row: place } = made
       const at = { x: 0, y: 0, scale: 0 }
+      for (let i = stops.length; i < names.length; i++) {
+        const item = names[i]
+        if (item) item.node.style.visibility = 'hidden'
+      }
       stops.forEach((stop, i) => {
         const item = row(names, nameList, 'div', 'stop', i)
         const { style } = item.node

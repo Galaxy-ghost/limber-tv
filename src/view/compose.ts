@@ -43,6 +43,7 @@ export interface List {
   rows: number
   size: number
   grow: number
+  detail?: number
   align: 'left' | 'right'
 }
 
@@ -78,7 +79,7 @@ export interface Composition {
 /** The parts of a model that decide the composition. */
 export interface Scene {
   at: Model['at']
-  phase: 'ready' | 'moving' | 'resting' | 'paused' | 'list' | 'film' | 'none'
+  phase: 'ready' | 'moving' | 'resting' | 'paused' | 'list' | 'programme' | 'loading' | 'film' | 'none'
   care: boolean
   sitting: boolean
   /** An open fan or a cotton sheet needs more room than a body. */
@@ -170,7 +171,7 @@ function square(scene: Scene, w: number, h: number): Composition {
   const size = care ? 64 : 54,
     pitch = care ? 100 : 92
   const rows = Math.min(scene.choices, 5)
-  const start = text(166, h - 60, 'bottom', care ? 66 : 56, 44, 420, 1)
+  const start = text(166, h - 60, 'bottom', care ? 72 : 64, 34, 430, 1)
   const days = text(90, 48, 'top', care ? 60 : 50, 40, 620, 1)
   const step = care ? 330 : 262
   return {
@@ -272,6 +273,49 @@ function done(scene: Scene, w: number, h: number): Composition {
   return made
 }
 
+function programme(scene: Scene, w: number, h: number): Composition {
+  const { care, phase, choices } = scene
+  const tall = h > w
+  const x = tall ? 70 : 82
+  const width = tall ? 940 : w - (care ? 1172 : 1204)
+  const pitch = tall ? Math.min(h * 0.06, care ? 165 : 134) : care ? 158 : 116
+  const size = tall ? (care ? 78 : 60) : care ? 62 : 48
+  const rows = Math.min(choices, care ? 4 : 6)
+  const top = tall ? h * 0.59 : 242
+  const fx = tall ? w / 2 : w - 550
+  const fy = tall ? h * 0.31 : h / 2
+  const fr = tall ? Math.min(516, h * 0.22) : 514
+  const scale = fr / (scene.wide ? 1.5 : 1.34)
+  const stage = {
+    x: fx,
+    y: fy + scale * (scene.sitting ? 0.68 : 1.03),
+    scale,
+    fx,
+    fy,
+    fr,
+    flat: 1,
+    full: 1,
+    crowd: 0,
+  }
+  const made = blank(tall, stage)
+  if (phase === 'loading') {
+    const y = tall ? 55 : rows ? 78 : h * 0.34
+    made.words.title = text(x, y, 'top', tall ? 84 : 112, 54, width, 2)
+    made.words.note = text(x, tall ? top : h * 0.68, 'top', care ? 84 : 70, 56, width, 1)
+    if (rows) made.list = list(x, h - 70, width, pitch, size, rows)
+    return made
+  }
+  made.words.title = text(x, 56, 'top', care ? 108 : 94, 70, width - 196, 1)
+  made.words.label = text(x + width - 170, 72, 'top', care ? 58 : 49, 37, 170, 1)
+  made.words.note = text(x, top - 64, 'top', care ? 57 : 50, 42, width, 1)
+  if (rows) {
+    made.list = list(x, top + rows * pitch, width, pitch, size, rows)
+    made.list.grow = care ? 1.32 : 1.2
+    made.list.detail = care ? 61 : 48
+  }
+  return made
+}
+
 function cinema(scene: Scene, w: number, h: number): Composition {
   const { care, phase } = scene
   const width = w - 90 - 830,
@@ -290,11 +334,16 @@ function cinema(scene: Scene, w: number, h: number): Composition {
   const made = blank(false, stage)
   made.screen = { x: w - 90 - width, y: 96, width, height }
   made.loaded = scene.length > 0
+  made.words.note = text(90, phase === 'list' ? 325 : h - 70, 'bottom', care ? 64 : 55, 42, 710, 1)
   if (phase === 'film') return made
-  made.words.title = text(90, 88, 'top', care ? 128 : 116, 60, 640, 2)
+  made.words.title = text(90, 88, 'top', care ? 128 : 116, 54, 640, 2)
   if (scene.length) made.words.cue = beside('title', text(90, 20, 'top', care ? 68 : 60, 44, 640, 1))
-  made.beads = scene.length ? { x: 90, y: 540, width: 460 } : null
-  made.list = list(90, h - 70, 660, care ? 122 : 106, care ? 64 : 54, Math.min(scene.choices, 5))
+  made.beads = scene.length ? { x: 90, y: 468, width: 460 } : null
+  made.list = list(90, h - 70, 660, care ? 122 : 106, care ? 64 : 54, Math.min(scene.choices, care ? 4 : 5))
+  if (phase === 'list' && !scene.length) {
+    made.list.detail = care ? 60 : 48
+    made.list.y -= made.list.detail * 1.25
+  }
   return made
 }
 
@@ -319,7 +368,7 @@ function squareTall(scene: Scene, w: number, h: number): Composition {
   }
   const made = blank(true, stage)
   made.words.title = text(70, title, 'bottom', 178, 90, 940, 1)
-  made.words.start = text(160, under - 40, 'bottom', care ? 80 : 70, 54, 760, 1)
+  made.words.start = text(160, under - 40, 'bottom', care ? 80 : 70, 48, 690, 1)
   made.words.days = text(70, 70, 'top', care ? 76 : 64, 50, 900, 1)
   made.list = list(70, h - 70, 940, pitch, care ? 74 : 64, rows)
   made.list.grow = 1.35
@@ -436,9 +485,18 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
   const made = blank(true, stage)
   made.screen = { x: 90, y: 480, width: 900, height: 506 }
   made.loaded = scene.length > 0
+  made.words.note = text(
+    70,
+    scene.phase === 'list' ? h * 0.58 : h - 70,
+    'bottom',
+    scene.care ? 77 : 64,
+    48,
+    940,
+    1,
+  )
   if (scene.phase === 'film') return made
   made.words.title = text(70, 80, 'top', 130, 72, 940, 2)
-  if (scene.length) made.words.cue = text(70, h * 0.61, 'top', 72, 56, 940, 1)
+  if (scene.length) made.words.cue = text(70, h * 0.56, 'top', 72, 56, 940, 1)
   made.list = list(
     70,
     h - 80,
@@ -448,6 +506,10 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
     Math.min(scene.choices, 5),
   )
   made.list.grow = 1.35
+  if (scene.phase === 'list' && !scene.length) {
+    made.list.detail = scene.care ? 70 : 56
+    made.list.y -= made.list.detail * 1.25
+  }
   return made
 }
 
@@ -455,6 +517,7 @@ const landscape = { square, play, talk, done, cinema }
 const tall = { square: squareTall, play: playTall, talk: talkTall, done: doneTall, cinema: cinemaTall }
 
 export function compose(scene: Scene, width: number, height: number): Composition {
+  if (scene.phase === 'programme' || scene.phase === 'loading') return programme(scene, width, height)
   return (height > width ? tall : landscape)[scene.at](scene, width, height)
 }
 

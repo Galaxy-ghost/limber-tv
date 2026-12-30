@@ -5,6 +5,7 @@ import type { Pose } from '../core/types.ts'
 import { type Beat, type BeatLook, createBeat } from './beat.ts'
 import { bloomSeconds, covered, type Picture, paint } from './cloth.ts'
 import { type Composition, compose, type Scene, type Stage, spot } from './compose.ts'
+import { covers } from './covers.ts'
 import { type Canvas, mix, ramp } from './cut.ts'
 import { type Bounds, clearFace, dancer, dress, reachOf } from './dancer.ts'
 import { type Dye, dyeOf, leaf, pink, sky, type Vat } from './dye.ts'
@@ -35,8 +36,12 @@ function sceneOf(model: Model): Scene {
   }
   if (model.at === 'play') scene.phase = model.phase
   if (model.at === 'cinema') {
-    scene.phase = model.page === 'playing' ? 'film' : 'list'
-    scene.length = model.length > 0 ? 1 : 0
+    if (model.page === 'playing') scene.phase = 'film'
+    else if (model.stand === 'cinema') scene.phase = 'list'
+    else if (model.page === 'list') scene.phase = 'programme'
+    else scene.phase = model.cover ? 'loading' : 'paused'
+    scene.sitting = model.seated
+    scene.length = model.page === 'paused' && model.ready ? 1 : 0
   }
   if (model.at === 'play' || model.at === 'done') scene.sitting = model.pose.rise < seatedRise
   return scene
@@ -57,6 +62,7 @@ function same(a: Scene | null, b: Scene) {
 
 function wearer(model: Model): Vat {
   if (model.at === 'play' || model.at === 'done') return model.routine
+  if (model.at === 'cinema') return model.preview?.id ?? model.stand
   if (model.at !== 'square') return model.at
   const n = model.stops.length
   return model.stops[((Math.round(model.position) % n) + n) % n]?.id ?? 'jiamusi'
@@ -78,6 +84,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     return canvas.getContext('2d', { alpha }) as Canvas
   }
   const cloth = layer(false)
+  const cover = covers(stageNode)
   const film = document.createElement('video')
   film.setAttribute('playsinline', '')
   stageNode.appendChild(film)
@@ -352,8 +359,12 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     )
     words.write('say', model.at === 'talk' ? model.say : null)
     words.write('next', play && model.next ? model.next.name : null)
-    words.write('label', play && model.next ? model.next.label : null)
-    words.write('note', play ? model.note : null)
+    const place =
+      model.at === 'cinema' && model.page === 'list' && model.menu
+        ? `${model.menu.focus + 1} / ${model.menu.choices.length}`
+        : null
+    words.write('label', play && model.next ? model.next.label : place)
+    words.write('note', play || model.at === 'cinema' ? model.note : null)
     words.write('start', middle?.start ?? null)
     words.write('days', square ? model.daysText : null)
     words.write('count', play ? String(model.count) : null)
@@ -374,19 +385,22 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     if (stale) measure()
     stale = false
     if (resized || !same(scene, next)) {
-      const first = !scene || resized
+      const first = !scene || resized || scene.phase === 'film'
       made = compose(next, width, height)
       for (const key of keys) from[key] = first ? made.stage[key] : stage[key]
       if (!first) Object.assign(from, shown)
       moveStart = first ? -1e9 : now
       scene = next
       words.arrange(made, unit)
-      placeFilm(made, next.phase, model.at === 'cinema' && model.length > 0)
+      placeFilm(made, next.phase, made.loaded)
       painted = ''
       petalKey = ''
     }
     if (!made || !scene) return
-    if (scene.phase === 'film') return
+    if (scene.phase === 'film' && model.at === 'cinema') {
+      words.write('note', model.note)
+      return
+    }
 
     const wanted = wearer(model)
     const wantedDye = dyeOf(wanted, model.care)
@@ -407,10 +421,16 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const moving = now - moveStart < walkTime
     for (const key of keys) stage[key] = mix(from[key], made.stage[key], t)
 
+    if (model.at === 'cinema' && model.cover && moving) {
+      // Keep the moving petals on their own side of the words.
+      if (made.portrait) stage.fy = Math.min(stage.fy, made.stage.fy)
+      else stage.fx = Math.max(stage.fx, made.stage.fx)
+    }
     drawCloth(model, now, moving)
     drawPetals(model, now, moving)
 
-    if (model.at !== 'cinema') who = wanted
+    const showingCover = cover(model.at === 'cinema' ? model : null, stage, unit)
+    if (model.at !== 'cinema' || model.preview) who = wanted
     if (model.at === 'square') {
       shown.x = stage.x
       shown.y = stage.y
@@ -440,7 +460,9 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     } else {
       neighbours(model, now)
       if (model.at !== 'cinema') pose = model.pose
-      yaw = model.at === 'play' ? model.view : 0
+      else if (model.preview) pose = model.preview.pose
+      else if (showingCover || !model.cover) pose = null
+      yaw = model.at === 'play' ? model.view : model.at === 'cinema' ? (model.preview?.view ?? 0) : 0
       const close = model.at === 'play' ? made.close : null
       const near = close && model.at === 'play' ? model.near * t : 0
       shown.x = mix(stage.x, close?.x ?? 0, near)
