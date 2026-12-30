@@ -59,7 +59,7 @@ export function present(state: State, copy: Copy, now: number): Model {
     }
     case 'play': {
       const frame = current(screen)
-      const ready = screen.beat < countIn
+      const ready = screen.beat < 0
       const paused = screen.focus >= 0
       const id = screen.routine.id
       const words = copy.routines[id]
@@ -71,8 +71,8 @@ export function present(state: State, copy: Copy, now: number): Model {
         routine: id,
         phase: paused ? 'paused' : ready ? 'ready' : frame.resting ? 'resting' : 'moving',
         pose: posture(body(screen, frame.pose), sit),
-        count: ready ? Math.floor(screen.beat) + 1 : frame.count,
-        beat: screen.beat % 1,
+        count: ready ? Math.floor(screen.beat) + countIn + 1 : frame.count,
+        beat: screen.beat - Math.floor(screen.beat),
         move: ready ? ui.ready : frame.resting ? ui.rest : (move?.name ?? words.name),
         cue: ready ? ui.safety : frame.resting ? '' : (move?.cue ?? ''),
         next: next

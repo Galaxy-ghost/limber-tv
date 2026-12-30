@@ -1,7 +1,7 @@
 import type { Routine, RoutineId } from '../core/types.ts'
 import type { UiCopy } from '../i18n/types.ts'
 import type { Answer, Turn, Video } from './companion.ts'
-import { advance, begin, countIn, type Dance, seek } from './dance.ts'
+import { advance, begin, type Dance, seek } from './dance.ts'
 import type { StopId, Tap } from './model.ts'
 import { languages, order, type Records, recordDay } from './records.ts'
 import type { Key } from './remote.ts'
@@ -370,7 +370,7 @@ function tick(state: State, beat: number, day: string, now: number): State {
   const delta = next.seconds - screen.seconds
   const records = recordDay(state.records, day, earned)
   const activity = (now - state.lastMove > 300000 ? 0 : state.activity) + delta
-  const finished = next.beat >= next.track.totalBeats + countIn
+  const finished = next.beat >= next.track.totalBeats
   return {
     ...state,
     activity,

@@ -26,7 +26,7 @@ export function begin(routine: Routine, care: boolean, pace: Pace): Dance {
     routine,
     track,
     pace: care ? 'slow' : pace,
-    beat: 0,
+    beat: -countIn,
     moved: 0,
     seconds: 0,
     required,
@@ -41,12 +41,12 @@ export function tempo(dance: Dance) {
 }
 
 export function current(dance: Dance) {
-  return dance.track.at(dance.beat - countIn)
+  return dance.track.at(dance.beat)
 }
 
 export function body(dance: Dance, pose: Pose) {
   const { jump, beat } = dance
-  if (beat < countIn) return blend(stand, pose, Math.max(0, 1 - (countIn - beat) / 2))
+  if (beat < 0) return blend(stand, pose, Math.max(0, 1 + beat / 2))
   if (!jump || beat >= jump.beat + 1) return pose
   const t = beat - jump.beat
   return blend(jump.pose, pose, t * t * (3 - 2 * t))
@@ -56,17 +56,17 @@ export function seek(dance: Dance, step: number): Dance {
   const frame = current(dance)
   const start = dance.track.starts[Math.max(0, frame.index + step)]
   if (start === undefined) return dance
-  const beat = start + countIn
+  const beat = start
   return { ...dance, beat, focus: -1, jump: { pose: body(dance, frame.pose), beat } }
 }
 
 export function advance(dance: Dance, clock: number): Dance {
-  const beat = Math.min(clock, dance.track.totalBeats + countIn)
+  const beat = Math.min(clock, dance.track.totalBeats)
   if (dance.focus >= 0 || !(beat > dance.beat)) return dance
   // Intersect with movement spans so seeking, rests and the count-in earn no credit.
   let delta = 0
-  const from = dance.beat - countIn
-  const to = beat - countIn
+  const from = dance.beat
+  const to = beat
   for (const [i, start] of dance.track.starts.entries()) {
     if (start >= to) break
     const move = dance.routine.moves[i]
@@ -77,8 +77,6 @@ export function advance(dance: Dance, clock: number): Dance {
 
 export function cue(dance: Dance, previous: Dance) {
   if (dance.jump !== previous.jump) return current(dance).move
-  const index = dance.track.starts.findIndex(
-    (start) => previous.beat < start + countIn - 4 && dance.beat >= start + countIn - 4,
-  )
+  const index = dance.track.starts.findIndex((start) => previous.beat < start - 4 && dance.beat >= start - 4)
   return dance.routine.moves[index]
 }

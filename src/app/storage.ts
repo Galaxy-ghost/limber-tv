@@ -15,7 +15,7 @@ function read(name: 'localStorage' | 'sessionStorage') {
 export function restore() {
   const saved = read('localStorage')
   const recent = read('sessionStorage')
-  if (!recent || !saved) return recent ?? saved ?? parseRecords(null)
+  if (!recent || !saved) return recent ?? saved
   return { ...recent, flowers: Array.from(new Set(saved.flowers.concat(recent.flowers))) }
 }
 

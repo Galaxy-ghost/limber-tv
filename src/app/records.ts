@@ -64,7 +64,9 @@ export function parseRecords(value: unknown): Records {
     const p = fields(raw.pace)[id]
     if (p === 'slow' || p === 'lively' || p === 'normal') pace[id] = p
   }
-  for (const [url, time] of Object.entries(fields(raw.films))) {
+  const positions = fields(raw.films)
+  for (const url of Object.keys(positions)) {
+    const time = positions[url]
     if (url.startsWith('/') && typeof time === 'number' && Number.isFinite(time) && time > 0)
       films[url] = time
   }
