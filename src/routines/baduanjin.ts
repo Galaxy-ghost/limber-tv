@@ -1,46 +1,52 @@
-import { pose, stand } from '../core/pose.ts'
-import type { Arm, Hand, Key, Leg, Move, Pose, Reach, Routine } from '../core/types.ts'
+import { mirror, pose, stand } from '../core/pose.ts'
+import type { Arm, Hand, Key, Leg, Move, Pose, Reach, Routine, Side } from '../core/types.ts'
 
-function arm(to: Reach, elbow: number, hand: Hand = 'open'): Arm {
-  return { to, elbow, hand }
+const up: Reach = [0, 1, 0]
+const down: Reach = [0, -1, 0]
+const front: Reach = [0, 0, 1]
+const back: Reach = [0, 0, -1]
+const inward: Reach = [-1, 0, 0]
+const outward: Reach = [1, 0, 0]
+
+function arm(to: Reach, elbow: number, point: Reach, palm: Reach, hand: Hand = 'open'): Arm {
+  return { to, elbow, point, palm, hand }
 }
 
-function both(to: Reach, elbow: number, hand: Hand = 'open') {
-  return { L: arm(to, elbow, hand), R: arm(to, elbow, hand) }
+function both(to: Reach, elbow: number, point: Reach, palm: Reach) {
+  const a = arm(to, elbow, point, palm)
+  return { L: a, R: a }
 }
 
-/** Passes through without stopping. */
 function flow(at: number, p: Pose): Key {
   return { at, pose: p, ease: 'flow' }
 }
 
-/** Slows into the pose and out of it. */
 function settle(at: number, p: Pose): Key {
   return { at, pose: p, ease: 'settle' }
 }
 
 const shoulderFoot: Leg = { to: [0.07, 0], up: 0, turn: 4, pitch: 0 }
-const shoulderWidth = pose(stand, { legs: { L: shoulderFoot, R: shoulderFoot } })
-const tall = pose(shoulderWidth, { rise: 0.007, bend: [-1, 0] })
-const soft = pose(shoulderWidth, { rise: -0.02, shift: [0, -0.02], bend: [3, 0] })
+const hanging = both([0.075, -0.98, 0.07], 14, down, inward)
+const shoulderWidth = pose(stand, { arms: hanging, legs: { L: shoulderFoot, R: shoulderFoot } })
+const tall = pose(shoulderWidth, { rise: 0.007 })
+const soft = pose(shoulderWidth, { rise: -0.009, shift: [0, -0.028] })
+const cup = pose(soft, { arms: both([0.04, -0.685, 0.45], 35, [-0.98, 0, 0.2], up) })
+const slanted = both([0.75, -0.59, 0.11], 40, [0.8, -0.6, 0], back)
+const gather = both([0.41, -0.46, 0.72], 32, [0.17, -0.28, 0.94], [-0.96, 0, 0.28])
 
-const cupped = both([-0.2, -0.62, 0.44], 38)
-const cup = pose(soft, { arms: cupped, head: [3, 0, 0] })
-const slantedArms = both([0.69, -0.7, 0.05], 55)
-
-// 预备势. The feet start together off centre, so the step to the left ends centred.
-const together = pose(stand, {
-  shift: [0.11, 0],
-  legs: { L: { to: [-0.15, 0], turn: 4 }, R: { to: [0.07, 0], turn: 4 } },
+// 预备势. The right foot stays put when the left opens to shoulder width.
+const together = pose(shoulderWidth, {
+  rise: 0.007,
+  shift: [0.11, -0.02],
+  legs: { L: { to: [-0.15, 0.006] } },
 })
-const pushOff = pose(together, { shift: [0.155, 0], rise: -0.006, legs: { L: { pitch: 13 } } })
 const stepping = pose(together, {
-  shift: [0.16, 0],
-  rise: -0.016,
-  legs: { L: { to: [-0.03, 0.01], up: 0.045, pitch: 6 } },
+  shift: [0.155, 0],
+  rise: -0.009,
+  legs: { L: { to: [-0.035, 0.01], up: 0.04, pitch: 5 } },
 })
-const landed = pose(shoulderWidth, { shift: [0.07, 0], rise: -0.012 })
-const ball = pose(soft, { rise: -0.022, arms: both([-0.17, -0.55, 0.52], 48) })
+const landed = pose(shoulderWidth, { shift: [0.084, 0], rise: -0.009 })
+const ball = pose(soft, { arms: both([0.06, -0.49, 0.58], 44, inward, back) })
 
 const opening: Move = {
   id: 'opening',
@@ -49,28 +55,37 @@ const opening: Move = {
   alternate: false,
   keys: [
     settle(0, together),
-    settle(1, pose(together, { rise: 0.004, bend: [-1, 0] })),
-    flow(2, pushOff),
-    flow(2.6, stepping),
-    flow(3.3, landed),
-    flow(5, shoulderWidth),
-    flow(7, pose(tall, { arms: both([0.38, -0.89, 0.02], 20) })),
-    flow(9, pose(tall, { arms: slantedArms })),
-    flow(11, pose(shoulderWidth, { rise: -0.006, arms: both([0.34, -0.72, 0.5], 40) })),
-    settle(13, ball),
-    settle(14, pose(ball, { rise: -0.017, arms: both([-0.155, -0.54, 0.535], 51) })),
-    flow(
-      14.6,
-      pose(landed, { shift: [0.15, 0], arms: both([0.02, -0.75, 0.4], 32), legs: { L: { pitch: 18 } } }),
+    settle(1, together),
+    flow(2.4, pose(together, { shift: [0.155, 0], rise: -0.005, legs: { L: { pitch: 9 } } })),
+    flow(2.95, stepping),
+    flow(3.5, landed),
+    flow(4.8, shoulderWidth),
+    flow(6, pose(tall, { arms: both([0.36, -0.9, 0.03], 20, [0.38, -0.92, 0], back) })),
+    flow(7.7, pose(tall, { arms: slanted })),
+    flow(8.8, pose(shoulderWidth, { arms: gather })),
+    flow(9.6, pose(soft, { arms: both([0.17, -0.46, 0.68], 40, [-0.67, -0.08, 0.73], [-0.74, 0, -0.67]) })),
+    flow(10.8, ball),
+    settle(
+      13,
+      pose(ball, { rise: -0.006, arms: { L: { to: [0.065, -0.48, 0.6] }, R: { to: [0.065, -0.48, 0.6] } } }),
     ),
-    flow(15.1, pose(stepping, { arms: both([0.16, -0.9, 0.2], 18) })),
-    flow(15.6, pose(together, { shift: [0.13, 0] })),
+    settle(14.5, ball),
+    // Only a standalone loop returns to the starting stance. The timeline keeps the feet planted.
+    flow(15.1, pose(landed, { arms: cup.arms })),
+    flow(15.55, pose(stepping, { arms: both([0.06, -0.84, 0.34], 24, [-0.5, -0.8, 0.33], inward) })),
   ],
 }
 
-// 两手托天理三焦
-const interlaced = pose(cup, { arms: both([-0.235, -0.62, 0.44], 40) })
-const skyPress = pose(tall, { arms: both([-0.24, 0.945, 0.05], 55) })
+// 两手托天理三焦. Keep the fingers together through the whole roll, then part at the crown.
+function joined(height: number, depth: number, elbow: number, palm: Reach) {
+  return both([-0.124, height, depth], elbow, inward, palm)
+}
+
+const skyPress = pose(tall, { arms: joined(0.98, 0.045, 64, up) })
+const openHigh = both([0.52, 0.79, 0.18], 65, [-0.48, 0.88, 0], [0.88, 0.48, 0])
+const openWide = both([0.93, 0.12, 0.25], 48, [0.29, 0.95, 0.1], [0.95, -0.3, 0])
+const sweepLow = both([0.7, -0.47, 0.44], 40, [0.91, -0.22, 0.34], down)
+const scoop = both([0.19, -0.68, 0.5], 34, [-0.24, -0.91, 0.33], [-0.96, 0.27, 0])
 
 const holdSky: Move = {
   id: 'hold-sky',
@@ -78,54 +93,54 @@ const holdSky: Move = {
   cycles: 4,
   alternate: false,
   keys: [
-    settle(0, interlaced),
-    flow(1, pose(shoulderWidth, { rise: -0.008, arms: both([-0.235, -0.12, 0.43], 55) })),
-    flow(1.6, pose(shoulderWidth, { arms: both([-0.235, 0.27, 0.45], 72), head: [-3, 0, 0] })),
-    flow(2.2, pose(tall, { arms: both([-0.24, 0.64, 0.36], 72), head: [-8, 0, 0] })),
-    flow(3, skyPress),
-    settle(4.6, pose(tall, { rise: 0.009, bend: [-2, 0], arms: both([-0.24, 0.965, 0.03], 50) })),
-    flow(5.4, pose(tall, { arms: both([0.44, 0.86, 0.1], 65) })),
-    flow(6, pose(shoulderWidth, { rise: -0.014, arms: both([0.95, 0.04, 0.16], 70) })),
-    flow(6.5, pose(shoulderWidth, { rise: -0.01, arms: both([0.72, -0.6, 0.2], 50) })),
-    settle(7.4, cup),
+    flow(0, cup),
+    flow(0.6, pose(soft, { arms: joined(-0.69, 0.43, 34, up) })),
+    flow(1.5, pose(shoulderWidth, { arms: joined(-0.15, 0.43, 66, up) })),
+    flow(1.78, pose(shoulderWidth, { arms: joined(-0.04, 0.43, 85, back) })),
+    flow(2, pose(tall, { arms: joined(0.09, 0.46, 96, down), head: [-3, 0, 0] })),
+    flow(2.28, pose(tall, { arms: joined(0.36, 0.54, 88, front), head: [-7, 0, 0] })),
+    flow(2.65, pose(tall, { arms: joined(0.78, 0.37, 78, up), head: [-8, 0, 0] })),
+    flow(3.35, pose(tall, { arms: joined(0.965, 0.085, 70, up) })),
+    flow(4.7, skyPress),
+    flow(5.25, pose(tall, { arms: both([0.14, 0.96, 0.1], 68, [-0.86, 0.5, 0], [0.5, 0.86, 0]) })),
+    flow(5.65, pose(tall, { arms: openHigh })),
+    flow(6.15, pose(shoulderWidth, { arms: openWide })),
+    flow(6.7, pose(shoulderWidth, { arms: sweepLow })),
+    flow(7.3, pose(soft, { arms: scoop })),
   ],
 }
 
-// 左右开弓似射雕
-const homeFoot: Leg = { to: [0.02, 0], up: 0, turn: 8, pitch: 0 }
-const home = pose(stand, { legs: { L: homeFoot, R: homeFoot } })
-const bowStance = pose(home, {
-  rise: -0.038,
-  shift: [-0.145, -0.045],
-  legs: { L: { to: [0.31, 0], turn: 14 } },
+// A side step shared by 开弓, 摇头摆尾 (mirrored) and 攒拳. Roll onto the toe before lifting it.
+const weighted = pose(soft, { shift: [0.135, -0.015], legs: { L: { pitch: 9 } } })
+const stride = pose(shoulderWidth, {
+  shift: [0.115, -0.015],
+  rise: -0.022,
+  legs: { L: { to: [0.19, 0.015], up: 0.065, turn: 10, pitch: 15 } },
 })
-const crossed = pose(bowStance, {
-  rise: -0.046,
-  shift: [-0.005, -0.02],
-  arms: { L: arm([-0.42, -0.14, 0.53], 42), R: arm([-0.42, -0.14, 0.4], 42) },
+const horse = pose(shoulderWidth, {
+  rise: -0.037,
+  shift: [-0.11, -0.052],
+  legs: { L: { to: [0.29, 0], turn: 12 } },
 })
-const nocked = pose(bowStance, {
-  rise: -0.034,
-  shift: [-0.085, -0.03],
-  head: [0, 0, 22],
-  arms: { L: arm([-0.12, -0.09, 0.56], 40), R: arm([-0.4, -0.1, 0.42], 60, 'fist') },
-})
-const drawing = pose(bowStance, {
-  shift: [-0.13, -0.04],
-  head: [0, 0, 45],
-  arms: { L: arm([0.62, 0, 0.5], 30), R: arm([-0.12, -0.03, 0.42], 82, 'fist') },
-})
-const drawn = pose(bowStance, {
+const touch = pose(horse, { shift: [0.025, -0.026], rise: -0.026, legs: { L: { pitch: 10 } } })
+const highHorse = pose(horse, { shift: [-0.11, -0.018], rise: -0.013 })
+
+// 左右开弓似射雕. Left wrist outside, right claw drawn horizontally in front of the shoulder.
+const crossed = {
+  L: arm([-0.34, -0.07, 0.59], 19, [-0.9, 0.43, 0], back),
+  R: arm([-0.33, -0.07, 0.39], 18, [-0.9, 0.43, 0], back),
+}
+const bowPalm = arm([0.971, 0, 0.15], 24, up, [0.94, 0, 0.34], 'archer')
+const drawn = pose(horse, {
   head: [0, 0, 55],
-  arms: { L: arm([0.97, 0.03, 0.12], 25), R: arm([0.13, 0, 0.32], 88, 'fist') },
+  arms: { L: bowPalm, R: arm([0.025, 0, 0.35], 94, [-0.94, 0, 0.34], back, 'claw') },
 })
-const opened = pose(bowStance, {
-  rise: -0.044,
-  shift: [-0.05, -0.02],
-  head: [0, 0, -30],
-  arms: { L: arm([0.93, 0, 0.2], 25), R: arm([0.92, 0.06, 0.24], 30) },
+const opened = pose(horse, {
+  rise: -0.037,
+  shift: [-0.01, -0.035],
+  head: [0, 0, -17],
+  arms: both([0.92, 0.08, 0.26], 38, up, [0.83, 0, 0.56]),
 })
-const homeCup = pose(home, { rise: -0.012, bend: [2, 0], arms: cupped, head: [3, 0, 0] })
 
 const archer: Move = {
   id: 'archer',
@@ -133,70 +148,111 @@ const archer: Move = {
   cycles: 4,
   alternate: true,
   keys: [
-    settle(0, homeCup),
+    flow(0, cup),
     flow(
-      0.4,
-      pose(homeCup, { shift: [0.08, 0], arms: both([-0.27, -0.46, 0.48], 40), legs: { L: { pitch: 13 } } }),
-    ),
-    flow(
-      0.75,
-      pose(home, {
-        rise: -0.03,
-        shift: [0.085, 0],
-        arms: { L: arm([-0.36, -0.28, 0.53], 42), R: arm([-0.36, -0.28, 0.42], 42) },
-        legs: { L: { to: [0.18, 0.01], up: 0.05, pitch: 4 } },
-      }),
-    ),
-    flow(1.1, crossed),
-    flow(1.7, nocked),
-    flow(2.1, drawing),
-    settle(2.8, drawn),
-    settle(
-      4.1,
-      pose(drawn, {
-        rise: -0.034,
-        bend: [-1.5, 0],
-        arms: { L: { to: [0.985, 0.04, 0.09] }, R: { to: [0.17, 0.01, 0.3] } },
+      0.66,
+      pose(weighted, {
+        arms: {
+          L: arm([-0.11, -0.51, 0.56], 32, inward, [0, 0.84, -0.54]),
+          R: arm([-0.1, -0.44, 0.42], 32, inward, [0, 0.84, -0.54]),
+        },
       }),
     ),
     flow(
-      4.6,
-      pose(drawn, {
-        rise: -0.042,
-        shift: [-0.1, -0.03],
-        head: [0, 0, 10],
-        arms: { R: arm([0.42, 0.3, 0.52], 55) },
+      1.14,
+      pose(stride, {
+        arms: {
+          L: arm([-0.33, -0.27, 0.65], 24, [-0.95, 0.3, 0], back),
+          R: arm([-0.3, -0.21, 0.44], 23, [-0.95, 0.3, 0], back),
+        },
       }),
     ),
-    flow(5.1, opened),
+    flow(1.6, pose(touch, { arms: crossed })),
+    flow(1.98, pose(highHorse, { arms: crossed })),
     flow(
-      5.5,
-      pose(opened, {
-        rise: -0.038,
-        shift: [0.06, 0],
-        head: [0, 0, -20],
-        arms: { L: { to: [0.84, -0.34, 0.24] }, R: { to: [0.84, -0.28, 0.28] } },
-        legs: { L: { pitch: 13 } },
+      2.23,
+      pose(highHorse, {
+        head: [0, 0, 2],
+        arms: {
+          L: arm([-0.29, -0.06, 0.56], 20, [-0.37, 0.91, 0.2], inward),
+          R: arm([-0.28, -0.08, 0.37], 38, inward, back, 'claw'),
+        },
       }),
     ),
     flow(
-      5.85,
-      pose(home, {
-        rise: -0.024,
-        shift: [0.095, 0],
-        head: [0, 0, -6],
-        arms: both([0.66, -0.58, 0.32], 30),
-        legs: { L: { to: [0.15, 0.01], up: 0.05, pitch: 6 } },
+      2.47,
+      pose(highHorse, {
+        head: [0, 0, 8],
+        arms: {
+          L: arm([-0.17, -0.05, 0.54], 19, up, front, 'archer'),
+          R: arm([-0.21, -0.08, 0.34], 52, inward, back, 'claw'),
+        },
       }),
     ),
-    flow(6.3, pose(home, { rise: -0.012, shift: [0.05, 0], arms: both([0.25, -0.72, 0.42], 32) })),
-    settle(7.3, homeCup),
+    flow(
+      3.08,
+      pose(horse, {
+        rise: -0.025,
+        head: [0, 0, 34],
+        arms: {
+          L: arm([0.52, 0, 0.56], 26, up, [0.7, 0, 0.71], 'archer'),
+          R: arm([-0.075, -0.02, 0.32], 83, inward, back, 'claw'),
+        },
+      }),
+    ),
+    flow(3.98, drawn),
+    flow(4.35, pose(drawn, { arms: { L: { to: [0.98, 0, 0.14] }, R: { to: [0.04, 0, 0.35] } } })),
+    flow(
+      5.02,
+      pose(horse, {
+        shift: [-0.095, -0.048],
+        head: [0, 0, 34],
+        arms: {
+          L: { ...bowPalm, hand: 'open' },
+          R: arm([0.11, 0.135, 0.42], 81, [-0.72, 0.62, 0.31], [-0.61, -0.78, 0.15]),
+        },
+      }),
+    ),
+    flow(
+      5.32,
+      pose(horse, {
+        shift: [-0.068, -0.04],
+        head: [0, 0, 17],
+        arms: {
+          L: { ...bowPalm, hand: 'open' },
+          R: arm([0.31, 0.25, 0.49], 60, [-0.32, 0.95, 0], front),
+        },
+      }),
+    ),
+    flow(5.94, opened),
+    flow(
+      6.36,
+      pose(touch, {
+        head: [0, 0, -22],
+        arms: both([0.89, -0.16, 0.34], 38, [0.8, 0.57, 0.17], [0.51, -0.84, 0.18]),
+      }),
+    ),
+    flow(6.85, pose(stride, { head: [0, 0, -15], arms: sweepLow })),
+    flow(7.34, pose(weighted, { head: [0, 0, -6], arms: scoop })),
   ],
 }
 
 // 调理脾胃须单举
+const press = arm([0.2, -0.935, 0.115], 33, front, down)
+const liftChest = pose(shoulderWidth, {
+  arms: {
+    L: arm([-0.08, -0.1, 0.47], 39, [-0.8, 0.6, 0], back),
+    R: arm([0.04, -0.66, 0.41], 38, [-0.75, -0.66, 0], back),
+  },
+})
+const liftFace = pose(tall, {
+  arms: {
+    L: arm([0.03, 0.38, 0.48], 57, [-0.61, 0.79, 0], [0.68, 0.53, -0.5]),
+    R: arm([0.15, -0.83, 0.22], 38, [-0.23, -0.54, 0.81], [-0.5, -0.65, -0.56]),
+  },
+})
 const lifted = pose(tall, {
-  arms: { L: arm([0.02, 0.92, 0.08], 65), R: arm([0.22, -0.86, 0.14], 42) },
+  arms: { L: arm([0.17, 0.94, 0.075], 64, [-0.998, 0.06, 0], [0.06, 0.998, 0]), R: press },
 })
 
 const singleLift: Move = {
@@ -205,247 +261,388 @@ const singleLift: Move = {
   cycles: 4,
   alternate: true,
   keys: [
-    settle(0, cup),
+    flow(0, cup),
     flow(
-      1,
-      pose(shoulderWidth, {
-        rise: -0.008,
-        arms: { L: arm([-0.24, -0.08, 0.45], 50), R: arm([-0.2, -0.52, 0.42], 45) },
-      }),
+      0.72,
+      pose(soft, { arms: { L: arm([-0.03, -0.46, 0.48], 37, inward, [0, 0.86, -0.51]), R: cup.arms.R } }),
     ),
+    flow(1.42, liftChest),
+    flow(2.12, liftFace),
+    flow(2.9, lifted),
+    flow(4.55, pose(lifted, { arms: { L: { to: [0.157, 0.961, 0.05] }, R: { to: [0.2, -0.95, 0.11] } } })),
+    flow(5.62, liftFace),
+    flow(6.45, liftChest),
     flow(
-      1.8,
-      pose(shoulderWidth, { arms: { L: arm([-0.17, 0.42, 0.46], 68), R: arm([0.02, -0.7, 0.38], 48) } }),
+      7.22,
+      pose(soft, { arms: { L: arm([-0.03, -0.47, 0.48], 37, inward, [0, 0.83, -0.55]), R: cup.arms.R } }),
     ),
-    flow(3, lifted),
-    settle(
-      4.9,
-      pose(lifted, {
-        rise: 0.009,
-        bend: [-2, 0],
-        arms: { L: { to: [0.02, 0.95, 0.06] }, R: { to: [0.22, -0.89, 0.12] } },
-      }),
-    ),
-    flow(
-      5.7,
-      pose(shoulderWidth, { arms: { L: arm([-0.15, 0.44, 0.46], 66), R: arm([0.06, -0.76, 0.34], 45) } }),
-    ),
-    flow(
-      6.3,
-      pose(shoulderWidth, {
-        rise: -0.01,
-        arms: { L: arm([-0.23, -0.04, 0.45], 50), R: arm([-0.17, -0.6, 0.42], 40) },
-      }),
-    ),
-    settle(7.2, cup),
   ],
 }
 
-// 五劳七伤往后瞧
-const pressing = pose(soft, { arms: both([0.22, -0.74, 0.2], 40) })
+// 五劳七伤往后瞧. Rotate the forearms through palms forward, then up and slightly back.
+const pressing = pose(soft, { arms: both([0.24, -0.77, 0.34], 42, front, down) })
 const lookedBack = pose(tall, {
-  bend: [-2, 0],
-  head: [0, 0, 55],
-  arms: both([0.68, -0.7, -0.16], 50),
+  round: -3,
+  head: [1.5, 0, 55],
+  arms: both([0.79, -0.56, -0.11], 36, [0.83, -0.55, -0.06], [0.44, 0.72, -0.54]),
 })
-
 const lookBack: Move = {
   id: 'look-back',
   beats: 8,
   cycles: 4,
   alternate: true,
   keys: [
-    settle(0, pressing),
-    flow(1, pose(tall, { arms: both([0.2, -0.96, 0.03], 12) })),
-    flow(2, pose(tall, { head: [0, 0, 27], arms: both([0.45, -0.86, -0.06], 15) })),
-    flow(3.2, lookedBack),
-    settle(5, pose(lookedBack, { rise: 0.009, bend: [-3, 0], arms: both([0.7, -0.68, -0.2], 50) })),
-    flow(6, pose(shoulderWidth, { rise: -0.013, head: [0, 0, 18], arms: both([0.48, -0.82, 0.04], 45) })),
-    settle(7.2, pressing),
+    flow(0, pressing),
+    flow(0.88, pose(shoulderWidth, { arms: both([0.24, -0.93, 0.1], 22, [0.25, -0.97, 0], back) })),
+    flow(1.39, pose(tall, { arms: both([0.42, -0.88, 0.03], 19, [0.39, -0.92, 0], inward) })),
+    flow(
+      1.95,
+      pose(tall, { head: [0, 0, 8], arms: both([0.61, -0.75, -0.03], 23, [0.64, -0.77, 0], front) }),
+    ),
+    flow(
+      2.57,
+      pose(tall, {
+        head: [1, 0, 31],
+        arms: both([0.76, -0.61, -0.085], 30, [0.78, -0.62, 0], [0.62, 0.78, 0]),
+      }),
+    ),
+    flow(3.6, lookedBack),
+    flow(4.86, lookedBack),
+    flow(
+      5.5,
+      pose(tall, {
+        head: [1, 0, 41],
+        arms: both([0.78, -0.56, 0.09], 35, [0.84, -0.54, 0], [0.44, 0.68, 0.58]),
+      }),
+    ),
+    flow(
+      6.14,
+      pose(shoulderWidth, {
+        head: [0, 0, 18],
+        arms: both([0.67, -0.49, 0.4], 39, [0.69, -0.29, 0.66], [-0.67, -0.01, 0.74]),
+      }),
+    ),
+    flow(
+      6.86,
+      pose(soft, {
+        head: [0, 0, 4],
+        arms: both([0.39, -0.61, 0.44], 42, [0.19, -0.07, 0.98], [-0.51, -0.86, 0.04]),
+      }),
+    ),
+    flow(7.68, pressing),
   ],
 }
 
-// 摇头摆尾去心火. The hands stay on the thighs while the trunk sways over the planted feet.
-const wideFoot: Leg = { to: [0.27, 0], up: 0, turn: 16, pitch: 0 }
-const horse = pose(stand, { rise: -0.066, shift: [0, -0.05], legs: { L: wideFoot, R: wideFoot } })
-const onThighs = arm([0.055, -0.895, 0.302], 62)
-const seatedHorse = pose(horse, { bend: [15, 0], arms: { L: onThighs, R: onThighs } })
-const upright = pose(horse, {
-  rise: -0.062,
-  bend: [10, 0],
-  arms: both([0.043, -0.895, 0.27], 62),
-})
+// 摇头摆尾去心火. Reach the thighs once, then keep contact across both sweeps.
+// The hip leads back toward the right while the head is still over the left leg.
+const rightHorse = mirror(horse)
+
+function thigh(out: number, height: number, depth: number) {
+  return arm([out, height, depth], 64, [0.14, -0.96, 0.24], [-0.15, -0.26, -0.95])
+}
+
+function swayPose(
+  x: number,
+  z: number,
+  rise: number,
+  bend: Pose['bend'],
+  twist: number,
+  head: Pose['head'],
+  L: Arm,
+  R: Arm,
+) {
+  return pose(rightHorse, { shift: [rightHorse.shift[0] + x, z], rise, bend, twist, head, arms: { L, R } })
+}
+
+const onThighs = swayPose(
+  0,
+  -0.052,
+  -0.037,
+  [4, 0],
+  0,
+  [0, 0, 0],
+  thigh(-0.09, -0.87, 0.23),
+  thigh(-0.09, -0.87, 0.23),
+)
+const sweep = [
+  flow(0, onThighs),
+  flow(0.9, pose(onThighs, { rise: -0.024, bend: [2, 0] })),
+  flow(
+    2,
+    swayPose(
+      0.05,
+      -0.05,
+      -0.026,
+      [2, -13],
+      0,
+      [1, 0, 0],
+      thigh(-0.11, -0.92, 0.19),
+      thigh(-0.09, -0.83, 0.23),
+    ),
+  ),
+  flow(
+    2.95,
+    swayPose(
+      0.055,
+      -0.05,
+      -0.032,
+      [12, -12],
+      -10,
+      [10, 0, -13],
+      thigh(-0.06, -0.88, 0.18),
+      thigh(-0.14, -0.79, 0.28),
+    ),
+  ),
+  flow(
+    4.15,
+    swayPose(
+      0,
+      -0.06,
+      -0.037,
+      [14, 0],
+      0,
+      [12, 0, -18],
+      thigh(-0.09, -0.83, 0.25),
+      thigh(-0.09, -0.83, 0.25),
+    ),
+  ),
+  flow(
+    5.6,
+    swayPose(
+      -0.055,
+      -0.05,
+      -0.032,
+      [10, 13],
+      9,
+      [10, 1, -22],
+      thigh(-0.13, -0.8, 0.27),
+      thigh(-0.07, -0.89, 0.19),
+    ),
+  ),
+  flow(
+    6.85,
+    swayPose(
+      0.008,
+      -0.02,
+      -0.03,
+      [4, 14],
+      0,
+      [6, 4, -4],
+      thigh(-0.07, -0.82, 0.22),
+      thigh(-0.12, -0.91, 0.22),
+    ),
+  ),
+  flow(
+    7.8,
+    swayPose(0.03, 0, -0.029, [1, 7], 0, [2, 3, 0], thigh(-0.07, -0.85, 0.2), thigh(-0.115, -0.9, 0.21)),
+  ),
+  flow(
+    8.85,
+    swayPose(
+      -0.016,
+      -0.02,
+      -0.027,
+      [2, -2],
+      0,
+      [1, 0, 0],
+      thigh(-0.1, -0.88, 0.22),
+      thigh(-0.09, -0.87, 0.21),
+    ),
+  ),
+  flow(9.8, pose(onThighs, { round: 3, head: [3, 0, 0] })),
+]
+
+// Mirror the upper body about the centre of the stance, without exchanging the planted feet.
+function otherSide(p: Pose, base: Pose) {
+  return pose(mirror(p), { legs: base.legs, shift: [2 * base.shift[0] - p.shift[0], p.shift[1]] })
+}
 
 const sway: Move = {
   id: 'sway',
-  beats: 16,
-  cycles: 2,
-  alternate: true,
+  beats: 32,
+  cycles: 1,
+  alternate: false,
   keys: [
-    flow(0, pose(horse, { rise: -0.062, arms: both([-0.21, -0.2, 0.46], 50) })),
-    flow(0.7, pose(horse, { rise: -0.044, shift: [0, -0.03], arms: both([-0.1, 0.5, 0.5], 70) })),
-    settle(1.6, pose(horse, { rise: -0.04, shift: [0, -0.02], arms: both([0.3, 0.82, 0.16], 72) })),
-    flow(2.4, pose(horse, { rise: -0.052, bend: [4, 0], arms: both([0.86, 0.02, 0.28], 45) })),
-    settle(3.6, seatedHorse),
-    settle(
-      5.4,
-      pose(horse, {
-        rise: -0.064,
-        shift: [0.065, -0.05],
-        bend: [8, -18],
-        head: [2, 0, 0],
-        arms: { L: arm([-0.011, -0.931, 0.203], 60), R: arm([0.084, -0.842, 0.321], 72) },
-      }),
-    ),
+    flow(0, cup),
+    flow(0.65, pose(mirror(weighted), { arms: both([-0.025, -0.22, 0.47], 55, inward, up) })),
+    flow(1.13, pose(mirror(stride), { arms: both([0, 0.17, 0.53], 73, inward, front) })),
+    flow(1.6, pose(mirror(touch), { arms: both([0.085, 0.65, 0.4], 71, [-0.96, 0.28, 0], [0.28, 0.96, 0]) })),
+    flow(2.28, pose(mirror(highHorse), { arms: both([0.15, 0.935, 0.13], 63, inward, up) })),
+    flow(2.92, pose(mirror(highHorse), { arms: openHigh })),
+    flow(3.53, pose(rightHorse, { rise: -0.025, arms: openWide })),
+    flow(4.15, pose(rightHorse, { arms: sweepLow })),
     flow(
-      7.2,
-      pose(horse, {
-        shift: [0.065, -0.05],
-        bend: [12, -12],
-        twist: -12,
-        head: [12, 0, -14],
-        arms: { L: arm([0.056, -0.922, 0.155], 60), R: arm([-0.007, -0.857, 0.403], 72) },
-      }),
+      4.7,
+      pose(rightHorse, { arms: both([0.25, -0.72, 0.4], 61, [0, -0.84, 0.54], [-0.6, -0.4, -0.67]) }),
     ),
-    flow(
-      9,
-      pose(horse, {
-        bend: [14, 0],
-        head: [12, 0, 0],
-        arms: both([0.055, -0.9, 0.299], 64),
-      }),
-    ),
-    flow(
-      11,
-      pose(horse, {
-        shift: [-0.065, -0.05],
-        bend: [8, 14],
-        twist: 8,
-        head: [8, 0, 10],
-        arms: { L: arm([0.03, -0.867, 0.372], 72), R: arm([0.027, -0.916, 0.165], 60) },
-      }),
-    ),
-    flow(
-      12,
-      pose(upright, {
-        shift: [0.01, -0.05],
-        bend: [10, 7],
-        arms: { L: arm([0.058, -0.852, 0.27], 66), R: arm([0.018, -0.909, 0.265], 62) },
-      }),
-    ),
-    flow(13.2, upright),
-    settle(14.6, pose(seatedHorse, { bend: [13, 0], head: [4, 0, 0] })),
+    ...sweep.map((k) => flow(5.3 + k.at, k.pose)),
+    ...sweep.map((k) => flow(15.9 + k.at, otherSide(k.pose, rightHorse))),
+    flow(26.5, onThighs),
+    flow(27.33, pose(rightHorse, { arms: both([0.6, -0.46, 0.46], 35, outward, down) })),
+    flow(27.94, pose(rightHorse, { arms: both([0.95, 0, 0.19], 30, outward, front) })),
+    flow(28.5, pose(mirror(touch), { arms: both([0.9, 0.28, 0.14], 40, [0.94, 0.34, 0], up) })),
+    flow(29, pose(mirror(stride), { arms: both([0.66, 0.66, 0.18], 42, [0.71, 0.71, 0], [-0.71, 0.71, 0]) })),
+    flow(29.5, pose(mirror(weighted), { arms: both([0.27, 0.91, 0.15], 48, up, inward) })),
+    flow(30.1, pose(tall, { arms: both([0.06, 0.72, 0.31], 71, [-0.88, 0.47, 0], [-0.47, -0.88, 0]) })),
+    flow(30.58, pose(tall, { arms: both([0.01, 0.23, 0.35], 84, inward, down) })),
+    flow(31.13, pose(shoulderWidth, { arms: both([0, -0.29, 0.37], 66, inward, down) })),
   ],
 }
 
-// 两手攀足固肾腰
-const overhead = pose(tall, { arms: both([0.03, 0.965, 0.06], 35) })
+// 两手攀足固肾腰. One initial lift, two passes down the back, one final lowering.
+const lowPress = pose(soft, { arms: both([0, -0.7, 0.41], 38, [-0.96, 0, 0.28], down) })
+const overhead = pose(tall, { arms: both([0.035, 0.978, 0.07], 35, up, front) })
 const folded = pose(shoulderWidth, {
-  rise: -0.045,
-  shift: [0, -0.1],
+  rise: -0.012,
+  shift: [0, -0.076],
   bend: [38, 0],
-  head: [6, 0, 0],
-  arms: both([-0.08, -0.79, 0.57], 40),
+  head: [4, 0, 0],
+  arms: both([-0.045, -0.86, 0.47], 38, front, down),
 })
+const slide = [
+  flow(0, overhead),
+  flow(0.76, pose(tall, { arms: both([0.12, 0.87, 0.22], 58, [0, 0.96, 0.28], inward) })),
+  flow(1.31, pose(tall, { arms: both([0.105, 0.49, 0.4], 78, [-0.81, 0.58, 0], [-0.58, -0.81, 0]) })),
+  flow(1.9, pose(tall, { arms: both([0.035, 0.055, 0.36], 86, inward, down) })),
+  flow(2.42, pose(tall, { arms: both([-0.065, -0.2, 0.3], 94, [-0.65, -0.76, 0], back) })),
+  flow(2.82, pose(tall, { arms: both([0.06, -0.3, 0.19], 83, [-0.52, -0.32, -0.79], [0, 0.93, -0.37]) })),
+  flow(3.26, pose(tall, { arms: both([0.11, -0.36, -0.035], 58, [-0.34, -0.46, -0.82], [-0.83, 0.55, 0]) })),
+  flow(3.95, pose(tall, { arms: both([-0.085, -0.46, -0.27], 30, [-0.29, -0.95, 0], front) })),
+  flow(4.86, pose(shoulderWidth, { arms: both([-0.11, -0.74, -0.27], 24, down, front) })),
+  flow(
+    5.6,
+    pose(shoulderWidth, {
+      rise: -0.006,
+      shift: [0, -0.044],
+      bend: [12, 0],
+      arms: both([-0.1, -0.92, -0.13], 18, [0, -0.98, 0.2], front),
+    }),
+  ),
+  flow(
+    6.37,
+    pose(folded, {
+      bend: [26, 0],
+      arms: both([0.045, -0.97, 0.085], 29, [0, -0.89, 0.46], [-0.55, 0.36, 0.75]),
+    }),
+  ),
+  flow(
+    7.08,
+    pose(folded, { bend: [35, 0], arms: both([0.1, -0.93, 0.29], 40, [-0.11, -0.62, 0.78], inward) }),
+  ),
+  flow(7.85, folded),
+  flow(
+    8.86,
+    pose(folded, { bend: [36, 0], head: [0, 0, 0], arms: both([-0.045, -0.87, 0.45], 38, front, down) }),
+  ),
+  flow(
+    9.65,
+    pose(folded, {
+      bend: [34, 0],
+      head: [0, 0, 0],
+      arms: both([0, -0.52, 0.825], 25, [0, -0.21, 0.98], down),
+    }),
+  ),
+  flow(
+    10.43,
+    pose(folded, {
+      bend: [31, 0],
+      head: [0, 0, 0],
+      arms: both([0.02, 0.14, 0.965], 24, [0, 0.21, 0.98], [0, -0.98, 0.21]),
+    }),
+  ),
+  flow(
+    11.29,
+    pose(shoulderWidth, {
+      rise: -0.004,
+      shift: [0, -0.045],
+      bend: [21, 0],
+      arms: both([0.04, 0.79, 0.56], 31, [0, 0.82, 0.57], [0, -0.57, 0.82]),
+    }),
+  ),
+]
 
 const slideDown: Move = {
   id: 'slide-down',
-  beats: 16,
-  cycles: 2,
+  beats: 32,
+  cycles: 1,
   alternate: false,
-  view: 30,
+  view: 34,
   keys: [
-    flow(0, pose(shoulderWidth, { arms: both([0.06, 0.02, 0.96], 20) })),
-    settle(1.2, overhead),
-    flow(2, pose(tall, { arms: both([-0.02, 0.56, 0.46], 75) })),
-    flow(2.6, pose(shoulderWidth, { arms: both([-0.14, 0.18, 0.44], 80) })),
-    flow(3.4, pose(shoulderWidth, { rise: -0.006, arms: both([-0.16, -0.2, 0.4], 80) })),
-    flow(4.2, pose(tall, { arms: both([0.2, -0.24, 0.1], 82) })),
-    flow(5, pose(tall, { bend: [-2, 0], arms: both([0.02, -0.42, -0.36], 70) })),
-    flow(6.6, pose(shoulderWidth, { arms: both([-0.05, -0.75, -0.3], 45) })),
+    flow(0, lowPress),
+    flow(0.69, pose(soft, { arms: both([0, -0.8, 0.52], 21, front, down) })),
+    flow(1.38, pose(shoulderWidth, { arms: both([0.03, -0.13, 0.96], 18, front, down) })),
+    flow(2.05, pose(tall, { arms: both([0.04, 0.65, 0.73], 22, [0, 0.65, 0.76], [0, -0.76, 0.65]) })),
+    ...slide.map((k) => flow(2.85 + k.at, k.pose)),
+    ...slide.map((k) => flow(15.55 + k.at, k.pose)),
+    flow(28.25, overhead),
+    flow(29, pose(tall, { arms: both([0.04, 0.94, 0.25], 29, up, front) })),
+    flow(29.76, pose(tall, { arms: both([0.03, 0.46, 0.86], 23, up, front) })),
     flow(
-      7.7,
-      pose(shoulderWidth, {
-        rise: -0.02,
-        shift: [0, -0.05],
-        bend: [14, 0],
-        arms: both([0.02, -0.92, -0.14], 25),
-      }),
+      30.46,
+      pose(shoulderWidth, { arms: both([0.04, -0.21, 0.89], 24, [0, 0.51, 0.86], [0, -0.86, 0.51]) }),
     ),
-    flow(
-      8.5,
-      pose(folded, { rise: -0.036, shift: [0, -0.08], bend: [29, 0], arms: both([0.16, -0.94, 0.16], 25) }),
-    ),
-    settle(9.4, folded),
-    settle(10.2, pose(folded, { bend: [35, 0], head: [0, 0, 0], arms: both([-0.08, -0.85, 0.47], 40) })),
-    flow(
-      11.2,
-      pose(folded, {
-        rise: -0.034,
-        shift: [0, -0.085],
-        bend: [32, 0],
-        head: [0, 0, 0],
-        arms: both([0.02, 0.15, 0.95], 25),
-      }),
-    ),
-    flow(
-      12.3,
-      pose(shoulderWidth, {
-        rise: -0.016,
-        shift: [0, -0.05],
-        bend: [18, 0],
-        arms: both([0.03, 0.74, 0.6], 30),
-      }),
-    ),
-    settle(13.5, overhead),
-    flow(14.4, pose(tall, { arms: both([0.05, 0.7, 0.66], 30) })),
-    flow(15.2, pose(shoulderWidth, { arms: both([0.06, 0.24, 0.93], 25) })),
+    flow(31.35, pose(soft, { arms: both([0.04, -0.7, 0.55], 32, front, down) })),
   ],
 }
 
-// 攒拳怒目增气力
-const horseFoot: Leg = { to: [0.195, 0], up: 0, turn: 14, pitch: 0 }
-const fistStance = pose(stand, {
-  rise: -0.044,
-  shift: [0, -0.05],
-  bend: [3, 0],
-  legs: { L: horseFoot, R: horseFoot },
-  arms: both([0.05, -0.47, 0.14], 14, 'fist'),
-})
+// 攒拳怒目增气力. Keep the wrist near shoulder height. The fingers trace the circle.
+const atWaist = arm([0.035, -0.49, 0.16], 19, front, inward, 'fist')
+const fists = { L: atWaist, R: atWaist }
+const fistStance = pose(horse, { arms: fists })
 
-function thrust(to: Reach, hand: Hand, twist: number) {
-  return pose(fistStance, { twist, head: [6, 0, 14], arms: { L: arm(to, 24, hand) } })
+function thrust(to: Reach, point: Reach, palm: Reach, hand: Hand, twist: number, look: number, nod: number) {
+  return pose(fistStance, { twist, head: [nod, 0, look], arms: { L: arm(to, 18, point, palm, hand) } })
+}
+
+const punch = [
+  flow(0, fistStance),
+  flow(0.82, thrust([0, -0.28, 0.56], front, inward, 'fist', 0, 12, 10)),
+  flow(1.69, thrust([-0.04, -0.03, 0.92], front, inward, 'fist', -3, 16, 11)),
+  flow(2.24, thrust([-0.025, 0, 0.955], front, inward, 'fist', -5, 17, 10)),
+  flow(2.63, thrust([0.035, 0.025, 0.978], front, down, 'open', -10, 18, 9)),
+  flow(2.99, thrust([0.075, 0.015, 0.975], [0, -0.6, 0.8], [0.75, -0.53, -0.4], 'open', -12, 20, 10)),
+  flow(3.34, thrust([0.065, -0.035, 0.969], [0, -0.91, 0.41], outward, 'open', -12, 20, 13)),
+  flow(3.74, thrust([0.025, -0.02, 0.963], [-0.94, 0, 0.34], [0.34, 0, 0.94], 'open', -11, 16, 11)),
+  flow(4.14, thrust([0.055, 0.02, 0.957], [0, 0.94, 0.34], [0, -0.34, 0.94], 'open', -10, 19, 8)),
+  flow(4.54, thrust([0.095, 0, 0.956], [0.94, 0, 0.34], [-0.34, 0, 0.94], 'open', -9, 22, 10)),
+  flow(4.94, thrust([0.072, -0.046, 0.96], [0, -0.91, 0.41], [0, 0.41, 0.91], 'open', -8, 20, 13)),
+  flow(5.32, thrust([0.055, -0.012, 0.949], front, up, 'fist', -7, 19, 10)),
+  flow(5.66, thrust([0.045, 0, 0.926], front, up, 'fist', -5, 17, 9)),
+  flow(6.32, thrust([0, -0.26, 0.54], front, [-0.74, 0.67, 0], 'fist', -2, 9, 6)),
+]
+
+function punchAt(start: number, side: Side) {
+  return punch.map((k) => flow(start + k.at, side === 'R' ? otherSide(k.pose, horse) : k.pose))
 }
 
 const slowFist: Move = {
   id: 'slow-fist',
-  beats: 8,
-  cycles: 4,
-  alternate: true,
-  view: 30,
+  beats: 32,
+  cycles: 1,
+  alternate: false,
+  view: 18,
   keys: [
-    settle(0, fistStance),
-    flow(1, thrust([0.04, -0.3, 0.6], 'fist', 2)),
-    flow(2.2, thrust([0.04, -0.04, 0.92], 'fist', -3)),
-    flow(3.2, thrust([0.08, -0.03, 0.97], 'fist', -12)),
-    flow(3.9, thrust([0.1, -0.03, 0.97], 'open', -14)),
-    flow(4.4, thrust([0.1, -0.2, 0.93], 'open', -14)),
-    flow(4.75, thrust([-0.05, -0.05, 0.95], 'open', -14)),
-    flow(5.1, thrust([0.1, 0.1, 0.94], 'open', -14)),
-    flow(5.45, thrust([0.25, -0.05, 0.92], 'open', -13)),
-    flow(5.8, thrust([0.1, -0.14, 0.92], 'fist', -11)),
-    flow(6.3, thrust([0.05, -0.22, 0.76], 'fist', -4)),
-    settle(7.3, pose(fistStance, { rise: -0.04 })),
+    flow(0, lowPress),
+    flow(0.55, pose(weighted, { arms: fists })),
+    flow(1, pose(stride, { arms: fists })),
+    flow(1.45, pose(touch, { arms: fists })),
+    ...punchAt(2, 'L'),
+    ...punchAt(9, 'R'),
+    ...punchAt(16, 'L'),
+    ...punchAt(23, 'R'),
+    flow(30, fistStance),
+    flow(30.5, pose(touch, { arms: fists, legs: { L: { pitch: 13 } } })),
+    flow(31, pose(stride, { rise: -0.008, arms: fists })),
+    flow(31.5, pose(weighted, { arms: fists })),
   ],
 }
 
-// 背后七颠. The weight moves over the balls of the feet before the heels leave the floor.
-const forefoot = pose(stand, {
-  shift: [0, 0.055],
-  rise: 0.062,
-  bend: [-1, 0],
-  arms: both([0.19, -0.97, 0.05], 10),
-  legs: { L: { pitch: 21 }, R: { pitch: 21 } },
+// 背后七颠. Press through the toes, keep the crown lifted, then soften the last part of the landing.
+const forefoot = pose(together, {
+  shift: [0.11, 0.05],
+  rise: 0.055,
+  arms: both([0.06, -0.99, 0.055], 10, down, inward),
+  legs: { L: { pitch: 18 }, R: { pitch: 18 } },
 })
 
 const heelDrop: Move = {
@@ -454,23 +651,35 @@ const heelDrop: Move = {
   cycles: 7,
   alternate: false,
   keys: [
-    settle(0, stand),
-    flow(1, forefoot),
-    flow(1.8, pose(forefoot, { rise: 0.063 })),
-    settle(3, pose(stand, { rise: -0.012, arms: both([0.22, -0.94, 0.1], 16) })),
+    flow(0, together),
+    flow(0.48, pose(together, { shift: [0.11, 0.027] })),
+    flow(1.44, forefoot),
+    flow(1.97, pose(forefoot, { rise: 0.058 })),
+    flow(
+      2.76,
+      pose(together, { rise: 0.025, shift: [0.11, 0.029], legs: { L: { pitch: 8 }, R: { pitch: 8 } } }),
+    ),
+    flow(
+      3.15,
+      pose(together, {
+        rise: -0.007,
+        shift: [0.11, -0.004],
+        arms: both([0.09, -0.97, 0.08], 15, down, inward),
+      }),
+    ),
+    flow(3.66, together),
   ],
 }
 
-// 收势
-const bellyHands = pose(stand, {
-  rise: -0.004,
-  head: [4, 0, 0],
-  arms: { L: arm([-0.28, -0.62, 0.38], 40), R: arm([-0.3, -0.59, 0.47], 42) },
+// 收势. Left palm against the lower abdomen, right palm covering it.
+const bellyHands = pose(together, {
+  head: [5, 0, 0],
+  arms: { L: arm([-0.17, -0.636, 0.27], 29, inward, back), R: arm([-0.17, -0.636, 0.365], 31, inward, back) },
 })
 const breathIn = pose(bellyHands, {
   rise: 0.004,
-  bend: [-1.5, 0],
-  arms: { L: { to: [-0.28, -0.61, 0.4] }, R: { to: [-0.3, -0.58, 0.49] } },
+  round: -1,
+  arms: { L: { to: [-0.17, -0.63, 0.282] }, R: { to: [-0.17, -0.63, 0.377] } },
 })
 
 const closing: Move = {
@@ -479,15 +688,29 @@ const closing: Move = {
   cycles: 1,
   alternate: false,
   keys: [
-    settle(0, stand),
-    flow(3.2, pose(stand, { rise: 0.005, bend: [-1, 0], arms: slantedArms })),
-    flow(5, pose(stand, { arms: both([0.32, -0.72, 0.5], 40) })),
-    settle(7, bellyHands),
-    settle(8.7, breathIn),
-    settle(10.4, bellyHands),
-    settle(11.6, breathIn),
-    flow(13, pose(stand, { arms: both([0.04, -0.84, 0.32], 24) })),
-    settle(14.4, stand),
+    settle(0, together),
+    flow(1.55, pose(together, { arms: both([0.38, -0.88, 0.04], 24, [0.33, -0.94, 0], back) })),
+    flow(3, pose(together, { rise: 0.005, arms: slanted })),
+    flow(4.27, pose(together, { arms: gather })),
+    flow(
+      5.28,
+      pose(together, {
+        head: [3, 0, 0],
+        arms: {
+          L: arm([0, -0.58, 0.45], 37, [-0.9, -0.26, 0.34], [-0.33, 0, -0.94]),
+          R: arm([0.05, -0.57, 0.54], 39, [-0.9, -0.26, 0.34], [-0.33, 0, -0.94]),
+        },
+      }),
+    ),
+    flow(6.55, bellyHands),
+    settle(8.55, breathIn),
+    settle(10.55, bellyHands),
+    settle(12.4, breathIn),
+    flow(
+      13.6,
+      pose(together, { head: [3, 0, 0], arms: both([-0.06, -0.77, 0.32], 29, [-0.67, -0.74, 0], back) }),
+    ),
+    settle(14.9, together),
   ],
 }
 
