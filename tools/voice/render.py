@@ -5,18 +5,17 @@
 #   "numpy==2.6.0",
 #   "onnxruntime==1.32.0",
 #   "praat-parselmouth==0.4.7",
-#   "pykakasi==2.3.0",
 #   "pypinyin==0.56.0",
 #   "sherpa-onnx==2.0.4",
 #   "speechmos==0.0.1.1",
 # ]
 # ///
-"""Render the coach's lines to public/voice/<lang>/<clip-id>.mp3.
+"""Render the coach's lines to public/voice/<clip-id>.mp3.
 
 Run `uv run tools/voice/render.py tools/voice/lines.json` on a machine with ffmpeg and a Vulkan GPU
 with 5 GB free. The first run downloads about 3.1 GB of pinned files to ~/.cache/limber-voice. The input is
-`{ "<clip-id>": { "zh": "...", "en": "...", "ja": "..." } }`, and a clip may leave out a language. Where the ASR
-writes the right sounds in other words, a line is `{ "say": "Tie chee", "heard": ["tai chi"] }`. Every line
+`{ "<clip-id>": "佳木斯快乐舞步" }`. Where the ASR writes the right sounds in other words,
+use `{ "say": "八段锦", "heard": ["八段紧"] }`. Every line
 is spoken in the voice of prompt.wav, transcribed back by an ASR, and rendered again with another seed until
 the words match and the pitch is hers. rendered.json records what was accepted, so a second run renders only lines whose text or
 voice changed and deletes clips that left the input. The exit status is 1 if any line never passed.
@@ -37,15 +36,11 @@ from fetch import fetch, pins
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-LANGUAGES = ("zh", "en", "ja")
 MODEL = "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf"
-# Only the timbre of prompt.wav is copied. Copying its rhythm too made English and Japanese drift in pitch.
 VOICE = {"x_vector_only_mode": "true"}
 LOUDNESS = -16.0  # LUFS
 PEAK = 0.84  # -1.5 dBFS, headroom for the MP3 decoder's overshoot
 LEAD, TAIL = 0.05, 0.12  # seconds kept around the voice
-# Share of syllables, letters or kana the ASR may miss. It mishears a kana or a letter in clean speech.
-ALLOWED_ERROR = {"zh": 0.0, "en": 0.05, "ja": 0.1}
 PITCH = (140.0, 250.0)  # Hz, median. A take outside it no longer sounds like her, or is too high for older ears.
 
 
@@ -56,20 +51,17 @@ class Line:
 
 
 def parse_clips(path: pathlib.Path) -> dict[str, Line]:
-    """Return `{ "<lang>/<clip-id>": line }`, refusing anything that would make a bad file name."""
+    """Return `{ "<clip-id>": line }`, refusing anything that would make a bad file name."""
     lines = {}
-    for clip, texts in json.loads(path.read_text()).items():
+    for clip, entry in json.loads(path.read_text()).items():
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", clip):
             raise SystemExit(f"clip id {clip!r} must be letters, digits, - or _")
-        for language, entry in texts.items():
-            text, heard = (entry, []) if isinstance(entry, str) else (entry["say"], entry["heard"])
-            if language not in LANGUAGES:
-                raise SystemExit(f"{clip}: unknown language {language!r}")
-            if re.search(r"\d", text):
-                raise SystemExit(f"{clip}: write the numbers in {language!r} as words, the ASR check needs them")
-            if not check.units(text, language):
-                raise SystemExit(f"{clip}: nothing to say in {language!r}")
-            lines[f"{language}/{clip}"] = Line(text, (text, *heard))
+        text, heard = (entry, []) if isinstance(entry, str) else (entry["say"], entry["heard"])
+        if re.search(r"\d", text):
+            raise SystemExit(f"{clip}: write the numbers as words, the ASR check needs them")
+        if not check.units(text):
+            raise SystemExit(f"{clip}: nothing to say")
+        lines[clip] = Line(text, (text, *heard))
     return lines
 
 
@@ -104,7 +96,7 @@ def master(source: pathlib.Path, report: check.Report, target: pathlib.Path) -> 
 def requests(lines: dict[str, Line], seed: int) -> list[dict]:
     voice = {"voice_ref": str(HERE / "prompt.wav"), "options": VOICE}
     return [
-        voice | {"id": name.replace("/", "_"), "text": line.say, "language": name[:2], "seed": seed}
+        voice | {"id": name, "text": line.say, "language": "zh", "seed": seed}
         for name, line in lines.items()
     ]
 
@@ -151,12 +143,11 @@ def main() -> int:
             batch = requests(waiting, seed)
             engine.synthesize(app, "qwen3_tts", "clon", model, "vulkan", options.device, 4, batch, takes)
             for name, line in list(waiting.items()):
-                language = name[:2]
-                take = takes / f"{name.replace('/', '_')}.wav"
+                take = takes / f"{name}.wav"
                 clip = takes / "clip.mp3"
-                master(take, checker.report(take, line.spellings, language), clip)
-                report = checker.report(clip, line.spellings, language)
-                if report.error > ALLOWED_ERROR[language] or not PITCH[0] <= report.f0 <= PITCH[1]:
+                master(take, checker.report(take, line.spellings), clip)
+                report = checker.report(clip, line.spellings)
+                if report.error > 0 or not PITCH[0] <= report.f0 <= PITCH[1]:
                     print(f"  {name} seed {seed}: heard {report.heard!r} at {report.f0:.0f} Hz")
                     continue
                 target = options.out / f"{name}.mp3"

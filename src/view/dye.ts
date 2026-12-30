@@ -26,6 +26,8 @@ const vats: Readonly<Record<Vat, Dye>> = {
   clap: { base: '#a02800', deep: '#661700' },
   neck: { base: '#56299a', deep: '#361468' },
   chair: { base: '#a80a24', deep: '#780417' },
+  dance: { base: '#781069', deep: '#4c0744' },
+  health: { base: '#086051', deep: '#034035' },
   cinema: { base: '#2a2350', deep: '#17122f' },
   talk: { base: '#6a3d00', deep: '#432500' },
 }

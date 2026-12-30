@@ -1,28 +1,74 @@
-import type { Event, Film } from './machine.ts'
+import type { Event, Playback } from './machine.ts'
+import { resumeAt } from './programmes.ts'
+import { localDay } from './records.ts'
 
 export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
-  let current: Film | null = null
+  let current: Playback | null = null
   let attempt = 0
+  let waiting = 0
+  let from: number | null = null
   video.controls = false
   video.playsInline = true
+
   function position() {
-    if (!current || video.readyState < 1) return
-    send({
-      type: 'position',
-      time: video.currentTime,
-      length: Number.isFinite(video.duration) ? video.duration : 0,
-    })
+    if (!current || video.readyState < 1 || video.seeking || video.error) return
+    const time = video.currentTime
+    const length = Number.isFinite(video.duration) ? video.duration : current.length
+    const played = from === null ? 0 : Math.max(0, time - from)
+    if (from !== null) from = time
+    send({ type: 'position', time, length, played, day: localDay(new Date()) })
   }
-  function seek() {
-    if (!current || video.readyState < 1) return
-    video.currentTime = Math.min(current.time, video.duration || Infinity)
+
+  function seek(time: number) {
+    from = null
+    if (video.readyState >= 1) video.currentTime = Math.min(time, video.duration || Infinity)
+  }
+  video.onloadedmetadata = () => {
+    if (!current) return
+    const time = current.retry || current.seek ? current.time : resumeAt(current.time, video.duration)
+    if (time) seek(time)
+    else position()
+  }
+  video.onseeking = () => {
+    from = null
+  }
+  video.onseeked = () => {
+    if (!video.paused) from = video.currentTime
     position()
   }
-  video.onloadedmetadata = seek
-  video.ontimeupdate = position
-  // The TV can stop a film by itself, for a call or another app.
+  video.ontimeupdate = () => {
+    // Some TVs go on after a stall without saying "playing".
+    if (waiting && from !== null && video.currentTime > from) resumed()
+    position()
+  }
+
+  function buffering() {
+    if (waiting || !current || current.focus >= 0) return
+    waiting = window.setTimeout(() => {
+      send({ type: 'waiting' })
+      waiting = window.setTimeout(() => send({ type: 'failed' }), 14000)
+    }, 1000)
+  }
+  function clearWait() {
+    clearTimeout(waiting)
+    waiting = 0
+  }
+  video.onwaiting = buffering
+  function resumed() {
+    clearWait()
+    send({ type: 'playing' })
+  }
+  video.onplaying = () => {
+    if (!current || video.paused || video.seeking) return
+    from = video.currentTime
+    resumed()
+  }
   video.onpause = () => {
-    if (current && current.focus < 0 && video.paused && !video.ended) send({ type: 'sleep' })
+    if (!current || !video.paused || video.error) return
+    position()
+    from = null
+    // The TV can stop a film by itself, for a call or another app.
+    if (current.focus < 0 && !video.ended) send({ type: 'sleep' })
   }
   video.onended = () => {
     if (current && video.ended) send({ type: 'ended' })
@@ -31,28 +77,37 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     if (current && video.error) send({ type: 'failed' })
   }
 
-  return (next: Film | null) => {
+  return (next: Playback | null) => {
     const old = current
     current = next
     if (!next) {
-      if (!old) return
       attempt++
+      clearWait()
+      from = null
       video.pause()
       video.removeAttribute('src')
       video.load()
       return
     }
-    if (!old) video.src = next.video.url
-    else if (next.seek !== old.seek) seek()
+    const load = !old || next.retry !== old.retry
+    if (load) {
+      clearWait()
+      from = null
+      video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
+    } else if (next.seek !== old.seek) seek(next.time)
     const wasPlaying = old && old.focus < 0
     const willPlay = next.focus < 0
-    if (wasPlaying === willPlay) return
+    if (!load && wasPlaying === willPlay) return
+
     const token = ++attempt
     if (next.focus >= 0) {
+      clearWait()
       video.pause()
       position()
+      from = null
       return
     }
+    if (!next.ready) buffering()
     const playing = video.play()
     playing?.catch(() => {
       if (token === attempt) send({ type: 'failed' })

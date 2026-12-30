@@ -9,21 +9,17 @@ import unicodedata
 import numpy
 import onnxruntime
 import parselmouth
-import pykakasi
 import pypinyin
 import sherpa_onnx
 
 RATE = 16000
-# The Japanese ASR writes a count as numerals, and either reading of 4 and 7 is right.
-JAPANESE_COUNT = "いち に さん し ご ろく しち はち きゅう".split()
-JAPANESE_READINGS = {"よん": "し", "なな": "しち"}
 FRAME = RATE // 100
 
 
 @dataclasses.dataclass(frozen=True)
 class Report:
     heard: str
-    error: float  # share of syllables (zh), letters (en) or kana (ja) the ASR got wrong
+    error: float  # share of syllables the ASR got wrong
     seconds: float
     lead: float  # silence before the voice, seconds
     tail: float
@@ -45,22 +41,11 @@ def load(path: pathlib.Path) -> numpy.ndarray:
     return numpy.frombuffer(subprocess.run(command, check=True, capture_output=True).stdout, numpy.float32)
 
 
-def units(text: str, language: str) -> list[str]:
+def units(text: str) -> list[str]:
     """Reduce text to what can be heard, so homophones and punctuation never count as errors."""
     text = unicodedata.normalize("NFKC", text).lower()
-    if language == "zh":
-        # Tone sandhi and neutral tones make an ASR pick homophones, so tones are left out.
-        return pypinyin.lazy_pinyin(text, errors=lambda other: re.findall("[a-z0-9]", other))
-    if language == "ja":
-        text = re.sub(
-            r"[1-9]|[一二三四五六七八九]{3,}",
-            lambda run: "".join(JAPANESE_COUNT["123456789一二三四五六七八九".index(n) % 9] for n in run[0]),
-            text,
-        )
-        text = "".join(item["hira"] for item in pykakasi.kakasi().convert(text))
-        for reading, canonical in JAPANESE_READINGS.items():
-            text = text.replace(reading, canonical)
-    return re.findall(r"[a-z0-9\u3041-\u3096\u30fc]", text)
+    # Tone sandhi and neutral tones make an ASR pick homophones, so tones are left out.
+    return pypinyin.lazy_pinyin(text, errors=lambda other: re.findall("[a-z0-9]", other))
 
 
 def distance(expected: list[str], actual: list[str]) -> int:
@@ -93,16 +78,13 @@ def _dnsmos_session() -> onnxruntime.InferenceSession:
 
 class Checker:
     def __init__(self, asr: pathlib.Path, tokens: pathlib.Path):
-        self.recognizers = {
-            language: sherpa_onnx.OfflineRecognizer.from_sense_voice(
-                model=str(asr),
-                tokens=str(tokens),
-                language=language,
-                use_itn=False,
-                num_threads=4,
-            )
-            for language in ("zh", "en", "ja")
-        }
+        self.recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+            model=str(asr),
+            tokens=str(tokens),
+            language="zh",
+            use_itn=False,
+            num_threads=4,
+        )
         self.dnsmos = _dnsmos_session()
 
     def mos(self, samples: numpy.ndarray) -> tuple[float, float, float]:
@@ -119,19 +101,18 @@ class Checker:
             float(numpy.polyval([-0.06766283, 1.11546468, 0.04602535], overall).mean()),
         )
 
-    def hear(self, samples: numpy.ndarray, language: str) -> str:
-        recognizer = self.recognizers[language]
-        stream = recognizer.create_stream()
+    def hear(self, samples: numpy.ndarray) -> str:
+        stream = self.recognizer.create_stream()
         stream.accept_waveform(RATE, samples)
-        recognizer.decode_stream(stream)
+        self.recognizer.decode_stream(stream)
         return stream.result.text
 
-    def report(self, path: pathlib.Path, spellings: tuple[str, ...], language: str) -> Report:
+    def report(self, path: pathlib.Path, spellings: tuple[str, ...]) -> Report:
         samples = load(path)
-        heard = self.hear(samples, language)
-        actual = units(heard, language)
-        errors = {spelling: distance(units(spelling, language), actual) for spelling in spellings}
-        expected = units(min(errors, key=errors.get), language)
+        heard = self.hear(samples)
+        actual = units(heard)
+        errors = {spelling: distance(units(spelling), actual) for spelling in spellings}
+        expected = units(min(errors, key=errors.get))
         levels = _levels(samples)
         voiced = levels > numpy.percentile(levels, 95) - 35
         first, last = numpy.flatnonzero(voiced)[[0, -1]]

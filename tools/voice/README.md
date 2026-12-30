@@ -2,15 +2,17 @@
 
 One designed voice, used twice. No real person was cloned: Qwen3-TTS VoiceDesign made `prompt.wav` from the description in `prompt.json`.
 
-|         | Coaching clips                              | Companion                                               |
-| ------- | ------------------------------------------- | ------------------------------------------------------- |
-| When    | build time, GPU                             | run time, CPU                                           |
-| Model   | Qwen3-TTS-12Hz-1.7B-Base, Q8 (2.7 GB)       | MOSS-TTS-Nano-100M, Q8 (193 MB)                         |
-| Runtime | audio.cpp 0.9.9, Vulkan                     | audio.cpp 0.9.9, CPU                                    |
-| Licence | Apache-2.0, model and runtime               | Apache-2.0, model and runtime                           |
-| Run     | `uv run tools/voice/render.py <clips.json>` | `companion/Dockerfile`, or `python3 companion/serve.py` |
+|         | Coaching clips                                        | Companion                                               |
+| ------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| When    | build time, GPU                                       | run time, CPU                                           |
+| Model   | Qwen3-TTS-12Hz-1.7B-Base, Q8 (2.7 GB)                 | MOSS-TTS-Nano-100M, Q8 (193 MB)                         |
+| Runtime | audio.cpp 0.9.9, Vulkan                               | audio.cpp 0.9.9, CPU                                    |
+| Licence | Apache-2.0, model and runtime                         | Apache-2.0, model and runtime                           |
+| Run     | `uv run tools/voice/render.py tools/voice/lines.json` | `companion/Dockerfile`, or `python3 companion/serve.py` |
 
 `pins.json` names every download with its SHA-256. SenseVoice, under the FunASR Model License, only checks clips and is not shipped.
+
+Each key in `lines.json` names a file in `public/voice` without the `.mp3` extension. Its value is the spoken text. If SenseVoice hears a different spelling, use `{"say": "八段锦", "heard": ["八段紧"]}`. Keep `rendered.json` with the clips so the next run skips unchanged lines.
 
 ## Companion API
 

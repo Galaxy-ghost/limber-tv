@@ -1,5 +1,4 @@
 import type { Stop } from '../app/model.ts'
-import type { Lang } from '../i18n/types.ts'
 import { type Composition, type Stage, spot } from './compose.ts'
 import {
   blossom,
@@ -15,7 +14,7 @@ import {
   turn,
 } from './cut.ts'
 import { type Dye, hot, leaf, pink, red, sky, white, yolk } from './dye.ts'
-import { families } from './fit.ts'
+import { family } from './fit.ts'
 import { audience, beam, cottonSheet, stars } from './screen.ts'
 
 /** The still layer: cloth, unprinted petals, day flowers. Painted when something in it changes, then left alone. */
@@ -24,7 +23,6 @@ export interface Picture {
   height: number
   made: Composition
   stage: Stage
-  lang: Lang
   dye: Dye
   /** While a new dye spreads: the cloth under it and how far it has come, 0 to 1. */
   under: Dye | null
@@ -158,7 +156,7 @@ function great(ctx: Canvas, p: Picture, colour: string) {
   ctx.restore()
   if (!made.numerals || stage.flat < 1) return
   ctx.fillStyle = white
-  ctx.font = `900 74px ${families[p.lang]}`
+  ctx.font = `900 74px ${family}`
   ctx.textAlign = 'center'
   for (let i = 0; i < 8; i++) {
     numeral(i, stage.fr, mark)

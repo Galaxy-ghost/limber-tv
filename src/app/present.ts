@@ -1,31 +1,60 @@
+import { copy } from '../copy.ts'
 import { stand } from '../core/pose.ts'
 import { sampleMove } from '../core/sample.ts'
 import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
-import type { Copy } from '../i18n/types.ts'
-import { body, countIn, current } from './dance.ts'
-import { actions, focus, position, type State, seated } from './machine.ts'
+import { body, countIn, current, tempo } from './dance.ts'
+import { actions, chosen, focus, here, position, type State, seated } from './machine.ts'
 import type { Menu, Model, Stop } from './model.ts'
+import { type Programme, programmeId, resumeAt, title } from './programmes.ts'
 
 function posture(pose: Pose, sit: boolean) {
   return sit ? seat(pose) : pose
 }
 
-function dancers(state: State, copy: Copy, now: number): Stop[] {
-  const stops: Stop[] = state.routines.map((r, index) => {
-    const move = r.moves[1] ?? r.moves[0]
-    const pose = move ? sampleMove(move, (now * r.bpm) / 60000 + index) : stand
-    return { id: r.id, name: copy.routines[r.id].name, pose: posture(pose, seated(state, r)) }
+function dancers(state: State, now: number): Stop[] {
+  return state.stands.map((standInfo, index) => {
+    const { id, name, dancer, items } = standInfo
+    const item = chosen(state, standInfo)
+    const sit = item.kind === 'set' && seated(state, item.routine)
+    const pose = dancer ? sampleMove(dancer.move, (now * dancer.bpm) / 60000 + index) : stand
+    const start = items.length > 1 ? title(item) : copy.ui.start
+    return { id, name, start, pose: posture(pose, sit) }
   })
-  if (state.videos.length) stops.push({ id: 'cinema', name: copy.ui.cinema, pose: stand })
-  return stops
 }
 
-function menu(state: State, copy: Copy): Menu {
+function description(state: State, item: Programme) {
+  const { ui } = copy
+  if (item.kind === 'set') {
+    const { moves, bpm } = item.routine
+    const minutes = moves.reduce((n, m) => n + m.cycles * m.beats, 0) / bpm
+    return `${ui.coach} ${ui.minutes.replace('{n}', String(Math.round(minutes)))}，${ui.canSit}`
+  }
+  const { seconds, url } = item.film
+  const time = resumeAt(state.records.films[url] ?? 0, seconds)
+  const minutes = seconds < 60 ? ui.short : ui.minutes.replace('{n}', String(Math.round(seconds / 60)))
+  const duration = seconds ? `${ui.real} ${minutes}` : ''
+  const left =
+    time >= 60
+      ? ui.leftAt.replace('{n}', String(Math.floor(time / 60)))
+      : time >= 1
+        ? ui.leftSeconds.replace('{n}', String(Math.floor(time)))
+        : ''
+  return [duration, left].filter(Boolean).join(' · ')
+}
+
+function menu(state: State): Menu {
   const { screen } = state
   const at = focus(state)
-  if (screen.at === 'list')
-    return { focus: at, choices: state.videos.map((v) => ({ id: v.url, text: v.title })) }
+  if (screen.at === 'list') {
+    const { items } = here(state)
+    const item = items[at]
+    return {
+      focus: at,
+      choices: items.map((row) => ({ id: programmeId(row), text: title(row) })),
+      detail: item && description(state, item),
+    }
+  }
   if (screen.at === 'talk' && screen.answer) {
     const choices =
       screen.answer === 'waiting'
@@ -33,15 +62,22 @@ function menu(state: State, copy: Copy): Menu {
         : screen.answer.choices.map((reply, i) => ({ id: String(i), text: reply.text }))
     return { focus: at, choices }
   }
-  return { focus: at, choices: actions(state).map((id) => ({ id, text: copy.ui[id] })) }
+  const choices = actions(state).map((id) => {
+    const count =
+      id === 'change' && screen.at === 'square'
+        ? copy.ui.countFilms.replace('{n}', String(here(state).films.length))
+        : ''
+    return { id, text: count ? `${copy.ui[id]} ${count}` : copy.ui[id] }
+  })
+  return { focus: at, choices }
 }
 
-export function present(state: State, copy: Copy, now: number): Model {
+export function present(state: State, now: number): Model {
   const { screen, records } = state
-  const { lang, care } = records
-  const routine = state.routines[state.center]
-  const sit = routine ? seated(state, routine) : false
-  const look = { lang, care, seated: sit }
+  const { care } = records
+  const item = chosen(state)
+  const sit = item.kind === 'set' && seated(state, item.routine)
+  const look = { care, seated: sit }
   const { ui } = copy
   switch (screen.at) {
     case 'square': {
@@ -49,10 +85,9 @@ export function present(state: State, copy: Copy, now: number): Model {
       return {
         ...look,
         at: 'square',
-        stops: dancers(state, copy, now),
+        stops: dancers(state, now),
         position: position(state, now),
-        start: ui.start,
-        menu: menu(state, copy),
+        menu: menu(state),
         days,
         daysText: days ? ui.days.replace('{n}', String(days)) : ui.noDays,
       }
@@ -87,7 +122,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         done: frame.index + Number(frame.resting),
         total: screen.routine.moves.length,
         note: now < screen.noteUntil ? ui[screen.pace] : null,
-        menu: paused ? menu(state, copy) : null,
+        menu: paused ? menu(state) : null,
       }
     }
     case 'done': {
@@ -98,12 +133,12 @@ export function present(state: State, copy: Copy, now: number): Model {
         ...look,
         seated: sitting,
         at: 'done',
-        routine: screen.routine.id,
+        routine: screen.programme.kind === 'set' ? screen.programme.routine.id : here(state).id,
         pose: posture(stand, sitting),
         title: ui.done,
         detail: screen.rest ? ui.enough : time,
         since: (now - screen.since) / 1000,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
     }
     case 'talk': {
@@ -115,28 +150,58 @@ export function present(state: State, copy: Copy, now: number): Model {
         waiting,
         say: screen.answer === 'waiting' ? ui.thinking : (screen.answer?.say ?? ui.offline),
         source: ui.source,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
     }
-    case 'list':
+    case 'list': {
+      const { items } = here(state)
+      const { focus, preview } = screen
+      const nearby: string[] = []
+      for (const offset of [-1, 1]) {
+        const other = items[(focus + offset + items.length) % items.length]
+        if (other?.kind === 'film' && other.film.cover) nearby.push(other.film.cover)
+      }
+      const row = items[focus]
+      const sitting = preview ? seated(state, preview.routine) : false
+      const frame = preview?.track.at(
+        (((now - state.lastInput) * tempo(preview)) / 60000 + (preview.track.starts[1] ?? 0)) %
+          preview.track.totalBeats,
+      )
       return {
-        ...look,
         at: 'cinema',
-        title: ui.cinema,
-        playing: false,
+        care,
+        seated: sitting,
+        stand: here(state).id,
+        page: 'list',
+        ready: false,
+        title: here(state).name,
+        preview:
+          preview && frame
+            ? { id: preview.routine.id, pose: posture(frame.pose, sitting), view: frame.view }
+            : null,
+        cover: row?.kind === 'film' ? row.film.cover : undefined,
+        nearby,
+        note: screen.failed ? ui.unavailable : null,
         time: 0,
         length: 0,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
+    }
     case 'film':
       return {
         ...look,
         at: 'cinema',
+        stand: here(state).id,
         title: screen.video.title,
-        playing: screen.focus < 0,
+        ready: screen.ready,
+        page: screen.focus >= 0 ? 'paused' : screen.ready ? 'playing' : 'loading',
+        preview: null,
+        cover: screen.ready ? undefined : screen.video.cover,
+        nearby: [],
+        note: screen.waiting && screen.focus < 0 ? ui.fetching : null,
         time: screen.time,
         length: screen.length,
-        menu: screen.focus < 0 ? null : menu(state, copy),
+        menu: screen.focus < 0 ? null : menu(state),
       }
   }
 }
