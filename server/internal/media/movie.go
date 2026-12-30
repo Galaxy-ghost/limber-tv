@@ -60,6 +60,8 @@ var client = http.Client{
 // Southcn sends HTTP/2 DATA after END_STREAM on concurrent range reads.
 var southcn = func() *http.Client {
 	t := transport()
+	// The clone has already agreed to offer HTTP/2 in its TLS handshake.
+	t.TLSClientConfig = nil
 	t.Protocols = new(http.Protocols)
 	t.Protocols.SetHTTP1(true)
 	return &http.Client{Transport: t, CheckRedirect: client.CheckRedirect}
