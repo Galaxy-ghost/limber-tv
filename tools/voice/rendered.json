@@ -1,4 +1,469 @@
 {
+  "f-animals-official": {
+    "key": "1a0b41ce8f08bdda",
+    "text": "国家版，口令跟练",
+    "seed": 1
+  },
+  "f-animals-six": {
+    "key": "25c45001c1de564f",
+    "text": "六分钟，正侧对照",
+    "seed": 1
+  },
+  "f-animals-tiantan": {
+    "key": "0955606f1144ef0b",
+    "text": "天坛实拍",
+    "seed": 1
+  },
+  "f-baduanjin-both": {
+    "key": "e818d1d0de958832",
+    "text": "正背对照，海边",
+    "seed": 1
+  },
+  "f-baduanjin-mirror": {
+    "key": "66a9494bb4fe2cfa",
+    "text": "镜面示范，带呼吸",
+    "seed": 1
+  },
+  "f-baduanjin-official": {
+    "key": "1a0b41ce8f08bdda",
+    "text": "国家版，口令跟练",
+    "seed": 1
+  },
+  "f-baduanjin-six": {
+    "key": "25c45001c1de564f",
+    "text": "六分钟，正侧对照",
+    "seed": 1
+  },
+  "f-chair-eight-min": {
+    "key": "918b762c9617b3e1",
+    "text": "椅子操，八分钟",
+    "seed": 1
+  },
+  "f-chair-fingers": {
+    "key": "396b09bedb4c4a51",
+    "text": "坐着练手指",
+    "seed": 1
+  },
+  "f-chair-stretch": {
+    "key": "cadcf099461c57e1",
+    "text": "坐着拉伸",
+    "seed": 1
+  },
+  "f-chair-xiaopingguo": {
+    "key": "0972e89e898eabd7",
+    "text": "坐着跳，小苹果",
+    "seed": 1
+  },
+  "f-chair-zuguo": {
+    "key": "5f0754dcc826d3d1",
+    "text": "坐着跳，歌唱祖国",
+    "seed": 1
+  },
+  "f-clap-huohuo": {
+    "key": "478e1361f0e0e4d5",
+    "text": "火火的姑娘",
+    "seed": 1
+  },
+  "f-clap-jiankang": {
+    "key": "d556fa0a8c079c2c",
+    "text": "健康拍手操",
+    "seed": 1
+  },
+  "f-dance-ama": {
+    "key": "7c8e3a7c775d0ceb",
+    "text": "阿妈的眼睛",
+    "seed": 1
+  },
+  "f-dance-caoyuan": {
+    "key": "2aaf914b38daab41",
+    "text": "站在草原望北京",
+    "seed": 1
+  },
+  "f-dance-fengweizhu": {
+    "key": "b77f2c676d9c75ad",
+    "text": "月光下的凤尾竹",
+    "seed": 1
+  },
+  "f-dance-forty": {
+    "key": "ea8eed2c66ad542f",
+    "text": "健身操，四十分钟",
+    "seed": 1
+  },
+  "f-dance-ganyang": {
+    "key": "16bf4e3c03feafee",
+    "text": "赶羊踏雪过山梁",
+    "seed": 1
+  },
+  "f-dance-half": {
+    "key": "9825a37e761e15d1",
+    "text": "健身操，半小时",
+    "seed": 1
+  },
+  "f-dance-hour": {
+    "key": "f54c20aec1cfa2f2",
+    "text": "健身操，一小时",
+    "seed": 1
+  },
+  "f-dance-hudie": {
+    "key": "f343ff1d22d99061",
+    "text": "酒醉的蝴蝶",
+    "seed": 1
+  },
+  "f-dance-jilu": {
+    "key": "445412ad7dda6048",
+    "text": "三大纪律八项注意",
+    "seed": 1
+  },
+  "f-dance-muyangren": {
+    "key": "a07b662b8d81a54f",
+    "text": "可可托海的牧羊人",
+    "seed": 1
+  },
+  "f-dance-nimozou": {
+    "key": "a6715da39b17f5d3",
+    "text": "你莫走",
+    "seed": 1
+  },
+  "f-dance-pingguoxiang": {
+    "key": "3746f00e6a5bf9d9",
+    "text": "苹果香",
+    "seed": 1
+  },
+  "f-dance-talang": {
+    "key": "db02e97c78615eef",
+    "text": "踏浪",
+    "seed": 1
+  },
+  "f-dance-xiaocheng": {
+    "key": "d20e1c503941e1cc",
+    "text": "小城故事",
+    "seed": 1
+  },
+  "f-dance-xiaopingguo": {
+    "key": "7df713c1678002b5",
+    "text": "小苹果",
+    "seed": 1
+  },
+  "f-dance-yibahuo": {
+    "key": "7a5cad1172014eb9",
+    "text": "冬天里的一把火",
+    "seed": 1
+  },
+  "f-dance-yingshanhong": {
+    "key": "2eaa4ab763cd7778",
+    "text": "映山红",
+    "seed": 1
+  },
+  "f-dance-zhufu": {
+    "key": "0f4d85f90f56ea2d",
+    "text": "祝福祖国",
+    "seed": 1
+  },
+  "f-dance-zuguo": {
+    "key": "6b9fca9952818c66",
+    "text": "歌唱祖国",
+    "seed": 1
+  },
+  "f-health-baxu": {
+    "key": "8b2158b2a75818f5",
+    "text": "拍八虚",
+    "seed": 1
+  },
+  "f-health-daoyin": {
+    "key": "0d44fe302c970d4f",
+    "text": "导引养生功十二法",
+    "seed": 1
+  },
+  "f-health-fenghuang": {
+    "key": "56c2a4eb1ad3aac8",
+    "text": "凤凰，来仪",
+    "seed": 1
+  },
+  "f-health-finger": {
+    "key": "812a465b90c99878",
+    "text": "手指健脑操",
+    "seed": 1
+  },
+  "f-health-huashan": {
+    "key": "d14ad496e4ae361c",
+    "text": "华山医院手指操",
+    "seed": 1
+  },
+  "f-health-huichun": {
+    "key": "be9815785f088faf",
+    "text": "回春操，六十六节",
+    "seed": 1
+  },
+  "f-health-jingluo": {
+    "key": "a0b74a02d3ce59b6",
+    "text": "经络拍打，八分钟",
+    "seed": 1
+  },
+  "f-health-jinji": {
+    "key": "6c92cf43fb4e0b53",
+    "text": "金鸡报晓",
+    "seed": 1
+  },
+  "f-health-liping": {
+    "key": "bd74c879e97b2f32",
+    "text": "丽萍第九套",
+    "seed": 1
+  },
+  "f-health-liuzijue": {
+    "key": "c8a9fdf7581dc2a5",
+    "text": "六字诀，国家版",
+    "seed": 1
+  },
+  "f-health-mawangdui": {
+    "key": "baf3ef9515ad2010",
+    "text": "马王堆导引术",
+    "seed": 2
+  },
+  "f-health-mingmu": {
+    "key": "ac4cc91b51053be8",
+    "text": "明目功",
+    "seed": 1
+  },
+  "f-health-paida": {
+    "key": "caa81d6149c9e1b3",
+    "text": "穴位拍打，半小时",
+    "seed": 1
+  },
+  "f-health-shierfa": {
+    "key": "f82f456a9084e4d2",
+    "text": "十二法，七分钟",
+    "seed": 1
+  },
+  "f-health-yijinjing": {
+    "key": "60151abdb16ec753",
+    "text": "易筋经，国家版",
+    "seed": 1
+  },
+  "f-health-zhenxi": {
+    "key": "fcd7b19d67a7d393",
+    "text": "珍惜今天",
+    "seed": 1
+  },
+  "f-jiamusi-1-breakdown": {
+    "key": "1eb2a7a56bc3dec0",
+    "text": "第一套，分解教学",
+    "seed": 1
+  },
+  "f-jiamusi-1-full": {
+    "key": "102c01a6c084bca2",
+    "text": "第一套，完整示范",
+    "seed": 1
+  },
+  "f-jiamusi-2-full": {
+    "key": "18955fd06874b2f4",
+    "text": "第二套，半小时",
+    "seed": 1
+  },
+  "f-jiamusi-3-full": {
+    "key": "580f8b62489c04d5",
+    "text": "第三套，示范和分解",
+    "seed": 1
+  },
+  "f-jiamusi-4-full": {
+    "key": "b1ed1337302862a4",
+    "text": "第四套，体育馆版",
+    "seed": 1
+  },
+  "f-jiamusi-5-breakdown": {
+    "key": "8ef07f1e45cc2df9",
+    "text": "第五套，正背面分解",
+    "seed": 1
+  },
+  "f-jiamusi-5-full": {
+    "key": "2616199e219cf011",
+    "text": "第五套，完整示范",
+    "seed": 1
+  },
+  "f-jiamusi-6-first": {
+    "key": "8c4e0cff98c60a29",
+    "text": "第六套，第一节",
+    "seed": 1
+  },
+  "f-jiamusi-6-full": {
+    "key": "4757976af099b5e7",
+    "text": "第六套，广场跟练",
+    "seed": 1
+  },
+  "f-jiamusi-7-full": {
+    "key": "2b62f393e010075c",
+    "text": "第七套，完整示范",
+    "seed": 1
+  },
+  "f-jiamusi-8-full": {
+    "key": "d5bc2e2e456676fd",
+    "text": "第八套，完整示范",
+    "seed": 1
+  },
+  "f-jiamusi-five-min": {
+    "key": "f766c1b48aa20149",
+    "text": "新五分钟操",
+    "seed": 1
+  },
+  "f-jiamusi-walk-12": {
+    "key": "7551b2099a79cfed",
+    "text": "行进有氧，十二节",
+    "seed": 1
+  },
+  "f-neck-half": {
+    "key": "9b9716fafd5acd60",
+    "text": "颈椎操，半小时",
+    "seed": 1
+  },
+  "f-neck-shanlihong": {
+    "key": "39eed29c86628617",
+    "text": "又见山里红",
+    "seed": 1
+  },
+  "f-neck-thirteen": {
+    "key": "036f49cccef2d6d4",
+    "text": "颈椎操，十三节",
+    "seed": 1
+  },
+  "f-taichi-24-back": {
+    "key": "0eb07132706cdbd0",
+    "text": "二十四式，背面口令",
+    "seed": 1
+  },
+  "f-taichi-24-basics": {
+    "key": "c8a12b14c6534613",
+    "text": "二十四式，入门教学",
+    "seed": 1
+  },
+  "f-taichi-24-both": {
+    "key": "c4cfe4f542ff178f",
+    "text": "二十四式，正背对照",
+    "seed": 2
+  },
+  "f-taichi-24-front": {
+    "key": "4f6c1224d434ffff",
+    "text": "二十四式，正面口令",
+    "seed": 1
+  },
+  "f-taichi-24-learn": {
+    "key": "e0d3d5a68cce721a",
+    "text": "二十四式，分解慢练",
+    "seed": 1
+  },
+  "f-taichi-24-slow": {
+    "key": "d111d7f299a1800d",
+    "text": "二十四式，慢练呼吸",
+    "seed": 1
+  },
+  "f-taichi-32-sword": {
+    "key": "50c2293b77ea7f58",
+    "text": "三十二式剑，背面口令",
+    "seed": 1
+  },
+  "f-taichi-42-back": {
+    "key": "4818113f278f5cbb",
+    "text": "四十二式，背面跟练",
+    "seed": 1
+  },
+  "f-taichi-8-front": {
+    "key": "47d7928fceafe58e",
+    "text": "八式，入门跟练",
+    "seed": 1
+  },
+  "f-taichi-bafa-back": {
+    "key": "b43e79fbb5dbc77e",
+    "text": "八法五步，背面口令",
+    "seed": 1
+  },
+  "f-taichi-bafa-both": {
+    "key": "333666e8d49dc791",
+    "text": "八法五步，正背对照",
+    "seed": 1
+  },
+  "f-taichi-chen-74": {
+    "key": "b6a7f58ff0648199",
+    "text": "陈式老架一路",
+    "seed": 1
+  },
+  "f-taichi-fan-back": {
+    "key": "7480b3e9565f7923",
+    "text": "功夫扇第一套，背面",
+    "seed": 1
+  },
+  "f-taichi-fan-both": {
+    "key": "d487132b4ea59eb2",
+    "text": "功夫扇第一套，正背面",
+    "seed": 1
+  },
+  "f-taichi-fan-front": {
+    "key": "f5e42f9c23666cbc",
+    "text": "功夫扇第一套，正面",
+    "seed": 1
+  },
+  "f-taichi-yang-85": {
+    "key": "c2ab261047bfc43a",
+    "text": "杨式八十五式，正背面",
+    "seed": 1
+  },
+  "f-taichi-yangshengzhang": {
+    "key": "8f5f097fed909dd4",
+    "text": "太极养生杖",
+    "seed": 1
+  },
+  "f-walk-eight": {
+    "key": "cb108035c1c63f0b",
+    "text": "走步舞，八首歌",
+    "seed": 1
+  },
+  "f-walk-five-thousand": {
+    "key": "bcca068b997c8604",
+    "text": "走满五千步",
+    "seed": 1
+  },
+  "f-walk-half": {
+    "key": "cb0639166967e7b0",
+    "text": "健步走，半小时",
+    "seed": 1
+  },
+  "f-walk-nine": {
+    "key": "e6221bde03c33c06",
+    "text": "走步舞，九首歌",
+    "seed": 1
+  },
+  "f-yangko-dahuajiao": {
+    "key": "6983502c207dce8c",
+    "text": "大花轿",
+    "seed": 1
+  },
+  "f-yangko-errenzhuan": {
+    "key": "16d0069a4edb8e3f",
+    "text": "东北二人转",
+    "seed": 1
+  },
+  "f-yangko-guonian": {
+    "key": "7efc16c73f78779d",
+    "text": "过年啦",
+    "seed": 1
+  },
+  "f-yangko-kaimenhong": {
+    "key": "a5774135415778fe",
+    "text": "开门红",
+    "seed": 1
+  },
+  "f-yangko-shange": {
+    "key": "d9c298152637cb93",
+    "text": "山歌唱给月亮听",
+    "seed": 1
+  },
+  "f-yangko-xiaoliangkou": {
+    "key": "0246ebe9c1a2d7b1",
+    "text": "小两口",
+    "seed": 1
+  },
+  "f-yangko-xiqu": {
+    "key": "d49c670a8702beb6",
+    "text": "戏曲新篇章",
+    "seed": 1
+  },
   "m-animals-bear-sway": {
     "key": "81a7621f36059385",
     "text": "胯提脚落，肩膀前后晃",
@@ -424,9 +889,19 @@
     "text": "标准模式",
     "seed": 1
   },
+  "ui-change": {
+    "key": "7e4889039c6e1ac2",
+    "text": "换一套",
+    "seed": 1
+  },
   "ui-cinema": {
     "key": "69be2076cf9c3736",
     "text": "露天电影",
+    "seed": 1
+  },
+  "ui-dance": {
+    "key": "683b2137b1953125",
+    "text": "广场舞",
     "seed": 1
   },
   "ui-done-1": {
@@ -452,6 +927,11 @@
   "ui-enough": {
     "key": "5551bd4d51b10623",
     "text": "今天到这里",
+    "seed": 1
+  },
+  "ui-health": {
+    "key": "8d1f7afbedba0681",
+    "text": "养生操",
     "seed": 1
   },
   "ui-home": {
@@ -494,6 +974,11 @@
     "text": "慢慢吸气，慢慢呼气。",
     "seed": 1
   },
+  "ui-restart": {
+    "key": "99bee1449d60f05d",
+    "text": "从头放",
+    "seed": 1
+  },
   "ui-resume": {
     "key": "c229deceae0cf291",
     "text": "继续",
@@ -522,6 +1007,11 @@
   "ui-talk": {
     "key": "ccd5b4997df5b3a9",
     "text": "找小舒聊聊",
+    "seed": 1
+  },
+  "ui-walk": {
+    "key": "6ac509c2fb8db29e",
+    "text": "健步走",
     "seed": 1
   }
 }
