@@ -58,6 +58,7 @@ export type Event =
   | { type: 'tap'; tap: Tap }
   | { type: 'tick'; beat: number; day: string }
   | { type: 'sleep' }
+  | { type: 'flowers'; days: readonly string[] }
   | { type: 'videos'; videos: readonly Video[] }
   | { type: 'companion'; on: boolean }
   | { type: 'answer'; turns: readonly Turn[]; answer: Answer | null }
@@ -338,7 +339,7 @@ function press(state: State, key: Key, held: number, now: number): State {
   const step = key === 'left' || key === 'up' ? -1 : 1
   if (screen.at === 'square') {
     if (key === 'up') return back(state)
-    if (key === 'down') return screen.option ? state : choose(state, 0)
+    if (key === 'down' && !screen.option) return choose(state, 0)
     if (!screen.option) return walk(state, step, now)
     return choose(state, wrap(focus(state) + step, options(state).length))
   }
@@ -401,6 +402,12 @@ export function reduce(state: State, event: Event, now: number): State {
       return tick(state, event.beat, event.day, now)
     case 'sleep':
       return pause(state)
+    case 'flowers': {
+      const saved = state.records.flowers
+      const flowers = Array.from(new Set(saved.concat(event.days)))
+      if (flowers.length === saved.length) return state
+      return { ...state, records: { ...state.records, flowers } }
+    }
     case 'companion':
       return { ...state, companion: event.on }
     case 'videos':
