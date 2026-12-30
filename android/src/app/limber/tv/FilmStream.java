@@ -1,6 +1,7 @@
 package app.limber.tv;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.IOException;
@@ -10,8 +11,10 @@ import java.net.URL;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,10 +22,13 @@ final class FilmStream extends InputStream {
     private static final Pattern CONTENT_RANGE =
         Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)", Pattern.CASE_INSENSITIVE);
 
+    private static final long OUTAGE_MS = 10_000;
+
     private final Context context;
     private final FilmResolver.Playback playback;
     private final Set<FilmResolver.Line> tried = new HashSet<>();
     private volatile HttpURLConnection connection;
+    private final CountDownLatch closing = new CountDownLatch(1);
     private volatile boolean closed;
     private volatile FutureTask<HttpURLConnection> reconnect;
     private FilmResolver.Line line;
@@ -62,7 +68,6 @@ final class FilmStream extends InputStream {
                 if (candidate != line && connection != null) connection.disconnect();
             }
         }
-        if (!closed && line != null) playback.stopped = true;
         throw new IOException("No matching film line at byte " + position);
     }
 
@@ -160,14 +165,32 @@ final class FilmStream extends InputStream {
             line.dead = true;
             connection.disconnect();
             if (end < 0) throw new IOException("Unknown film length");
-            try {
-                resume();
-            } catch (IOException e) {
-                if (playback.stopped) return -1;
-                throw e;
-            }
+            if (!recover()) return -1;
         }
         return -1;
+    }
+
+    // The TV still plays what it has buffered while a short outage passes.
+    private boolean recover() throws IOException {
+        long deadline = SystemClock.elapsedRealtime() + OUTAGE_MS;
+        for (long wait = 250; !closed && !playback.stopped; wait = Math.min(2 * wait, 2000)) {
+            try {
+                resume();
+                return !closed;
+            } catch (IOException e) {
+                if (SystemClock.elapsedRealtime() + wait >= deadline) break;
+            }
+            try {
+                if (closing.await(wait, TimeUnit.MILLISECONDS)) return false;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException(e);
+            }
+            playback.revive();
+            tried.clear();
+        }
+        if (!closed) playback.stopped = true;
+        return false;
     }
 
     // DNS and a shared API lookup cannot be interrupted by disconnecting the old media socket.
@@ -204,6 +227,7 @@ final class FilmStream extends InputStream {
     @Override
     public void close() {
         closed = true;
+        closing.countDown();
         FutureTask<HttpURLConnection> task = reconnect;
         if (task != null) task.cancel(false);
         HttpURLConnection conn = connection;

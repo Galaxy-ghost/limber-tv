@@ -28,7 +28,8 @@ import java.util.concurrent.FutureTask;
 
 final class FilmResolver {
     private static final long CACHE_TTL_MS = 90L * 60 * 1000;
-    private static final long REFRESH_COOLDOWN_MS = 15_000;
+    // The page spaces its own retries. This only joins requests that arrive together.
+    private static final long REFRESH_COOLDOWN_MS = 1500;
     private static final int HTML5_CALLS = 3;
     private static final String BILIBILI_API = "https://api.bilibili.com/x/";
     static final String USER_AGENT =
@@ -58,7 +59,7 @@ final class FilmResolver {
 
     void clearCache() {
         synchronized (cache) {
-            cache.clear();
+            for (Lines lines : cache.values()) lines.expired = true;
         }
     }
 
@@ -66,14 +67,16 @@ final class FilmResolver {
         synchronized (cache) {
             Lines lines = cache.get(film.id);
             long now = SystemClock.elapsedRealtime();
-            if (lines == null || now - lines.created >= CACHE_TTL_MS
+            // A seek must stay in the file that the page already plays.
+            long total = lines != null && lines.current.retry == retry ? lines.current.total : 0;
+            if (lines == null || lines.expired || now - lines.created >= CACHE_TTL_MS
                 || (now - lines.created >= REFRESH_COOLDOWN_MS && lines.current.retry != retry
                     && lines.exhausted())) {
                 lines = new Lines(this, film.sources);
                 cache.put(film.id, lines);
             }
             if (lines.current == null || lines.current.retry != retry) {
-                lines.current = new Playback(lines, retry);
+                lines.current = new Playback(lines, retry, total);
             }
             return lines.current;
         }
@@ -88,9 +91,10 @@ final class FilmResolver {
         private volatile Line preferred;
         volatile boolean stopped;
 
-        Playback(Lines lines, int retry) {
+        Playback(Lines lines, int retry, long total) {
             this.lines = lines;
             this.retry = retry;
+            this.total = total;
         }
 
         boolean matchesSize(Line line) {
@@ -98,7 +102,8 @@ final class FilmResolver {
         }
 
         synchronized boolean accept(Line line, long length) {
-            if (preferred != null && (total != length || (length <= 0 && preferred != line))) {
+            if ((total > 0 && total != length)
+                || (preferred != null && length <= 0 && preferred != line)) {
                 return false;
             }
             total = length;
@@ -109,6 +114,10 @@ final class FilmResolver {
         Line next(Set<Line> tried) throws IOException {
             return lines.next(this, tried);
         }
+
+        void revive() {
+            lines.revive();
+        }
     }
 
     private static final class Lines {
@@ -118,6 +127,7 @@ final class FilmResolver {
         final List<Line> known = new ArrayList<>();
         final Set<String> keys = new HashSet<>();
         Playback current;
+        boolean expired;
         FutureTask<List<Line>> pending;
         int index;
         int biliCall;
@@ -134,6 +144,10 @@ final class FilmResolver {
                 if (!line.dead) return false;
             }
             return true;
+        }
+
+        synchronized void revive() {
+            for (Line line : known) line.dead = false;
         }
 
         private Line select(Playback play, Set<Line> tried) {

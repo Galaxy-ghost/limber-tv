@@ -38,11 +38,14 @@ type film struct {
 	renewed, resolving, gone bool
 	expires                  time.Time
 	next, lastSwitch         time.Time
-	// The time a chunk takes, divided among those that arrive together.
-	pace    time.Duration
-	readers map[*playback]int
-	busy    map[int]bool
-	mirrors []mirror
+	readers                  map[*playback]int
+	busy                     map[int]bool
+	mirrors                  []mirror
+	mirror                   int
+	// How many chunks may arrive together. See measure.
+	width   int
+	single  time.Duration
+	crowded bool
 }
 
 type filmStore struct {
@@ -354,7 +357,7 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 		f.source = i
 		f.busy = map[int]bool{}
 		f.mirrors = make([]mirror, len(m.Links))
-		f.pace = 0
+		f.mirror, f.width, f.single, f.crowded = 0, 1, 0, false
 		if f.reel != nil && f.reel.Tag != m.Tag {
 			f.reel.drop()
 			f.reel = nil
@@ -397,16 +400,16 @@ type viewer struct {
 	seen   time.Time
 }
 
-func (f *film) viewer(host string, retry int) *viewer {
+func (f *film) viewer(tv string, retry int) *viewer {
 	now := time.Now()
-	if v := f.viewers[host]; v != nil && retry >= v.retry && now.Sub(v.seen) < 2*time.Hour {
+	if v := f.viewers[tv]; v != nil && retry >= v.retry && now.Sub(v.seen) < 2*time.Hour {
 		v.seen = now
 		return v
 	}
 	if f.viewers == nil {
 		f.viewers = make(map[string]*viewer)
 	}
-	if len(f.viewers) >= 128 && f.viewers[host] == nil {
+	if len(f.viewers) >= 128 && f.viewers[tv] == nil {
 		var oldest string
 		last := now
 		for addr, v := range f.viewers {
@@ -417,7 +420,7 @@ func (f *film) viewer(host string, retry int) *viewer {
 		delete(f.viewers, oldest)
 	}
 	v := &viewer{retry: retry, seen: now}
-	f.viewers[host] = v
+	f.viewers[tv] = v
 	return v
 }
 
@@ -444,7 +447,8 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	http.NewResponseController(w).SetWriteDeadline(time.Now().Add(45 * time.Second))
 	s.Lock()
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
-	v := f.viewer(host, retry)
+	// Behind a proxy or a container network every TV has the same address.
+	v := f.viewer(host+" "+r.URL.Query().Get("tv"), retry)
 	if !f.resolving && !f.reel.complete() && !s.offline {
 		if f.movie == nil || time.Now().After(f.expires) {
 			s.resolve(context.Background(), f, f.source, len(f.Sources), nil)

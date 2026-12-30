@@ -2,6 +2,9 @@ import type { Event, Playback } from './machine.ts'
 import { resumeAt } from './programmes.ts'
 import { localDay } from './records.ts'
 
+// Tells TVs apart that reach the server from one address.
+const tv = Math.random().toString(36).slice(2)
+
 export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   let current: Playback | null = null
   let attempt = 0
@@ -82,7 +85,7 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   }
 
   function open(next: Playback) {
-    video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
+    video.src = `${next.video.url}?tv=${tv}&retry=${next.retry}`
     if (next.focus < 0) play(next)
   }
 

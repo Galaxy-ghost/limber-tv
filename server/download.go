@@ -110,23 +110,26 @@ type mirror struct {
 	retryAt time.Time
 }
 
+func (m *mirror) blocked() bool {
+	return time.Now().Before(m.retryAt)
+}
+
 func (f *film) pickMirror(tried []int) int {
 	// A slow shared connection gains nothing from rotating healthy mirrors.
-	stick := len(tried) == 0 && !f.parallel()
+	if len(tried) == 0 && f.width == 1 && !f.mirrors[f.mirror].blocked() {
+		return f.mirror
+	}
 	best := 0
 	score := time.Duration(1<<63 - 1)
-	for i, m := range f.mirrors {
+	for i := range f.mirrors {
 		if slices.Contains(tried, i) {
 			continue
 		}
-		if stick && m.elapsed > 0 && m.retryAt.IsZero() {
-			return i
-		}
-		if !m.retryAt.IsZero() && time.Now().After(m.retryAt) {
-			m.elapsed = 0
-		}
+		m := &f.mirrors[i]
 		cost := max(time.Millisecond, m.elapsed) * time.Duration(m.active+1)
-		if m.elapsed == 0 && m.active > 0 {
+		if m.blocked() {
+			cost += time.Hour
+		} else if m.elapsed == 0 && m.active > 0 {
 			cost = time.Second * time.Duration(m.active)
 		}
 		if cost < score {
@@ -136,12 +139,33 @@ func (f *film) pickMirror(tried []int) int {
 	return best
 }
 
+func (f *film) playTime() time.Duration {
+	return time.Duration(float64(time.Second) * float64(f.Seconds) * chunk / float64(f.movie.Size))
+}
+
 // One chunk at a time leaves the whole line to a waiting TV. Several share a
-// line that is fast, or whose single connections can hardly keep up with the
-// film, because many sites limit each connection.
-func (f *film) parallel() bool {
-	play := time.Duration(float64(time.Second) * float64(f.Seconds) * chunk / float64(f.movie.Size))
-	return f.pace > 0 && (f.pace < play/workers || f.pace > play*2/3)
+// line that is fast. A single connection slower than the film gets one trial
+// beside a second, because many sites limit each connection. On a slow home
+// line the trial gains nothing, and more would only delay the chunk in need.
+func (f *film) measure(elapsed time.Duration, together int) {
+	play := f.playTime()
+	pace := elapsed / time.Duration(together)
+	limited := f.single > play && !f.crowded
+	switch {
+	case pace < play/workers:
+		f.width = workers
+	case together == 1:
+		f.single = pace
+		f.width = 1
+		if pace > play && !f.crowded {
+			f.width = 2
+		}
+	case limited && pace < f.single*7/10:
+		f.width = workers
+	default:
+		f.width = 1
+		f.crowded = f.crowded || limited
+	}
 }
 
 func (s *filmStore) nextChunk() (*film, int) {
@@ -153,12 +177,12 @@ func (s *filmStore) nextChunk() (*film, int) {
 		if s.offline || f.movie == nil || f.reel == nil || f.reel.complete() || f.resolving {
 			continue
 		}
-		parallel := f.parallel()
 		busy = busy || len(f.busy) > 0
-		if !parallel && (len(f.readers) > 0 || len(f.busy) > 0) {
+		full := len(f.busy) >= f.width
+		if (f.width == 1 && len(f.readers) > 0) || (f.width < workers && full) {
 			single = true
 		}
-		if !parallel && len(f.busy) > 0 {
+		if full {
 			continue
 		}
 		choose := func(i, rank int) {
@@ -189,7 +213,7 @@ func (s *filmStore) nextChunk() (*film, int) {
 			choose(i, 20)
 		}
 	}
-	if single || (chosen != nil && busy && !chosen.parallel()) {
+	if single || (chosen != nil && busy && chosen.width == 1) {
 		return nil, -1
 	}
 	return chosen, index
@@ -204,6 +228,11 @@ type transfer struct {
 	err      error
 }
 
+func (t *transfer) remaining() time.Duration {
+	n := t.received.Load()
+	return time.Since(t.start) / time.Duration(n) * time.Duration(int64(len(t.data))-n)
+}
+
 const headStart = 1300 * time.Millisecond
 
 func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error) {
@@ -215,8 +244,8 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 	pending := make(map[*transfer]bool)
 	var lastByte atomic.Int64
 	start := time.Now()
-	launch := func(buf []byte) {
-		i := f.pickMirror(tried)
+	together := len(f.busy)
+	launch := func(i int, buf []byte) {
 		tried = append(tried, i)
 		links[i].active++
 		t := &transfer{mirror: i, data: buf[:min(chunk, m.Size-off)], start: time.Now()}
@@ -230,7 +259,7 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 			done <- t
 		}()
 	}
-	launch(buffers[0])
+	launch(f.pickMirror(nil), buffers[0])
 	timer := time.NewTimer(headStart)
 	defer timer.Stop()
 	var data []byte
@@ -256,15 +285,18 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 				timer.Reset(media.Silence - idle)
 				continue
 			}
-			if idle < headStart && !f.fasterMirror(pending, tried) {
-				timer.Reset(headStart - idle)
-				continue
+			next := f.pickMirror(tried)
+			if idle < headStart {
+				if next = f.fasterMirror(pending, tried); next < 0 {
+					timer.Reset(headStart - idle)
+					continue
+				}
 			}
 			slot := len(tried)
 			if buffers[slot] == nil {
 				buffers[slot] = make([]byte, chunk)
 			}
-			launch(buffers[slot])
+			launch(next, buffers[slot])
 			timer.Reset(headStart)
 			continue
 		}
@@ -273,8 +305,10 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		link := &links[t.mirror]
 		link.active--
 		if t.err != nil && (ctx.Err() == nil || (t.received.Load() == 0 && t.elapsed >= headStart)) {
-			link.elapsed = 10 * time.Second
+			link.elapsed = 0
 			link.retryAt = time.Now().Add(30 * time.Second)
+		} else if t.err != nil && t.elapsed >= headStart {
+			link.elapsed = t.elapsed + t.remaining()
 		}
 		if ctx.Err() != nil || f.movie != m {
 			cancel()
@@ -282,7 +316,8 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		}
 		if t.err == nil {
 			link.elapsed, link.retryAt = t.elapsed, time.Time{}
-			f.pace = t.elapsed / time.Duration(max(1, len(f.busy)))
+			f.mirror = t.mirror
+			f.measure(t.elapsed, max(1, together, len(f.busy)))
 			data = t.data
 			cancel()
 			if t.mirror != tried[0] && time.Since(f.lastSwitch) > 10*time.Second {
@@ -297,7 +332,7 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		if errors.Is(t.err, media.Limited) || time.Since(start)-time.Duration(lastByte.Load()) >= media.Silence {
 			cancel()
 		} else if len(pending) == 0 && (len(tried) < len(links) || (len(links) == 1 && len(tried) == 1 && !errors.Is(err, media.Expired))) {
-			launch(t.data)
+			launch(f.pickMirror(tried), t.data)
 			timer.Reset(headStart)
 		}
 	}
@@ -307,22 +342,32 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 	return nil, err
 }
 
-func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) bool {
-	next := f.mirrors[f.pickMirror(tried)]
-	if next.elapsed == 0 || !next.retryAt.IsZero() {
-		return false
-	}
+// An unknown mirror is worth a try beside one that crawls at less than half
+// the speed of the film.
+func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) int {
+	left := time.Duration(1<<63 - 1)
 	for t := range pending {
-		n := t.received.Load()
-		if n == 0 {
-			return false
+		if t.received.Load() == 0 {
+			return -1
 		}
-		remaining := time.Since(t.start) / time.Duration(n) * time.Duration(int64(len(t.data))-n)
-		if remaining < 2*next.elapsed {
-			return false
+		left = min(left, t.remaining())
+	}
+	best, unknown := -1, -1
+	for i := range f.mirrors {
+		m := &f.mirrors[i]
+		if slices.Contains(tried, i) || m.blocked() {
+			continue
+		}
+		if m.elapsed == 0 {
+			unknown = i
+		} else if left >= 2*m.elapsed && (best < 0 || m.elapsed < f.mirrors[best].elapsed) {
+			best = i
 		}
 	}
-	return true
+	if best < 0 && len(pending) == 1 && left > 2*f.playTime() {
+		return unknown
+	}
+	return best
 }
 
 func (s *filmStore) worker() {
