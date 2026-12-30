@@ -298,7 +298,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       canvas.style.width = `${(canvas.width / fine) * unit}px`
       canvas.style.height = `${(canvas.height / fine) * unit}px`
       canvas.style.transform = `translate(${left * unit}px,0)`
-      canvas.style.visibility = 'visible'
+      canvas.style.visibility = ''
       petalKey = key
       petalsShown = true
       beat.reset()

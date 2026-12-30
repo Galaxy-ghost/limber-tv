@@ -35,18 +35,40 @@ function digit(ctx: Canvas, look: BeatLook, index: number, size: number, colour:
   ctx.fillText(String(index + 1), place.x, place.y + px * 0.36)
 }
 
-function lay(ctx: Canvas, look: BeatLook, index: number, open: number, colour: string) {
+function outline(ctx: Canvas, look: BeatLook, index: number, open: number) {
   const angle = petalAngle(index)
   ctx.rotate(angle)
   ctx.beginPath()
   petal(ctx, look.r, open, 1)
   ctx.rotate(-angle)
+}
+
+function lay(ctx: Canvas, look: BeatLook, index: number, open: number, colour: string) {
+  outline(ctx, look, index, open)
   ctx.fillStyle = colour
   ctx.fill()
   // One more pixel hides the soft edge of the colour below.
   ctx.strokeStyle = colour
   ctx.lineWidth = 1.5
   ctx.stroke()
+}
+
+/** A number cut to its petal, so that no edge of it outlives the beat. */
+function printed(ctx: Canvas, look: BeatLook, index: number, open: number, size: number, colour: string) {
+  ctx.save()
+  outline(ctx, look, index, open)
+  ctx.clip()
+  digit(ctx, look, index, size, colour)
+  ctx.restore()
+}
+
+/** The number is large from the first instant of its beat: white on the cloth, dark where the petal has come. */
+function current(ctx: Canvas, look: BeatLook, index: number, open: number) {
+  const size = big * mix(0.7, 1, open)
+  lay(ctx, look, index, 1, look.deep)
+  printed(ctx, look, index, 1, size, white)
+  lay(ctx, look, index, open, yolk)
+  printed(ctx, look, index, open, size, ink)
 }
 
 const small = 0.119,
@@ -114,8 +136,7 @@ export function createBeat(): Beat {
           folding = 0
         }
       }
-      lay(ctx, look, count - 1, open, yolk)
-      if (open > 0.45) digit(ctx, look, count - 1, big * mix(0.7, 1, open), ink)
+      current(ctx, look, count - 1, open)
       settled = open === 1 && !folding
     },
   }

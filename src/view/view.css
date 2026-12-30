@@ -70,7 +70,7 @@
   animation: view-spin 9s linear infinite;
 }
 
-/* While a film plays nothing else is on the screen, nor painted. */
+/* While a film plays nothing else is on the screen, nor painted. Shown words carry no inline visibility, so this wins. */
 .view.is-film {
   background: #000;
 }

@@ -113,7 +113,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
   }
 
   function light(x: number, y: number, r: number) {
-    cursor.style.visibility = 'visible'
+    cursor.style.visibility = ''
     cursor.style.transform = `translate(${px(x - r)},${px(y - r)})`
     const size = Math.round(r * unit)
     if (cursor.getAttribute('data-r') === String(size)) return
@@ -162,7 +162,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const fresh = word.text !== want
       word.text = want
       word.era = era
-      node.style.visibility = want ? 'visible' : 'hidden'
+      node.style.visibility = want ? '' : 'hidden'
       if (!want || !box) {
         node.textContent = ''
         return
@@ -207,7 +207,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
         const item = row(rows, listNode, 'li', 'choice', i)
         const place = i - first
         const seen = list && choices && i < count && place >= 0 && place < list.rows
-        item.node.style.visibility = seen ? 'visible' : 'hidden'
+        item.node.style.visibility = seen ? '' : 'hidden'
         if (!seen) {
           item.node.removeAttribute('role')
           continue
@@ -236,7 +236,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
         const n = stops.length
         const d = ((((i - position + n / 2) % n) + n) % n) - n / 2
         const seen = shown && Math.abs(d) >= 0.6 && Math.abs(d) <= place.seen - 0.5
-        style.visibility = seen ? 'visible' : 'hidden'
+        style.visibility = seen ? '' : 'hidden'
         if (!seen || !made) return
         const tall = place.scale * 2
         if (item.text !== stop.name || item.era !== era) {
