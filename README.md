@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/limber.webp" alt="A ring of people in floral print clothes on a deep blue square. The view walks to a green Baduanjin and back to the Jiamusi dance. The coach then stands in the middle of a flower with eight petals, which turn yellow one by one as the beat counts from one to eight." width="100%">
+  <img src="docs/limber.webp" alt="A ring of people in floral print clothes on a deep blue square. The view walks past tai chi to square dance and opens its films, whose pictures show inside a big flower. The coach then stands in the middle of a flower with eight petals, which turn yellow one by one as the beat counts from one to eight." width="100%">
 </p>
 
 <h1 align="center">Turn on the TV and move along</h1>
@@ -10,13 +10,37 @@
 
 Limber is an exercise app for older people and their TV. It opens on a square full of dancers. Left and right pick one, and OK begins. There are no cards, no pop-ups, no ads, and no account.
 
-A routine takes 4 to 6 minutes. Each beat opens one petal, and eight beats fill the flower. Every routine can also be done on a chair.
+With a network there are 93 exercise films to follow, 24 hours in all. Without one there are eight routines that the app draws itself, and each of them can also be done on a chair.
 
 <p align="center">
-  <img src="docs/scenes.webp" alt="Four screens in Chinese: a tai chi move, a yangko dancer with a fan and a kerchief, the bear from the Five Animals, and care mode with a seated dancer next to a very large number five." width="100%">
+  <img src="docs/scenes.webp" alt="Four screens in Chinese: a tai chi move, a yangko dancer with a fan and a kerchief, the list of square dance films with a picture inside a flower, and care mode with a seated dancer next to a very large number five." width="100%">
 </p>
 
-## Eight routines
+## Online films
+
+| On the square      | Films | For example                                                                                             |
+| ------------------ | ----- | ------------------------------------------------------------------------------------------------------- |
+| Jiamusi dance      | 13    | Sets 1 to 8, the walking set, a five-minute set, and lessons                                            |
+| Tai chi            | 17    | The 24-form, 8 forms, Bafa Wubu, kung fu fan, the 32 sword, the 42-form, Yang, and Chen                 |
+| Square dance       | 19    | Drunken Butterfly, Little Apple, Treading the Waves, and workouts of half an hour to an hour            |
+| Baduanjin          | 4     | The national form with spoken cues, a mirrored one, front and back together, and a six-minute one       |
+| Yangko             | 7     | New Year songs, The Big Flowered Sedan, and a north-eastern duet                                        |
+| Walking            | 4     | Half an hour or five thousand steps to songs, indoors                                                   |
+| Health exercises   | 16    | Acupoint patting, Huichun exercises, Yijinjing, the Six Healing Sounds, Mawangdui, and finger exercises |
+| Clapping           | 2     | Clapping to songs                                                                                       |
+| Five Animals       | 3     | The national form with spoken cues, one at the Temple of Heaven, and a six-minute one                   |
+| Neck and shoulders | 3     | To a song, in 13 parts, and half an hour                                                                |
+| Chair exercise     | 5     | Little Apple on a chair, stretching, and finger exercises                                               |
+
+The films are public videos from Bilibili, Tangdou, the Chinese Health Qigong Association, and the city of Shenzhen. The server fetches them, so the TV shows none of the ads and buttons of those sites.
+
+- **Lines change by themselves.** Most films have several lines, and some have a second source. When one fails, the server takes the next and goes on from the same second.
+- **Films start quickly.** The server keeps the beginning of every film ready. A film that has been played stays on disk as a whole. All of them together take 20 GB at most. `FILMS_GB` in `.env` changes that, and the film not seen for the longest time goes first.
+- **Films work without a network.** The square then lists only films that are completely on disk, and the eight drawn routines.
+
+## Eight drawn routines
+
+A routine takes 4 to 6 minutes. Each beat opens one petal, and eight beats fill the flower.
 
 | Routine            | Moves | Minutes | Based on                                                                       |
 | ------------------ | ----- | ------- | ------------------------------------------------------------------------------ |
@@ -38,13 +62,17 @@ Stop if anything feels wrong. Ask a doctor first if you have an injury or an ill
 | Key         | On the square                       | During a routine                    |
 | ----------- | ----------------------------------- | ----------------------------------- |
 | OK          | Begin                               | Pause                               |
-| Left, right | Another routine                     | Previous move, next move            |
+| Left, right | Another dancer                      | Previous move, next move            |
 | Up, down    | Down opens the options on the right | Faster, slower                      |
-| Back        | Back to the routine                 | Pause, and once more for the square |
+| Back        | Closes the options                  | Pause, and once more for the square |
+
+In a film, left and right go back or forward by 15 seconds, and faster while held. Back returns to the list of films.
+
+To pick another film, press down for **换一套** (Change), then up and down. The app remembers the film chosen at each dancer and where it stopped.
 
 **Care mode** enlarges the words, slows the pace, replaces the small print with one very large count, and reads out every choice. It is the option **Bigger, slower** on the square, and it stays on.
 
-The app uses simplified Chinese and Mandarin voice cues. Half a routine a day opens one more flower on the square.
+The app uses simplified Chinese and Mandarin voice cues. Three minutes of a film or half a routine a day opens one more flower on the square.
 
 ## Deploy with one command
 
@@ -54,7 +82,7 @@ You need Docker.
 docker compose up -d
 ```
 
-Then open `http://address-of-this-computer:8080` in the browser of the TV or a phone. The image is 14 MB, and it uses about 13 MB of memory.
+Then open `http://address-of-this-computer:8080` in the browser of the TV or a phone. The image is 15 MB, and it uses about 35 MB of memory.
 
 If Docker Hub or npm cannot be reached, run `cp .env.example .env` first and enable the two mirror lines at the end of the file.
 
@@ -76,11 +104,13 @@ To give Xiaoshu its own voice, also enable the lines `COMPOSE_PROFILES` and `VOI
 
 ## Put it on a TV
 
-Android TVs and boxes can install Limber as an app, which also works without a network. See [android/README.md](android/README.md). The browser version has to reach the server each time it opens.
+Android TVs and boxes can install Limber as an app. It plays the online films without the server, and the drawn routines without a network. See [android/README.md](android/README.md). The browser version has to reach the server each time it opens.
 
 ## What I tested, and what I did not
 
 - Every screen was walked through with remote control keys in Chromium 159, in Chromium 53, and in an Android 14 emulator. Chromium 53 stands in for a TV from 2016.
+- All 111 sources of the online films were checked for playing and for their length. Line changes were tested on simulated slow, broken, and dead connections. When a line dies and the same file has another, the picture goes on. A change to another source takes about 5 seconds.
+- 78 of the 93 films have only one source. If its site deletes it, that film leaves the list.
 - The image was built from scratch twice, once through the Chinese mirrors. It has not been built on ARM.
 - It has not run on a real TV. No instructor or physiotherapist has looked at the moves.
 - Speech recognition checked the words of every voice clip. Nobody has listened to all of them.
@@ -97,14 +127,16 @@ npm run dev
 
 | Folder         | Contents                                                        |
 | -------------- | --------------------------------------------------------------- |
-| `src/routines` | The moves of the eight routines                                 |
+| `src/routines` | The moves of the eight drawn routines                           |
 | `src/core`     | The skeleton, the seated posture, and the interpolation         |
 | `src/audio`    | The band, which plays live and keeps the beat for the app       |
 | `src/view`     | The printed cloth                                               |
 | `src/app`      | The remote control, the state, and the records                  |
 | `src/copy.ts`  | On-screen text and coaching cues                                |
 | `server`       | Films, companion, and speech, with only the Go standard library |
-| `tools`        | Pose sheets and checks, font cutting, and voice clips           |
+| `tools`        | Pose sheets and checks, film checks, font, and voice clips      |
+
+The films are listed in `public/films.json`. `node tools/films.mjs check` tests whether every source plays and has the right length, and `node tools/films.mjs covers` makes the covers again. Both accept the ids of single films and need ffmpeg.
 
 `node tools/sheet.mjs taichi --seated --out taichi.png` draws every beat of a routine and lists unsafe moves. The Jiamusi dance swings the arms faster, so check it with `--speed 3.9`. Run `npm run check` before you commit.
 
@@ -115,4 +147,4 @@ The code uses the [MIT license](LICENSE).
 - The font is cut and reshaped from Noto Sans CJK under the [SIL Open Font License](public/fonts/OFL.txt).
 - The instruments come from Frank Wen's Fluid (R3) soundfont under the [MIT license](public/samples/LICENSE.txt).
 - [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) made the voice clips, and [MOSS-TTS-Nano](https://github.com/OpenMOSS/MOSS-TTS-Nano) speaks for the companion. Both are Apache-2.0. The voice is designed and copies no real person. See [tools/voice/README.md](tools/voice/README.md).
-- The repository contains no films. The name, the films, and the music of the Jiamusi dance belong to their owners. The music here was written for this app.
+- The repository contains no films, only the list and one still picture of each as its cover. The films, the pictures, and the name of the Jiamusi dance belong to their owners and are meant for use at home. The music of the drawn routines was written for this app.
