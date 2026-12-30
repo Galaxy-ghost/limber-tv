@@ -32,7 +32,10 @@ function each(finger: (t: number, index: number) => Finger): Four {
   return knuckles.map(finger) as unknown as Four
 }
 
-const long: Four = each((t, i) => straight([0.48, t, 0], [[0.95, 1.02, 0.96, 0.82][i] ?? 1, t * 1.42, 0]))
+const long: Four = each((t, i) => {
+  const reach = [0.95, 1.02, 0.96, 0.82][i] ?? 1
+  return straight([0.48, t, 0], [reach * 0.78, t * 1.22, 0.03], [reach, t * 1.42, 0.13])
+})
 const curled: Four = each((t) => folded([0.46, t, 0.04], [0.58, t, 0.2], [0.34, t * 0.92, 0.32]))
 const hollow: Four = each((t) => folded([0.46, t, 0.02], [0.72, t, 0.22], [0.52, t * 0.9, 0.5]))
 const [, middle, ring, little] = curled
@@ -74,7 +77,7 @@ const shapes: Readonly<Record<Hand, readonly Finger[]>> = {
 }
 
 /** Hands are drawn a little large: they carry the instruction. */
-const large = 1.24
+export const large = 1.24
 const palmSkin = '#ffe4d3',
   blush = '#ff9a86',
   crease = '#c9714f',

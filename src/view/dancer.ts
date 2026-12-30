@@ -4,7 +4,7 @@ import { seatHeight } from '../core/seat.ts'
 import type { Side } from '../core/types.ts'
 import { blossom, type Canvas, capsule, clamp, dot, mix, ramp, sheet, tube, turn } from './cut.ts'
 import { hot, sky, white, yolk } from './dye.ts'
-import { hand, held } from './hand.ts'
+import { hand, held, large } from './hand.ts'
 import { type Head, head, outline, place, skin } from './head.ts'
 import { type Outfit, outfits } from './wardrobe.ts'
 
@@ -220,14 +220,14 @@ function leg(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
   ctx.stroke()
 }
 
-/** Lies in the hand's own plane, but never so thin that it cannot be read. */
-function intoHand(ctx: Canvas, angle: number) {
+/** Lies in the hand's own plane, but never thinner than `least`, or it could not be read. */
+function intoHand(ctx: Canvas, angle: number, least: number) {
   const { fx, fy, tx, ty, metre } = held
-  const unit = 0.17 * 1.24 * metre
-  const along = Math.max(0.62, Math.sqrt(fx * fx + fy * fy) / unit)
+  const unit = 0.17 * large * metre
+  const along = Math.max(least, Math.sqrt(fx * fx + fy * fy) / unit)
   const across = (tx * -fy + ty * fx) / (Math.sqrt(fx * fx + fy * fy) || 1) / unit
   ctx.rotate(angle)
-  ctx.scale(along, (across < 0 ? -1 : 1) * Math.max(0.5, Math.abs(across)))
+  ctx.scale(along, (across < 0 ? -1 : 1) * Math.max(least, Math.abs(across)))
 }
 
 function props(ctx: Canvas, face: Point, side: Side, wear: Dress, water: string, gap: number, now: number) {
@@ -240,7 +240,7 @@ function props(ctx: Canvas, face: Point, side: Side, wear: Dress, water: string,
     const close = ramp(0, 0.12, (y - face.y) / metre) * (1 - ramp(0.2, 0.55, Math.abs(x - face.x) / metre))
     ctx.save()
     ctx.translate(x, y)
-    intoHand(ctx, Math.atan2(Math.sin(angle) + close * 2.2, Math.cos(angle) + close * 1.4))
+    intoHand(ctx, Math.atan2(Math.sin(angle) + close * 2.2, Math.cos(angle) + close * 1.4), 0.86)
     ctx.beginPath()
     ctx.moveTo(-gap, 0)
     ctx.arc(0, 0, fanReach * metre + gap, -fanSpread - 0.03, fanSpread + 0.03)
@@ -253,7 +253,7 @@ function props(ctx: Canvas, face: Point, side: Side, wear: Dress, water: string,
     const flower = blossom(kerchiefReach * wear.scale, [sky, white, yolk])
     ctx.save()
     ctx.translate(x, y)
-    intoHand(ctx, angle)
+    intoHand(ctx, angle, 0.6)
     ctx.rotate(now * 0.0022)
     ctx.beginPath()
     dot(ctx, 0, 0, kerchiefReach * metre * 0.96)

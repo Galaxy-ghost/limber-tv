@@ -69,6 +69,8 @@ export interface Composition {
   numerals: boolean
   /** The cotton sheet of the film night. */
   screen: Rect | null
+  /** A film hangs on it, so the sheet itself stays white. */
+  loaded: boolean
 }
 
 /** The parts of a model that decide the composition. */
@@ -143,6 +145,7 @@ function blank(portrait: boolean, stage: Stage): Composition {
     beads: null,
     numerals: false,
     screen: null,
+    loaded: false,
   }
 }
 
@@ -277,6 +280,7 @@ function cinema(scene: Scene, w: number, h: number): Composition {
   }
   const made = blank(false, stage)
   made.screen = { x: w - 90 - width, y: 96, width, height }
+  made.loaded = scene.length > 0
   if (phase === 'film') return made
   made.words.title = text(90, 88, 'top', care ? 128 : 116, 60, 640, 2)
   if (scene.length) made.words.cue = beside('title', text(90, 20, 'top', care ? 68 : 60, 44, 640, 1))
@@ -292,7 +296,7 @@ function squareTall(scene: Scene, w: number, h: number): Composition {
   const under = h - 70 - rows * pitch
   const title = under - 170,
     floor = title - 270
-  const scale = Math.min(scene.wide ? 410 : 500, (floor - 210) / reachOf(scene))
+  const scale = Math.min(scene.wide ? 375 : 500, (floor - 210) / reachOf(scene))
   const stage = {
     x: w / 2,
     y: floor,
@@ -419,6 +423,7 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
   }
   const made = blank(true, stage)
   made.screen = { x: 90, y: 480, width: 900, height: 506 }
+  made.loaded = scene.length > 0
   if (scene.phase === 'film') return made
   made.words.title = text(70, 80, 'top', 130, 72, 940, 2)
   if (scene.length) made.words.cue = text(70, h * 0.61, 'top', 72, 56, 940, 1)

@@ -224,7 +224,7 @@ function night(ctx: Canvas, p: Picture) {
   const floor = portrait ? y + height + 260 : p.height
   stars(ctx, portrait ? p.width * 0.5 : x - 90, p.width, portrait ? y : p.height * 0.9)
   if (!portrait) beam(ctx, x, y, width, height, floor)
-  cottonSheet(ctx, x, y, width, height, floor + 20, true)
+  cottonSheet(ctx, x, y, width, height, floor + 20, !p.made.loaded)
   if (!portrait) audience(ctx, x, width, floor, 118, p.dye)
 }
 
