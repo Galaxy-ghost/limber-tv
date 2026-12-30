@@ -57,10 +57,6 @@ func main() {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 		m, err := media.Open(ctx, src)
-		if err != nil && src.Site == "bilibili" {
-			src.HTML5 = true
-			m, err = media.Open(ctx, src)
-		}
 		cancel()
 		if err != nil {
 			enc.Encode(map[string]string{"error": err.Error()})
@@ -81,6 +77,6 @@ func main() {
 			u, _ := url.Parse(link)
 			hosts = append(hosts, u.Host)
 		}
-		enc.Encode(map[string]any{"url": "http://" + listener.Addr().String() + "/film.mp4", "size": m.Size, "mirrors": hosts, "front": m.Front})
+		enc.Encode(map[string]any{"url": "http://" + listener.Addr().String() + "/film.mp4", "size": m.Size, "mirrors": hosts, "front": m.Front, "quality": m.Quality, "best": m.BestQuality})
 	}
 }
