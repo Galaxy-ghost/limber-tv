@@ -3,6 +3,7 @@ package app.limber.tv;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -50,7 +51,7 @@ public final class MainActivity extends Activity {
     private static final int STATE_READY_BUNDLED = 3;
     private static final int STATE_STARTING_SERVER = 4;
 
-    private FrameLayout root;
+    private ViewGroup root;
     private WebView webView;
     private AssetServer assetServer;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -71,11 +72,9 @@ public final class MainActivity extends Activity {
 
         serverUrl = normalizeServerUrl(BuildConfig.LIMBER_URL);
         serverOrigin = originOf(serverUrl);
-        assetServer = new AssetServer(getAssets());
+        assetServer = new AssetServer(this);
 
-        root = new FrameLayout(this);
-        root.setBackgroundColor(CLOTH_RED);
-        setContentView(root);
+        root = findViewById(android.R.id.content);
         applyImmersiveMode();
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -106,8 +105,16 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && assetServer != null) {
+            assetServer.clearFilmCache();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
-        mainHandler.removeCallbacks(serverTimeout);
+        mainHandler.removeCallbacksAndMessages(null);
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
             Api33.unregisterBackCallback(this, backCallback);
             backCallback = null;
@@ -204,7 +211,6 @@ public final class MainActivity extends Activity {
 
         WebView view = new WebView(this);
         view.setBackgroundColor(CLOTH_RED);
-        view.setKeepScreenOn(true);
         view.setVerticalScrollBarEnabled(false);
         view.setHorizontalScrollBarEnabled(false);
         view.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -215,9 +221,12 @@ public final class MainActivity extends Activity {
         view.setFocusableInTouchMode(true);
 
         configureSettings(view.getSettings());
+        if (Build.VERSION.SDK_INT >= 26) {
+            Api26.configureWebView(view);
+        }
         view.setWebChromeClient(new LimberChromeClient());
         view.setWebViewClient(new LimberWebViewClient(this));
-        view.addJavascriptInterface(new Records(this), "limberShell");
+        view.addJavascriptInterface(new Records(getApplicationContext()), "limberShell");
 
         root.addView(view, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -227,7 +236,8 @@ public final class MainActivity extends Activity {
 
         if (!serverUrl.isEmpty()) {
             loadState = STATE_TRYING_SERVER;
-            view.setVisibility(View.INVISIBLE);
+            view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+            hideWebView(view);
             mainHandler.postDelayed(serverTimeout, SERVER_TIMEOUT_MS);
             view.loadUrl(serverUrl);
         } else {
@@ -243,6 +253,7 @@ public final class MainActivity extends Activity {
         webView = null;
         root.removeView(old);
         old.stopLoading();
+        old.removeJavascriptInterface("limberShell");
         old.setWebViewClient(new WebViewClient());
         old.setWebChromeClient(null);
         old.destroy();
@@ -254,7 +265,8 @@ public final class MainActivity extends Activity {
         if (webView == null) {
             return;
         }
-        webView.setVisibility(View.INVISIBLE);
+        webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        hideWebView(webView);
         webView.loadUrl(AssetServer.START_URL);
     }
 
@@ -268,9 +280,22 @@ public final class MainActivity extends Activity {
             return;
         }
         Log.i(TAG, "Home server unavailable; falling back to bundled app");
-        webView.setVisibility(View.INVISIBLE);
+        webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        hideWebView(webView);
         webView.stopLoading();
         webView.loadUrl(AssetServer.START_URL);
+    }
+
+    private void hideWebView(WebView view) {
+        getWindow().setBackgroundDrawable(new ColorDrawable(CLOTH_RED));
+        view.setVisibility(View.INVISIBLE);
+    }
+
+    private void showWebView(WebView view) {
+        view.setVisibility(View.VISIBLE);
+        // Once the opaque WebView covers the screen, drop the window background to avoid overdraw.
+        getWindow().setBackgroundDrawable(null);
+        view.requestFocus();
     }
 
     private void markReadyIfMatching(WebView view, String url) {
@@ -288,8 +313,7 @@ public final class MainActivity extends Activity {
             awaitStart(view);
         } else if (loadState == STATE_LOADING_BUNDLED && AssetServer.isBundledOrigin(uri)) {
             loadState = STATE_READY_BUNDLED;
-            view.setVisibility(View.VISIBLE);
-            view.requestFocus();
+            showWebView(view);
         }
     }
 
@@ -308,8 +332,7 @@ public final class MainActivity extends Activity {
             }
             mainHandler.removeCallbacks(serverTimeout);
             loadState = STATE_READY_SERVER;
-            view.setVisibility(View.VISIBLE);
-            view.requestFocus();
+            showWebView(view);
         });
     }
 
@@ -353,7 +376,7 @@ public final class MainActivity extends Activity {
     private static void configureSettings(WebSettings settings) {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
+        settings.setGeolocationEnabled(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -576,6 +599,13 @@ public final class MainActivity extends Activity {
                 host.createAndLoadWebView();
             }
             return true;
+        }
+    }
+
+    private static final class Api26 {
+        static void configureWebView(WebView view) {
+            view.getSettings().setSafeBrowsingEnabled(false);
+            view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
         }
     }
 

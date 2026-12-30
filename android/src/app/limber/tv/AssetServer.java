@@ -1,5 +1,6 @@
 package app.limber.tv;
 
+import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
 import android.net.Uri;
@@ -12,6 +13,7 @@ import java.io.FileNotFoundException;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -72,10 +74,33 @@ final class AssetServer {
         MIME_TYPES.put("ogv", "video/ogg");
     }
 
+    private final Context context;
     private final AssetManager assets;
+    private final FilmResolver filmResolver;
+    private volatile FilmCatalogue catalogue;
 
-    AssetServer(AssetManager assets) {
-        this.assets = assets;
+    AssetServer(Context context) {
+        this.context = context.getApplicationContext();
+        this.assets = this.context.getAssets();
+        this.filmResolver = new FilmResolver(this.context);
+    }
+
+    void clearFilmCache() {
+        filmResolver.clearCache();
+    }
+
+    private FilmCatalogue getCatalogue() {
+        FilmCatalogue loaded = catalogue;
+        if (loaded == null) {
+            synchronized (this) {
+                loaded = catalogue;
+                if (loaded == null) {
+                    loaded = FilmCatalogue.load(assets);
+                    catalogue = loaded;
+                }
+            }
+        }
+        return loaded;
     }
 
     static boolean isBundledOrigin(Uri uri) {
@@ -95,7 +120,16 @@ final class AssetServer {
             return plainError(405, "Method Not Allowed");
         }
 
-        String relPath = normalizePath(request.getUrl().getPath());
+        Uri uri = request.getUrl();
+        String rawPath = uri.getPath();
+        if ("/api/films".equals(rawPath)) {
+            return serveFilmsApi(headOnly);
+        }
+        if (rawPath != null && rawPath.startsWith("/films/")) {
+            return serveFilm(uri, rawPath.substring("/films/".length()), request, headOnly);
+        }
+
+        String relPath = normalizePath(rawPath);
         if (relPath == null) {
             return plainError(403, "Forbidden");
         }
@@ -112,6 +146,101 @@ final class AssetServer {
         }
 
         return plainError(404, "Not Found");
+    }
+
+    private WebResourceResponse serveFilmsApi(boolean headOnly) {
+        byte[] body = getCatalogue().apiResponse(context);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        headers.put("Content-Length", Integer.toString(body.length));
+        InputStream stream = headOnly
+            ? new ByteArrayInputStream(EMPTY_BODY)
+            : new ByteArrayInputStream(body);
+        return new WebResourceResponse("application/json", "utf-8", 200, "OK", headers, stream);
+    }
+
+    private WebResourceResponse serveFilm(
+        Uri uri,
+        String id,
+        WebResourceRequest request,
+        boolean headOnly
+    ) {
+        if (!FilmCatalogue.isSafeId(id)) {
+            return plainError(404, "Not Found");
+        }
+        FilmCatalogue.Film film = getCatalogue().find(id);
+        if (film == null) {
+            return plainError(404, "Not Found");
+        }
+        if (!FilmCatalogue.isOnline(context)) {
+            return plainError(503, "Service Unavailable");
+        }
+        int retry = parseRetry(uri.getQueryParameter("retry"));
+        String rangeHeader = findHeader(request.getRequestHeaders(), "Range");
+
+        FilmResolver.Upstream upstream = filmResolver.open(film, retry, rangeHeader, headOnly);
+        if (upstream == null) {
+            return plainError(502, "Bad Gateway");
+        }
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept-Ranges", "bytes");
+        headers.put("Cache-Control", "no-store");
+        if (upstream.contentRange != null) {
+            headers.put("Content-Range", upstream.contentRange);
+        }
+        if (upstream.contentLength != null) {
+            headers.put("Content-Length", upstream.contentLength);
+        }
+
+        if (headOnly || upstream.statusCode == 416 || upstream.stream == null) {
+            upstream.connection.disconnect();
+            return new WebResourceResponse(
+                upstream.contentType, null,
+                upstream.statusCode, upstream.reasonPhrase,
+                headers, new ByteArrayInputStream(EMPTY_BODY)
+            );
+        }
+
+        long rangeStart = upstream.statusCode == 206
+            ? parseContentRangeStart(upstream.contentRange)
+            : 0L;
+        return new WebResourceResponse(
+            upstream.contentType, null,
+            upstream.statusCode, upstream.reasonPhrase,
+            headers, new DisconnectingInputStream(upstream.stream, upstream.connection, rangeStart)
+        );
+    }
+
+    private static long parseContentRangeStart(String contentRange) {
+        if (contentRange == null) {
+            return 0L;
+        }
+        String trimmed = contentRange.trim();
+        if (!trimmed.toLowerCase(Locale.US).startsWith("bytes ")) {
+            return 0L;
+        }
+        int dash = trimmed.indexOf('-', 6);
+        if (dash <= 6) {
+            return 0L;
+        }
+        try {
+            long start = Long.parseLong(trimmed.substring(6, dash).trim());
+            return Math.max(0L, start);
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
+    private static int parseRetry(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(raw.trim()));
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     private WebResourceResponse serveAsset(String assetPath, String rangeHeader, boolean headOnly) {
@@ -390,6 +519,71 @@ final class AssetServer {
         try {
             afd.close();
         } catch (IOException ignored) {
+        }
+    }
+
+    /**
+     * Chromium's AndroidStreamReaderURLRequestJob calls InputStream.skip(rangeStart) even on a
+     * 206 response whose stream already begins at rangeStart. Absorb that leading offset once so
+     * seeking lands on the exact requested byte without discarding upstream data.
+     */
+    private static final class DisconnectingInputStream extends FilterInputStream {
+        private final HttpURLConnection connection;
+        private long pendingVirtualSkip;
+        private boolean closed;
+
+        DisconnectingInputStream(
+            InputStream in,
+            HttpURLConnection connection,
+            long alreadyPositionedAt
+        ) {
+            super(in);
+            this.connection = connection;
+            this.pendingVirtualSkip = Math.max(0L, alreadyPositionedAt);
+        }
+
+        @Override
+        public int read() throws IOException {
+            pendingVirtualSkip = 0L;
+            return super.read();
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            pendingVirtualSkip = 0L;
+            return super.read(b, off, len);
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            if (n <= 0L) {
+                return 0L;
+            }
+            if (pendingVirtualSkip > 0L) {
+                long virtualSkipped = Math.min(n, pendingVirtualSkip);
+                pendingVirtualSkip -= virtualSkipped;
+                if (virtualSkipped == n) {
+                    return virtualSkipped;
+                }
+                return virtualSkipped + super.skip(n - virtualSkipped);
+            }
+            return super.skip(n);
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            try {
+                connection.disconnect();
+            } finally {
+                try {
+                    super.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
 
