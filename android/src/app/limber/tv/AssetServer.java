@@ -106,14 +106,9 @@ final class AssetServer {
             return direct;
         }
 
-        if (isSpaRoute(relPath, request)) {
-            WebResourceResponse spa = serveAsset(INDEX_ASSET, rangeHeader, headOnly);
-            if (spa != null) {
-                return spa;
-            }
-            if (request.isForMainFrame()) {
-                return inlineShellResponse(headOnly);
-            }
+        if (request.isForMainFrame()) {
+            WebResourceResponse page = serveAsset(INDEX_ASSET, rangeHeader, headOnly);
+            return page != null ? page : inlineShellResponse(headOnly);
         }
 
         return plainError(404, "Not Found");
@@ -247,19 +242,6 @@ final class AssetServer {
             clean.append(part);
         }
         return clean.length() == 0 ? "index.html" : clean.toString();
-    }
-
-    private static boolean isSpaRoute(String relPath, WebResourceRequest request) {
-        if (request.isForMainFrame()) {
-            return true;
-        }
-        String accept = findHeader(request.getRequestHeaders(), "Accept");
-        if (accept != null && accept.contains("text/html")) {
-            return true;
-        }
-        int lastSlash = relPath.lastIndexOf('/');
-        String leaf = lastSlash >= 0 ? relPath.substring(lastSlash + 1) : relPath;
-        return leaf.indexOf('.') < 0;
     }
 
     static long[] parseRange(String header, long total) {
