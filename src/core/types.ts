@@ -1,0 +1,86 @@
+/**
+ * Space: metres. x grows to the right of the screen, y up, z toward the viewer.
+ * The coach faces the viewer and moves like a mirror, so L always means the
+ * left of the screen and the left hand of the person following along.
+ */
+export type Side = 'L' | 'R'
+
+/** Arm-length units from the shoulder, in the frame of the chest: [out, up, front]. A straight arm has length 1. */
+export type Reach = readonly [out: number, up: number, front: number]
+
+export type Hand = 'open' | 'fist' | 'hook'
+
+export interface Arm {
+  to: Reach
+  /** Degrees the elbow swings from hanging down (0) to straight out (90). */
+  elbow: number
+  hand: Hand
+}
+
+export interface Leg {
+  /** Metres from the point under the hip: [out, front]. */
+  to: readonly [out: number, front: number]
+  /** Metres the ankle rises from the floor. */
+  up: number
+  /** Degrees the toes turn out. */
+  turn: number
+  /** Degrees of foot pitch: heel up is positive, toes up is negative. */
+  pitch: number
+}
+
+export interface Pose {
+  /** Metres the pelvis travels over the floor from the home spot. Planted feet stay where `legs` puts them relative to the home spot. */
+  shift: readonly [x: number, z: number]
+  /** Metres the pelvis rises (tiptoe) or sinks (squat, negative). */
+  rise: number
+  /** Degrees the whole body turns; positive faces screen left. */
+  yaw: number
+  /** Degrees the trunk bends: forward, then toward screen left. */
+  bend: readonly [forward: number, left: number]
+  /** Degrees the shoulders turn past the hips; positive toward screen left. */
+  twist: number
+  /** Degrees: nod down, tilt toward screen left, look toward screen left. */
+  head: readonly [nod: number, tilt: number, look: number]
+  arms: Readonly<Record<Side, Arm>>
+  legs: Readonly<Record<Side, Leg>>
+}
+
+/** How the body travels from the previous key to this one. */
+export type Ease =
+  /** Arrives early and holds: marching, clapping, dance steps. */
+  | 'snap'
+  /** Slows into the pose and out of it: stretches. */
+  | 'settle'
+  /** Never stops: tai chi, waving. */
+  | 'flow'
+
+export interface Key {
+  /** Beat inside the cycle, 0 <= at < beats. The last key eases back into the first. */
+  at: number
+  pose: Pose
+  ease: Ease
+}
+
+export interface Move {
+  id: string
+  /** Beats in one cycle. */
+  beats: number
+  cycles: number
+  /** Odd cycles are played mirrored. */
+  alternate: boolean
+  keys: readonly Key[]
+}
+
+export type RoutineId = 'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair'
+
+export type Prop = 'none' | 'fan' | 'kerchief'
+
+export interface Routine {
+  id: RoutineId
+  /** Beats per minute at normal pace. */
+  bpm: number
+  /** 'chair' routines are always seated; the others can be done either way. */
+  posture: 'stand' | 'chair'
+  prop: Prop
+  moves: readonly Move[]
+}

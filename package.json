@@ -1,0 +1,19 @@
+{
+  "name": "limber-up",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Exercise routines for older adults, made for the TV and its remote.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "check": "tsc --noEmit && biome check ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}
