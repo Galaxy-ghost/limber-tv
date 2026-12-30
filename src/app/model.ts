@@ -50,6 +50,8 @@ export interface PlayModel extends Look {
   routine: RoutineId
   phase: 'ready' | 'moving' | 'resting' | 'paused'
   pose: Pose
+  /** Camera yaw in degrees, from the timeline. */
+  view: number
   /** 1 to 8. */
   count: number
   /** How far the current beat has run, 0 to 1. */

@@ -1,12 +1,19 @@
-import { hipHeight } from './body.ts'
+import { hipHeight, legLength } from './body.ts'
 import { poseBuffer } from './pose.ts'
 import type { Pose } from './types.ts'
 
 export const seatHeight = 0.43
+const hip = seatHeight + 0.085
+const ankle = 0.07
 const sides = ['L', 'R'] as const
 
+function ramp(t: number) {
+  const x = Math.max(0, Math.min(1, t))
+  return x * x * (3 - 2 * x)
+}
+
 export function seat(p: Pose, out = poseBuffer()) {
-  out.rise = seatHeight + 0.085 - hipHeight
+  out.rise = hip - hipHeight
   out.shift[0] = 0.028 * Math.tanh(p.shift[0] * 6)
   out.shift[1] = 0
   out.bend[0] = 18 * Math.tanh(p.bend[0] / 24)
@@ -20,14 +27,20 @@ export function seat(p: Pose, out = poseBuffer()) {
     const leg = out.legs[s],
       source = p.legs[s]
     leg.to[0] = 0.025 + 0.09 * Math.tanh(source.to[0] * 4)
-    leg.to[1] = 0.43 + 0.13 * Math.tanh(source.to[1] * 3)
-    leg.up = 0.065 * Math.tanh(source.up * 6)
+    leg.up = 0.3 * Math.tanh(source.up * 3)
+    const drop = hip - ankle - leg.up
+    const straight = Math.sqrt(0.95 * legLength * legLength - drop * drop - leg.to[0] * leg.to[0])
+    const front = source.to[1]
+    // A kick straightens the knee ahead of the chair; a step back only tucks the foot under.
+    leg.to[1] = Math.min(straight, 0.43 + (front > 0 ? 0.43 : 0.13) * Math.tanh(front * (front > 0 ? 2 : 3)))
     leg.turn = source.turn * 0.6
     leg.pitch = source.pitch * 0.4
     const arm = out.arms[s],
       a = p.arms[s]
+    // Seated thighs fill the space a standing body leaves free: hands rest on them, not in them.
+    const lap = ramp(a.to[2] * 1.6) * ramp((1.0 - a.to[0]) * 1.0)
     arm.to[0] = a.to[0]
-    arm.to[1] = a.to[1]
+    arm.to[1] = Math.max(a.to[1], 0.38 * lap - 1)
     arm.to[2] = a.to[2]
     arm.elbow = a.elbow
     arm.hand = a.hand

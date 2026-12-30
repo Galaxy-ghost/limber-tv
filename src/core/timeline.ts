@@ -90,7 +90,10 @@ export function timeline(routine: Pick<Routine, 'moves'>, restBeats = 0) {
       sampleMove(move, local, out)
     }
     const count = 1 + (Math.floor(resting ? time - end : local) % 8)
-    return { index, move, cycle, beatInCycle, count, next, beatsUntilNext, resting, pose: out }
+    const from = move.view ?? 0
+    const to = next?.view ?? 0
+    const view = next ? from + (to - from) * smooth(Math.max(0, Math.min(1, (time - exit) / 2))) : from
+    return { index, move, cycle, beatInCycle, count, next, beatsUntilNext, resting, view, pose: out }
   }
   return { totalBeats, starts: spans.map((span) => span.start), at }
 }
