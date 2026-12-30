@@ -5,9 +5,9 @@ import { narration, speaker } from './narration.ts'
 
 function synthesis() {
   let cancel: (() => void) | null = null
-  function speak(text: string, lang: string) {
+  function speak(text: string) {
     const engine = window.speechSynthesis
-    const voice = engine?.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang)
+    const voice = engine?.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === 'zh')
     if (!voice) return Promise.resolve()
     return new Promise<void>((resolve) => {
       const line = new SpeechSynthesisUtterance(text)
@@ -34,10 +34,9 @@ function synthesis() {
 
 export function music(band: Band) {
   const synth = synthesis()
-  let language = 'zh'
   const say = speaker(async ({ url, text }) => {
     if (url && (await band.say(url))) return
-    if (text) await synth.speak(text, language)
+    if (text) await synth.speak(text)
   })
 
   function silence() {
@@ -48,9 +47,8 @@ export function music(band: Band) {
 
   function sync(before: State | null, state: State) {
     const previous = before?.screen
-    const { screen, records } = state
+    const { screen } = state
     const changed = previous?.at !== screen.at
-    language = records.lang.slice(0, 2)
     if (
       changed ||
       (screen.at === 'film' && screen.focus < 0 && previous?.at === 'film' && previous.focus >= 0)

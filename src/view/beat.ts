@@ -1,8 +1,7 @@
-import type { Lang } from '../i18n/types.ts'
 import { numeral } from './cloth.ts'
 import { type Canvas, mix, petal, petalAngle, ramp } from './cut.ts'
 import { ink, white, yolk } from './dye.ts'
-import { families } from './fit.ts'
+import { family } from './fit.ts'
 
 /**
  * Eight petals, eight beats. Only the petal of this beat is painted, over what is already there, because an
@@ -14,7 +13,6 @@ export interface BeatLook {
   lit: string
   deep: string
   numerals: boolean
-  lang: Lang
 }
 
 export interface Beat {
@@ -30,7 +28,7 @@ function digit(ctx: Canvas, look: BeatLook, index: number, size: number, colour:
   numeral(index, look.r, place)
   const px = Math.round(look.r * size)
   ctx.fillStyle = colour
-  ctx.font = `900 ${px}px ${families[look.lang]}`
+  ctx.font = `900 ${px}px ${family}`
   ctx.textAlign = 'center'
   ctx.fillText(String(index + 1), place.x, place.y + px * 0.36)
 }

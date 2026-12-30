@@ -44,7 +44,7 @@ Stop if anything feels wrong. Ask a doctor first if you have an injury or an ill
 
 **Care mode** enlarges the words, slows the pace, replaces the small print with one very large count, and reads out every choice. It is the option **Bigger, slower** on the square, and it stays on.
 
-The app speaks Chinese, English, and Japanese, and writes both simplified and traditional Chinese. Half a routine a day opens one more flower on the square.
+The app uses simplified Chinese and Mandarin voice cues. Half a routine a day opens one more flower on the square.
 
 ## Deploy with one command
 
@@ -64,7 +64,7 @@ Put your own films into the `videos` folder, and a projectionist joins the squar
 
 ## The companion
 
-Xiaoshu speaks first and offers three answers to pick from, so nobody has to type. It uses the Doubao model on Volcengine Ark and is only in Chinese. Run `cp .env.example .env`, add your key to `.env`, and run the deploy command again:
+Xiaoshu speaks first and offers three answers to pick from, so nobody has to type. It uses the Doubao model on Volcengine Ark. Run `cp .env.example .env`, add your key to `.env`, and run the deploy command again:
 
 ```sh
 ARK_API_KEY=your-key
@@ -102,6 +102,7 @@ npm run dev
 | `src/audio`    | The band, which plays live and keeps the beat for the app       |
 | `src/view`     | The printed cloth                                               |
 | `src/app`      | The remote control, the state, and the records                  |
+| `src/copy.ts`  | On-screen text and coaching cues                                |
 | `server`       | Films, companion, and speech, with only the Go standard library |
 | `tools`        | Pose sheets and checks, font cutting, and voice clips           |
 

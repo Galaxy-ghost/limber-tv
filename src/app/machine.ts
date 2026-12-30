@@ -1,12 +1,12 @@
+import type { UiCopy } from '../copy.ts'
 import type { Routine, RoutineId } from '../core/types.ts'
-import type { UiCopy } from '../i18n/types.ts'
 import type { Answer, Turn, Video } from './companion.ts'
 import { advance, begin, changeSeat, type Dance, seek } from './dance.ts'
 import type { StopId, Tap } from './model.ts'
-import { languages, order, type Records, recordDay } from './records.ts'
+import { order, type Records, recordDay } from './records.ts'
 import type { Key } from './remote.ts'
 
-type Option = 'sit' | 'stand' | 'care' | 'careOff' | 'talk' | 'language'
+type Option = 'sit' | 'stand' | 'care' | 'careOff' | 'talk'
 interface Square {
   at: 'square'
   option: Option | null
@@ -93,13 +93,12 @@ export function seated(state: State, routine: Routine) {
 }
 
 function options(state: State) {
-  const { care, lang } = state.records
+  const { care } = state.records
   const choices: Option[] = []
   const routine = state.routines[state.center]
   if (routine?.posture === 'stand') choices.push(seated(state, routine) ? 'stand' : 'sit')
   choices.push(care ? 'careOff' : 'care')
-  if (state.companion && lang.startsWith('zh')) choices.push('talk')
-  choices.push('language')
+  if (state.companion) choices.push('talk')
   return choices
 }
 
@@ -185,14 +184,6 @@ function enterSquare(state: State, screen: Square): State {
             screen: { ...screen, option: screen.option === 'sit' ? 'stand' : 'sit' },
           }
         : state
-    case 'language':
-      return {
-        ...state,
-        records: {
-          ...records,
-          lang: languages[wrap(languages.indexOf(records.lang) + 1, languages.length)] ?? 'zh-Hans',
-        },
-      }
     case 'talk':
       return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
   }

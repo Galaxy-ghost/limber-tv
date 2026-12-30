@@ -1,5 +1,4 @@
 import type { RoutineId } from '../core/types.ts'
-import type { Lang } from '../i18n/types.ts'
 
 export const order: readonly RoutineId[] = [
   'jiamusi',
@@ -11,12 +10,10 @@ export const order: readonly RoutineId[] = [
   'neck',
   'chair',
 ]
-export const languages: readonly Lang[] = ['zh-Hans', 'zh-Hant', 'en', 'ja']
 export const speeds = { slow: 0.8, normal: 1, lively: 1.1 }
 export type Pace = keyof typeof speeds
 
 export interface Records {
-  lang: Lang
   care: boolean
   last: RoutineId
   seated: Partial<Record<RoutineId, boolean>>
@@ -71,7 +68,6 @@ export function parseRecords(value: unknown): Records {
       films[url] = time
   }
   return {
-    lang: languages.find((lang) => raw.lang === lang) ?? 'zh-Hans',
     care: raw.care === true,
     last: order.find((id) => raw.last === id) ?? 'jiamusi',
     seated,

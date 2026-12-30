@@ -1,9 +1,53 @@
-import type { Copy } from './types.ts'
+import type { RoutineId } from './core/types.ts'
+
+export interface MoveCopy {
+  name: string
+  /** What the coach says one bar ahead. */
+  cue: string
+}
+
+export interface RoutineCopy {
+  name: string
+  moves: Readonly<Record<string, MoveCopy>>
+}
+
+/** `{n}` marks a number. */
+export interface UiCopy {
+  start: string
+  sit: string
+  stand: string
+  care: string
+  careOff: string
+  talk: string
+  days: string
+  noDays: string
+  ready: string
+  next: string
+  rest: string
+  resume: string
+  again: string
+  home: string
+  slow: string
+  normal: string
+  lively: string
+  safety: string
+  done: string
+  minutes: string
+  more: string
+  enough: string
+  cinema: string
+  thinking: string
+  offline: string
+  source: string
+}
+
+export interface Copy {
+  ui: UiCopy
+  routines: Readonly<Record<RoutineId, RoutineCopy>>
+}
 
 export const copy: Copy = {
   ui: {
-    app: '舒活',
-    language: '简体中文',
     start: 'OK 开始',
     sit: '坐着练',
     stand: '站着练',

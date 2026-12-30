@@ -1,15 +1,13 @@
 import type { Pose, RoutineId } from '../core/types.ts'
-import type { Lang } from '../i18n/types.ts'
 
 /**
  * The whole screen as plain data. The app turns key presses, music and time
  * into one Model per frame. The view turns a Model into pixels and words and
- * holds no state of its own beyond animation. All strings arrive translated.
+ * holds no state of its own beyond animation.
  */
 export type Model = SquareModel | PlayModel | TalkModel | DoneModel | CinemaModel
 
 export interface Look {
-  lang: Lang
   care: boolean
   seated: boolean
 }

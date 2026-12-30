@@ -33,7 +33,6 @@ export function ask(talk: Talk, records: Records, send: (event: Event) => void) 
   const body = JSON.stringify({
     turns,
     today: { minutes: Math.round(records.seconds / 60), days: records.flowers.length },
-    script: records.lang === 'zh-Hant' ? 'hant' : 'hans',
   })
   return request('/api/companion', body, (data) => send({ type: 'answer', turns, answer: answer(data) }))
 }

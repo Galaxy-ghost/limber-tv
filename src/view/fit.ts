@@ -1,25 +1,18 @@
-import type { Lang } from '../i18n/types.ts'
 import { sheet } from './cut.ts'
 
 /** Sizes and breaks words by measuring them on a canvas, so that the page is never asked for its layout. */
-export const families: Readonly<Record<Lang, string>> = {
-  'zh-Hans':
-    '"Limber Cut","Source Han Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif',
-  'zh-Hant':
-    '"Limber Cut TC","Source Han Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif',
-  en: '"Limber Cut","Source Han Sans SC","Noto Sans",Roboto,Arial,sans-serif',
-  ja: '"Limber Cut JA","Source Han Sans","Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif',
-}
+export const family =
+  '"Limber Cut","Source Han Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif'
 
 const pen = sheet(1, 1)
 const probe = 100
 
-export function widthOf(text: string, lang: Lang, size: number) {
-  pen.font = `900 ${probe}px ${families[lang]}`
+function widthOf(text: string, size: number) {
+  pen.font = `900 ${probe}px ${family}`
   return (pen.measureText(text).width * size) / probe
 }
 
-const closers = '、。，．！？：；」』）》”’…—ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ'
+const closers = '、。，．！？：；」』）》”’…—'
 const openers = '「『（《“‘'
 const wide = '\\u2e80-\\uffef'
 // A Latin word with its space, or one wide character with the marks that may not start or end a line.
@@ -27,9 +20,6 @@ const unit = new RegExp(
   `[^\\s${wide}]+[${closers}]*\\s*|[${openers}]*[${wide}][${closers}]*\\s*|\\s+|[${openers}]+`,
   'g',
 )
-/** Japanese has no spaces either, but a word starts where kana ends: 手のひら|打ち, 十字|ステップ. */
-const bunsetsu =
-  /(?:[\u4e00-\u9fff々]+|[ァ-ヶー]+|[^\s\u3000-\u30ff\u4e00-\u9fff]+)?[ぁ-ん]*[、。！？）」』]*\s*/g
 const phrase = /[^，。、！？；,.!?;]+[，。、！？；,.!?;”’」』]*\s*/g
 /** The caesura of a seven-character line, 4 + 3, which every Chinese ear puts there. The town keeps its name. */
 const caesura = /^(佳木斯|[\u4e00-\u9fff]{4})([\u4e00-\u9fff]{3,4})$/
@@ -74,8 +64,8 @@ export interface Fitted {
   lines: number
 }
 
-function set(units: readonly string[], lang: Lang, room: Room, even: boolean): Fitted {
-  const widths = units.map((part) => widthOf(part, lang, probe))
+function set(units: readonly string[], room: Room, even: boolean): Fitted {
+  const widths = units.map((part) => widthOf(part, probe))
   const longest = Math.max(...widths, 1)
   const whole = widths.reduce((sum, part) => sum + part, 0)
   // One slightly smaller line reads better than a broken phrase.
@@ -98,7 +88,7 @@ function set(units: readonly string[], lang: Lang, room: Room, even: boolean): F
     }
     lines = wrap(units, widths, space + 0.01)
   }
-  const width = Math.max(...lines.map((line) => widthOf(line, lang, size)), 0)
+  const width = Math.max(...lines.map((line) => widthOf(line, size)), 0)
   return { text: lines.join('\n'), size, width, lines: lines.length }
 }
 
@@ -106,14 +96,14 @@ function set(units: readonly string[], lang: Lang, room: Room, even: boolean): F
  * The largest size at which the words fill the room, with lines of about equal length when `even`.
  * Lines end where a reader would breathe as long as that costs little size.
  */
-export function fit(text: string, lang: Lang, room: Room, even: boolean): Fitted {
-  const words = text.match(lang === 'ja' ? bunsetsu : unit) ?? []
-  const loose = set(words.filter(Boolean), lang, room, even)
+export function fit(text: string, room: Room, even: boolean): Fitted {
+  const words = text.match(unit) ?? []
+  const loose = set(words, room, even)
   if (loose.lines < 2) return loose
   const verse = room.lines > 1 && caesura.exec(text)
   const phrases = verse ? [verse[1] ?? '', verse[2] ?? ''] : (text.match(phrase) ?? [])
   if (phrases.length < 2) return loose
-  const breathing = set(phrases, lang, room, even)
+  const breathing = set(phrases, room, even)
   return breathing.lines <= room.lines &&
     breathing.size >= loose.size * 0.78 &&
     breathing.width <= room.width + 1

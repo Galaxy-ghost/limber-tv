@@ -27,8 +27,7 @@ export function narration(before: State | null, state: State): Line[] | null {
 function remark(before: State | null, state: State): Line | Line[] | null {
   const { screen, records } = state
   const previous = before?.screen
-  const lang = records.lang.slice(0, 2)
-  const clip = (id: string) => ({ url: `/voice/${lang}/${id}.mp3` })
+  const clip = (id: string) => ({ url: `/voice/${id}.mp3` })
   if (screen.at === 'play' && screen.focus === -1) {
     if (previous?.at !== 'play') return clip('ui-safety')
     const move = cue(screen, previous)
@@ -60,7 +59,6 @@ function remark(before: State | null, state: State): Line | Line[] | null {
     previous?.at === screen.at &&
     before.center === state.center &&
     focus(before) === index &&
-    before.records.lang === records.lang &&
     before.records.care &&
     actions(before)[index] === actions(state)[index]
   )

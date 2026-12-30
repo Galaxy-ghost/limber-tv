@@ -1,1590 +1,525 @@
 {
-  "en/m-animals-bear-sway": {
-    "key": "fc2157766419c423",
-    "text": "Hip up, foot down, shoulders swing",
-    "seed": 1
-  },
-  "en/m-animals-bear-turn": {
-    "key": "1a11bbee2a3b6dbc",
-    "text": "Waist circles, paws on your belly",
-    "seed": 1
-  },
-  "en/m-animals-crane-fly": {
-    "key": "c948ff01f9e591f7",
-    "text": "Arms like wings, rise and fall",
-    "seed": 1
-  },
-  "en/m-animals-crane-stretch": {
-    "key": "1e4698d1649de283",
-    "text": "Hands rise, press down, wings back",
-    "seed": 1
-  },
-  "en/m-animals-deer-antlers": {
-    "key": "add14c04255bd03d",
-    "text": "One foot out, turn, antlers follow",
-    "seed": 1
-  },
-  "en/m-animals-deer-run": {
-    "key": "f2abd531f63acb4d",
-    "text": "One foot out, sit back, curl forward",
-    "seed": 1
-  },
-  "en/m-animals-monkey-lift": {
-    "key": "d868a3e6f23f5604",
-    "text": "Hands and shoulders up, then look round",
-    "seed": 1
-  },
-  "en/m-animals-monkey-pick": {
-    "key": "dcad395c856dc0a5",
-    "text": "Eyes on the peach, step and pick",
-    "seed": 1
-  },
-  "en/m-animals-tiger-lift": {
-    "key": "f62531cbf8b78375",
-    "text": "Lift your fists, press the sky",
-    "seed": 1
-  },
-  "en/m-animals-tiger-pounce": {
-    "key": "ad39d8a7dc9c6683",
-    "text": "Arms reach out, claws come down",
-    "seed": 1
-  },
-  "en/m-baduanjin-archer": {
-    "key": "94c5e15140059301",
-    "text": "One foot wide, draw the bow",
-    "seed": 1
-  },
-  "en/m-baduanjin-closing": {
-    "key": "d9d97359d9e66ac7",
-    "text": "Hands on your belly, breathe out",
-    "seed": 1
-  },
-  "en/m-baduanjin-heel-drop": {
-    "key": "f37afbd378694643",
-    "text": "Heels up, then gently down, seven times",
-    "seed": 1
-  },
-  "en/m-baduanjin-hold-sky": {
-    "key": "88d6cb46a39584a2",
-    "text": "Fingers laced, palms turn and press up",
-    "seed": 1
-  },
-  "en/m-baduanjin-look-back": {
-    "key": "132d960b0d2a6f90",
-    "text": "Arms open, turn your head and look back",
-    "seed": 1
-  },
-  "en/m-baduanjin-opening": {
-    "key": "5f3be0aeb1215752",
-    "text": "Left foot out, arms round a ball",
-    "seed": 1
-  },
-  "en/m-baduanjin-single-lift": {
-    "key": "881fdfbe45752090",
-    "text": "One palm lifts, the other pushes down",
-    "seed": 1
-  },
-  "en/m-baduanjin-slide-down": {
-    "key": "9ccebef3252b2601",
-    "text": "Hands up, then slide down to your knees",
-    "seed": 1
-  },
-  "en/m-baduanjin-slow-fist": {
-    "key": "c40566c8c12e6360",
-    "text": "Fist forward slowly, eyes wide",
-    "seed": 1
-  },
-  "en/m-baduanjin-sway": {
-    "key": "d87701f94ecef4ab",
-    "text": "Hands on thighs, sway over each knee",
-    "seed": 1
-  },
-  "en/m-chair-ankle-flex": {
-    "key": "f4cca92c5fe47f9a",
-    "text": "One foot out, point, then pull back",
-    "seed": 1
-  },
-  "en/m-chair-chest-stretch": {
-    "key": "e5e697bc69a21b5c",
-    "text": "Arms low and wide, lift your chest",
-    "seed": 1
-  },
-  "en/m-chair-heel-raise": {
-    "key": "cbd36b88400d1da6",
-    "text": "Heels up and down, toes up and down",
-    "seed": 1
-  },
-  "en/m-chair-hug-turn": {
-    "key": "44b6c6ded62928d4",
-    "text": "Arms crossed, turn left, then right",
-    "seed": 1
-  },
-  "en/m-chair-leg-extend": {
-    "key": "c6411c215a3bd1e6",
-    "text": "One leg out, hold, then gently down",
-    "seed": 1
-  },
-  "en/m-chair-punch-march": {
-    "key": "083b132bffa01492",
-    "text": "Punch four ahead, four up",
-    "seed": 1
-  },
-  "en/m-chair-seated-march": {
-    "key": "9ab22cc9fcc10b01",
-    "text": "Left knee leads, and march",
-    "seed": 1
-  },
-  "en/m-chair-settle": {
-    "key": "1ce8dcfdbdf4d500",
-    "text": "Hands float up, then rest on your lap",
-    "seed": 1
-  },
-  "en/m-chair-side-reach": {
-    "key": "24cfc120c1ea2f38",
-    "text": "One hand holds on, one reaches over",
-    "seed": 1
-  },
-  "en/m-chair-sit-tall": {
-    "key": "03dfd7a592654198",
-    "text": "Arms lift, grow tall, breathe in",
-    "seed": 1
-  },
-  "en/m-clap-arm-pat": {
-    "key": "1ac4967dfa369606",
-    "text": "Inner arm down, outer arm up",
-    "seed": 1
-  },
-  "en/m-clap-finger-lace": {
-    "key": "a0b120bf103f657f",
-    "text": "Fingers wide, clap and lace",
-    "seed": 1
-  },
-  "en/m-clap-front-back": {
-    "key": "e0efeb93cc91d1db",
-    "text": "Arms forward, clap. Arms back, clap.",
-    "seed": 1
-  },
-  "en/m-clap-hand-backs": {
-    "key": "2787e24a21c4ba38",
-    "text": "Left hand still, pat its back, then change",
-    "seed": 1
-  },
-  "en/m-clap-palm-clap": {
-    "key": "108bfa252799d5a3",
-    "text": "Palms meet on every beat",
-    "seed": 1
-  },
-  "en/m-clap-rub-hands": {
-    "key": "445389d1db58221d",
-    "text": "Palms together, rub up and down",
-    "seed": 1
-  },
-  "en/m-clap-shake-out": {
-    "key": "40fe76b7d71d5345",
-    "text": "Hands loose, shake them out",
-    "seed": 1
-  },
-  "en/m-clap-shoulder-pat": {
-    "key": "4654809bcd53cfd2",
-    "text": "Right hand to left shoulder, then change",
-    "seed": 1
-  },
-  "en/m-clap-thigh-pat": {
-    "key": "ddf8550d456fe679",
-    "text": "Lean a little, pat both thighs",
-    "seed": 1
-  },
-  "en/m-clap-thumb-web": {
-    "key": "7f866183445bf384",
-    "text": "Thumbs wide, knock your hands together",
-    "seed": 1
-  },
-  "en/m-jiamusi-arm-circle": {
-    "key": "089523b55001bdf6",
-    "text": "Both arms circle wide, left, then right",
-    "seed": 1
-  },
-  "en/m-jiamusi-chest-open": {
-    "key": "0eceae1a15fd3554",
-    "text": "Elbows wide twice, forearms up, twice more",
-    "seed": 1
-  },
-  "en/m-jiamusi-front-kick": {
-    "key": "d91f0893eeb586e1",
-    "text": "Left foot leads, three steps and kick",
-    "seed": 1
-  },
-  "en/m-jiamusi-front-shrug": {
-    "key": "b875e6162e7bcc07",
-    "text": "Arms ahead, one shrug to every step",
-    "seed": 2
-  },
-  "en/m-jiamusi-hip-sway": {
-    "key": "f2137cdb1d835329",
-    "text": "Hands on hips, twice left, twice right",
-    "seed": 1
-  },
-  "en/m-jiamusi-penguin": {
-    "key": "9f5113f78c8f81a5",
-    "text": "Arms back, rock left, rock right",
-    "seed": 1
-  },
-  "en/m-jiamusi-reach-swing": {
-    "key": "4ff0e121e2d109fc",
-    "text": "Arms forward, up, then down and back",
-    "seed": 1
-  },
-  "en/m-jiamusi-side-swing": {
-    "key": "d90b68ab4c3dc63a",
-    "text": "One arm over, bend left, then right",
-    "seed": 1
-  },
-  "en/m-jiamusi-trunk-turn": {
-    "key": "dea7bf1124dc4298",
-    "text": "Forearms level, turn from the waist",
-    "seed": 1
-  },
-  "en/m-neck-chin-nod": {
-    "key": "56859f27257454cf",
-    "text": "Chin glides back, then gently nod",
-    "seed": 1
-  },
-  "en/m-neck-ear-shoulder": {
-    "key": "e35a8e1347be85ae",
-    "text": "Left ear toward the shoulder, then right",
-    "seed": 1
-  },
-  "en/m-neck-elbow-back": {
-    "key": "44001883e541cc2d",
-    "text": "Elbows down and back, gently squeeze",
-    "seed": 1
-  },
-  "en/m-neck-head-press": {
-    "key": "db52580f03d3ca4c",
-    "text": "Hands behind head, press gently, breathe",
-    "seed": 1
-  },
-  "en/m-neck-head-turn": {
-    "key": "81974b76aa61618f",
-    "text": "Head turns left, hold, then right",
-    "seed": 1
-  },
-  "en/m-neck-let-go": {
-    "key": "8c4a9231eedac7fc",
-    "text": "Arms float up, breathe out, let go",
-    "seed": 1
-  },
-  "en/m-neck-open-chest": {
-    "key": "54ee842d771679f1",
-    "text": "Arms open wide, then round in front",
-    "seed": 1
-  },
-  "en/m-neck-shoulder-roll": {
-    "key": "570c35393a78228c",
-    "text": "Fingertips on shoulders, roll elbows back",
-    "seed": 1
-  },
-  "en/m-neck-shrug-drop": {
-    "key": "71f1ef6c43c10366",
-    "text": "Shoulders up, hold, let them drop",
-    "seed": 1
-  },
-  "en/m-taichi-birds-tail": {
-    "key": "93969865df7bcc25",
-    "text": "Arms out, draw back, then push twice",
-    "seed": 1
-  },
-  "en/m-taichi-brush-knee": {
-    "key": "ae3c9759d9eeee57",
-    "text": "One hand brushes the knee, one pushes",
-    "seed": 1
-  },
-  "en/m-taichi-close": {
-    "key": "a712e60a15944d7f",
-    "text": "Hands part and float down",
-    "seed": 1
-  },
-  "en/m-taichi-cloud-hands": {
-    "key": "0f723cd03942972c",
-    "text": "Waist turns, hands drift along",
-    "seed": 1
-  },
-  "en/m-taichi-commence": {
-    "key": "3f259dcbc05f538f",
-    "text": "Arms float up, then press down",
-    "seed": 1
-  },
-  "en/m-taichi-cross-hands": {
-    "key": "c6df70f106b35f23",
-    "text": "Arms open, circle down, cross in front",
-    "seed": 1
-  },
-  "en/m-taichi-horse-mane": {
-    "key": "ffe61bee68eceac1",
-    "text": "Hands hold a ball, step, then part",
-    "seed": 1
-  },
-  "en/m-taichi-repulse-monkey": {
-    "key": "331db076de3c21c1",
-    "text": "Hand back, foot back, then push",
-    "seed": 1
-  },
-  "en/m-yangko-big-open": {
-    "key": "76b23a6bbf6e9ce5",
-    "text": "Close at the chest, lift, and bloom",
-    "seed": 1
-  },
-  "en/m-yangko-bow-out": {
-    "key": "9a0ccafd55887994",
-    "text": "Arms open, bow from the hips",
-    "seed": 1
-  },
-  "en/m-yangko-butterfly": {
-    "key": "f10fbc94b4b99da6",
-    "text": "Arms cross, then fly open",
-    "seed": 1
-  },
-  "en/m-yangko-cross-fan": {
-    "key": "a933d9eb16060722",
-    "text": "Right, fan up. Left, wave the cloth.",
-    "seed": 1
-  },
-  "en/m-yangko-cross-step": {
-    "key": "19cb2cdfcb739df5",
-    "text": "Left foot across, then trace a square",
-    "seed": 1
-  },
-  "en/m-yangko-three-one": {
-    "key": "1eb35ada79b00b4f",
-    "text": "Forward three, step back, look round",
-    "seed": 1
-  },
-  "en/m-yangko-walk-sway": {
-    "key": "c3d0b730cac061c8",
-    "text": "Knees loose, sway with every step",
-    "seed": 1
-  },
-  "en/m-yangko-wrist-flower": {
-    "key": "ca2d40c0495d9018",
-    "text": "Roll the wrists in, then press down",
-    "seed": 1
-  },
-  "en/r-animals": {
-    "key": "5ac2cd01b3780391",
-    "text": "Five Animals",
-    "seed": 1
-  },
-  "en/r-baduanjin": {
-    "key": "93784632429377c4",
-    "text": "Bah dwahn jin",
-    "seed": 4
-  },
-  "en/r-chair": {
-    "key": "695d8115d292175a",
-    "text": "Chair Exercise",
-    "seed": 1
-  },
-  "en/r-clap": {
-    "key": "1a4c14aef56cc7b1",
-    "text": "Clapping",
-    "seed": 2
-  },
-  "en/r-jiamusi": {
-    "key": "cc2bf4d5a38096a8",
-    "text": "Jah moo suh, Happy Steps",
-    "seed": 1
-  },
-  "en/r-neck": {
-    "key": "2942ab0984b9a591",
-    "text": "Neck and Shoulders",
-    "seed": 1
-  },
-  "en/r-taichi": {
-    "key": "6c74d41db2fc8f39",
-    "text": "Tie chee",
-    "seed": 1
-  },
-  "en/r-yangko": {
-    "key": "2c5b073f38aea744",
-    "text": "Young koh",
-    "seed": 1
-  },
-  "en/ui-again": {
-    "key": "1314e520f8954209",
-    "text": "Once more",
-    "seed": 1
-  },
-  "en/ui-care": {
-    "key": "5b1f83c758953c56",
-    "text": "Bigger, slower",
-    "seed": 1
-  },
-  "en/ui-careOff": {
-    "key": "ff228b27881bbe17",
-    "text": "As before",
-    "seed": 1
-  },
-  "en/ui-cinema": {
-    "key": "4ccc2c15815acab7",
-    "text": "Open-air film",
-    "seed": 1
-  },
-  "en/ui-done-1": {
-    "key": "c56186d18a4f1677",
-    "text": "Good to move with you.",
-    "seed": 1
-  },
-  "en/ui-done-2": {
-    "key": "e24c245556dda849",
-    "text": "Have a little water.",
-    "seed": 1
-  },
-  "en/ui-done-3": {
-    "key": "3ae4a500a684e59f",
-    "text": "Catch your breath. There’s no hurry.",
-    "seed": 1
-  },
-  "en/ui-done-4": {
-    "key": "2a0095ec5645f364",
-    "text": "Whenever you feel like moving, I’m here.",
-    "seed": 1
-  },
-  "en/ui-enough": {
-    "key": "4d6d021904ffdfd4",
-    "text": "Enough for today",
-    "seed": 1
-  },
-  "en/ui-home": {
-    "key": "07fc66e72d8488b2",
-    "text": "To the square",
-    "seed": 1
-  },
-  "en/ui-language": {
-    "key": "cf8c1e09119d9991",
-    "text": "English",
-    "seed": 1
-  },
-  "en/ui-lively": {
-    "key": "892217fa3a02fea4",
-    "text": "A lively pace",
-    "seed": 1
-  },
-  "en/ui-more": {
-    "key": "2aa2d19cf91c19a8",
-    "text": "A little more",
-    "seed": 1
-  },
-  "en/ui-normal": {
-    "key": "390832d0466e3f04",
-    "text": "A steady pace",
-    "seed": 1
-  },
-  "en/ui-offline": {
-    "key": "4e8f8e82e18840f6",
-    "text": "I can’t talk just now. Let’s move, and chat later.",
-    "seed": 1
-  },
-  "en/ui-rest-1": {
-    "key": "45a9f029b7c79afa",
-    "text": "Rest here, and breathe.",
-    "seed": 1
-  },
-  "en/ui-rest-2": {
-    "key": "84812882b1cc688d",
-    "text": "Arms down. Loosen your hands.",
-    "seed": 1
-  },
-  "en/ui-rest-3": {
-    "key": "0f7e74701903276a",
-    "text": "Breathe in, and slowly out.",
-    "seed": 1
-  },
-  "en/ui-resume": {
-    "key": "2cbb60351cf0271a",
-    "text": "Carry on",
-    "seed": 1
-  },
-  "en/ui-safety": {
-    "key": "529ea044180e85fb",
-    "text": "Keep a firm chair close. If anything feels wrong, stop.",
-    "seed": 1
-  },
-  "en/ui-sit": {
-    "key": "834b9295cc70a53a",
-    "text": "Sit down",
-    "seed": 1
-  },
-  "en/ui-slow": {
-    "key": "e96fc722aaef0174",
-    "text": "Slow",
-    "seed": 1
-  },
-  "en/ui-stand": {
-    "key": "2ec616320fc9a6ef",
-    "text": "Stand up",
-    "seed": 1
-  },
-  "en/ui-talk": {
-    "key": "cf7a6a5992ffe344",
-    "text": "Talk, in Chinese",
-    "seed": 1
-  },
-  "ja/m-animals-bear-sway": {
-    "key": "64306e69fb2f79a0",
-    "text": "片足を上げ、踏んで、肩をゆらす",
-    "seed": 1
-  },
-  "ja/m-animals-bear-turn": {
-    "key": "c9b52027811c7acf",
-    "text": "こしで、えんをえがき、てはおなかに",
-    "seed": 1
-  },
-  "ja/m-animals-crane-fly": {
-    "key": "81b4558d8530369b",
-    "text": "りょううではつばさ、ふわりと、あげさげ",
-    "seed": 1
-  },
-  "ja/m-animals-crane-stretch": {
-    "key": "dfe466397e8fec89",
-    "text": "手を上げ、下ろし、後ろへ広げる",
-    "seed": 1
-  },
-  "ja/m-animals-deer-antlers": {
-    "key": "e248747a0215688b",
-    "text": "かたあしをだし、つのと、こしを、まわす",
-    "seed": 1
-  },
-  "ja/m-animals-deer-run": {
-    "key": "d05b39e587f19abc",
-    "text": "かたあしをだし、こしをひいて、せをまるく",
-    "seed": 1
-  },
-  "ja/m-animals-monkey-lift": {
-    "key": "853098b711a7709d",
-    "text": "手をすぼめ、肩も上げて、横を見る",
-    "seed": 1
-  },
-  "ja/m-animals-monkey-pick": {
-    "key": "02534c500a902bf8",
-    "text": "もものみをみつけ、いっぽでて、つむ",
-    "seed": 1
-  },
-  "ja/m-animals-tiger-lift": {
-    "key": "80ef02860c6d3a8f",
-    "text": "こぶしをあげ、てのひらで、てんをおす",
-    "seed": 1
-  },
-  "ja/m-animals-tiger-pounce": {
-    "key": "27e051e37519ba5e",
-    "text": "うでをのばし、つめを、ふりおろす",
-    "seed": 1
-  },
-  "ja/m-baduanjin-archer": {
-    "key": "2186813bbaa76339",
-    "text": "かたあしをひろく、ゆみをひく",
-    "seed": 1
-  },
-  "ja/m-baduanjin-closing": {
-    "key": "70b8e95287127370",
-    "text": "りょうてをおなかに、ゆっくり、はく",
-    "seed": 1
-  },
-  "ja/m-baduanjin-heel-drop": {
-    "key": "b63cf3a2716af44e",
-    "text": "かかとをあげ、そっとおろす、ななかい",
-    "seed": 1
-  },
-  "ja/m-baduanjin-hold-sky": {
-    "key": "2f6d76ade5665ff8",
-    "text": "ゆびをくみ、てのひらを、てんへ",
-    "seed": 1
-  },
-  "ja/m-baduanjin-look-back": {
-    "key": "e8a65096b8150bf6",
-    "text": "腕を開き、ゆっくり後ろを見る",
-    "seed": 1
-  },
-  "ja/m-baduanjin-opening": {
-    "key": "36a0ed0ce4670f8a",
-    "text": "左足を横へ、腕はまるく前に",
-    "seed": 1
-  },
-  "ja/m-baduanjin-single-lift": {
-    "key": "5d0002f64069713f",
-    "text": "かたてはうえへ、かたてはしたへ",
-    "seed": 1
-  },
-  "ja/m-baduanjin-slide-down": {
-    "key": "b21c570e84c76873",
-    "text": "手を上げ、腰からひざへすべらせる",
-    "seed": 1
-  },
-  "ja/m-baduanjin-slow-fist": {
-    "key": "dee0142891eba4d1",
-    "text": "こぶしをゆっくり前へ、目は大きく",
-    "seed": 1
-  },
-  "ja/m-baduanjin-sway": {
-    "key": "3d34ef7afe4b00e0",
-    "text": "手はももに、体を大きくゆらす",
-    "seed": 1
-  },
-  "ja/m-chair-ankle-flex": {
-    "key": "6efc5fb9bc45c3d0",
-    "text": "片足を前へ、つま先を伸ばし、引く",
-    "seed": 2
-  },
-  "ja/m-chair-chest-stretch": {
-    "key": "d96ed55487ce67b4",
-    "text": "腕を低く開き、胸を張る",
-    "seed": 1
-  },
-  "ja/m-chair-heel-raise": {
-    "key": "6aae60033e58a5dd",
-    "text": "かかとをじょうげ、つまさきをじょうげ",
-    "seed": 1
-  },
-  "ja/m-chair-hug-turn": {
-    "key": "2136ebe5f40d4a03",
-    "text": "肩を抱き、体を左へ、右へ",
-    "seed": 1
-  },
-  "ja/m-chair-leg-extend": {
-    "key": "dab0fa00b80f9b51",
-    "text": "かたあしをのばし、とめて、おろす",
-    "seed": 1
-  },
-  "ja/m-chair-punch-march": {
-    "key": "88c6c4a52a55be75",
-    "text": "こぶしをまえへよんかい、うえへよんかい",
-    "seed": 1
-  },
-  "ja/m-chair-seated-march": {
-    "key": "5c2bcb2ac86001ab",
-    "text": "左ひざから、足ぶみ",
-    "seed": 1
-  },
-  "ja/m-chair-settle": {
-    "key": "8fc81a40f0208d6e",
-    "text": "両手を浮かせ、ひざへ下ろす",
-    "seed": 1
-  },
-  "ja/m-chair-side-reach": {
-    "key": "d78c3643b96e0461",
-    "text": "片手はいすに、片手を頭の上へ",
-    "seed": 1
-  },
-  "ja/m-chair-sit-tall": {
-    "key": "dd754cf64e355a60",
-    "text": "うでをあげ、せをのばして、すう",
-    "seed": 1
-  },
-  "ja/m-clap-arm-pat": {
-    "key": "bf326915272007fd",
-    "text": "うでのうちがわをしたへ、そとがわをうえへ",
-    "seed": 4
-  },
-  "ja/m-clap-finger-lace": {
-    "key": "da0be09ca78db3da",
-    "text": "ゆびをひらき、くむように、うつ",
-    "seed": 1
-  },
-  "ja/m-clap-front-back": {
-    "key": "412cb66d33be2425",
-    "text": "前で一回、後ろで一回",
-    "seed": 1
-  },
-  "ja/m-clap-hand-backs": {
-    "key": "10d21a6567c6db56",
-    "text": "みぎてで、ひだりのこうを、つぎははんたい",
-    "seed": 1
-  },
-  "ja/m-clap-palm-clap": {
-    "key": "31deb0136d271ef5",
-    "text": "てのひらを、いっぱくごとに、パン",
-    "seed": 1
-  },
-  "ja/m-clap-rub-hands": {
-    "key": "10893b5b616cdc65",
-    "text": "てをあわせ、じょうげにこする",
-    "seed": 1
-  },
-  "ja/m-clap-shake-out": {
-    "key": "c3157e18c7a7422b",
-    "text": "両手の力を抜き、軽くふる",
-    "seed": 1
-  },
-  "ja/m-clap-shoulder-pat": {
-    "key": "bf722938ecada13a",
-    "text": "みぎてで、ひだりかた、よんかいで、こうたい",
-    "seed": 1
-  },
-  "ja/m-clap-thigh-pat": {
-    "key": "74a1ed6d08efff9d",
-    "text": "少しかがみ、ももをたたく",
-    "seed": 1
-  },
-  "ja/m-clap-thumb-web": {
-    "key": "7eed9def074ad742",
-    "text": "親指を開き、付け根を合わせる",
-    "seed": 1
-  },
-  "ja/m-jiamusi-arm-circle": {
-    "key": "8b027de117f09475",
-    "text": "りょううでで、おおきなえん、ひだりから",
-    "seed": 1
-  },
-  "ja/m-jiamusi-chest-open": {
-    "key": "e14ed75355233e42",
-    "text": "ひじを横へ二回、腕を立てて二回",
-    "seed": 1
-  },
-  "ja/m-jiamusi-front-kick": {
-    "key": "7131d1b04ee3df26",
-    "text": "左足から、三歩で前へける",
-    "seed": 5
-  },
-  "ja/m-jiamusi-front-shrug": {
-    "key": "e612bc964cb73ed0",
-    "text": "腕は前、一歩ごとに肩を上へ",
-    "seed": 2
-  },
-  "ja/m-jiamusi-hip-sway": {
-    "key": "d63942073adaf437",
-    "text": "手は腰、左へ二回、右へ二回",
-    "seed": 1
-  },
-  "ja/m-jiamusi-penguin": {
-    "key": "baf30b16a2bc891e",
-    "text": "腕を後ろへ、左右にゆれる",
-    "seed": 1
-  },
-  "ja/m-jiamusi-reach-swing": {
-    "key": "8da4231688d11789",
-    "text": "腕を前、上、そして後ろへ",
-    "seed": 1
-  },
-  "ja/m-jiamusi-side-swing": {
-    "key": "f41282edc6ec45f8",
-    "text": "片腕を上へ、体を左右に倒す",
-    "seed": 1
-  },
-  "ja/m-jiamusi-trunk-turn": {
-    "key": "24c4744098b91ad3",
-    "text": "腕は水平、腰から左右へ",
-    "seed": 1
-  },
-  "ja/m-neck-chin-nod": {
-    "key": "4d36c7cc18d58215",
-    "text": "あごを引き、ゆっくりうなずく",
-    "seed": 1
-  },
-  "ja/m-neck-ear-shoulder": {
-    "key": "378c69e144c1e67c",
-    "text": "左耳を左肩へ、次は右",
-    "seed": 1
-  },
-  "ja/m-neck-elbow-back": {
-    "key": "98f6ae63ac09a0bd",
-    "text": "ひじを引き下げ、背中を寄せる",
-    "seed": 1
-  },
-  "ja/m-neck-head-press": {
-    "key": "6c2d2991c989dc3e",
-    "text": "頭と手で軽く押し合い、息は自然に",
-    "seed": 1
-  },
-  "ja/m-neck-head-turn": {
-    "key": "58a37a008005d5d6",
-    "text": "顔をゆっくり左へ、次に右へ",
-    "seed": 1
-  },
-  "ja/m-neck-let-go": {
-    "key": "3a35faf7d0c34ef4",
-    "text": "うでをうかせ、はきながら、おろす",
-    "seed": 2
-  },
-  "ja/m-neck-open-chest": {
-    "key": "d2527443cbfea41c",
-    "text": "腕を開き、前でまるく抱える",
-    "seed": 1
-  },
-  "ja/m-neck-shoulder-roll": {
-    "key": "74fb9b961386a248",
-    "text": "指を肩に、ひじを後ろへ回す",
-    "seed": 1
-  },
-  "ja/m-neck-shrug-drop": {
-    "key": "18a3ae7c74892be4",
-    "text": "肩を上げ、止めて、すとんと落とす",
-    "seed": 1
-  },
-  "ja/m-taichi-birds-tail": {
-    "key": "16fe085e71bba2a7",
-    "text": "手を前へ、引いて、二回押す",
-    "seed": 1
-  },
-  "ja/m-taichi-brush-knee": {
-    "key": "bc7037e314735af0",
-    "text": "かたてでひざをはらい、かたてでおす",
-    "seed": 1
-  },
-  "ja/m-taichi-close": {
-    "key": "2b761cc94a78716a",
-    "text": "両手をほどき、ゆっくり下ろす",
-    "seed": 3
-  },
-  "ja/m-taichi-cloud-hands": {
-    "key": "618295e8b46ac449",
-    "text": "腰を左右に、手はあとから",
-    "seed": 1
-  },
-  "ja/m-taichi-commence": {
-    "key": "92bfa8a5202fc05d",
-    "text": "りょううでを、ふわりとあげ、したへおす",
-    "seed": 1
-  },
-  "ja/m-taichi-cross-hands": {
-    "key": "e0e3f181da52e550",
-    "text": "りょうてで、えんをえがき、むねで、こうさ",
-    "seed": 1
-  },
-  "ja/m-taichi-horse-mane": {
-    "key": "b3a85f150f179bb0",
-    "text": "両手で抱え、踏み出して分ける",
-    "seed": 1
-  },
-  "ja/m-taichi-repulse-monkey": {
-    "key": "bffdcc96e7d3370c",
-    "text": "手を引き、足も引いて、前へ押す",
-    "seed": 1
-  },
-  "ja/m-yangko-big-open": {
-    "key": "126e17927d5e58f6",
-    "text": "胸で閉じ、上げて、ぱっと開く",
-    "seed": 1
-  },
-  "ja/m-yangko-bow-out": {
-    "key": "4734b5673a6f388e",
-    "text": "腕を広げて、おじぎ",
-    "seed": 1
-  },
-  "ja/m-yangko-butterfly": {
-    "key": "de7409a7438cc91d",
-    "text": "うでをこうさして、ぱっとひらく",
-    "seed": 1
-  },
-  "ja/m-yangko-cross-fan": {
-    "key": "bba94c2903c7e562",
-    "text": "みぎてでおうぎ、ひだりてで、ぬのをふる",
-    "seed": 1
-  },
-  "ja/m-yangko-cross-step": {
-    "key": "a993108ec9cb74cb",
-    "text": "左足を右前へ、四角を踏む",
-    "seed": 1
-  },
-  "ja/m-yangko-three-one": {
-    "key": "d3d28f124f7b7335",
-    "text": "前へ三歩、下がって振り向く",
-    "seed": 1
-  },
-  "ja/m-yangko-walk-sway": {
-    "key": "04cd692fc250b177",
-    "text": "ひざをゆるめ、一歩ごとにゆれる",
-    "seed": 1
-  },
-  "ja/m-yangko-wrist-flower": {
-    "key": "6edf1fdd04b1c5cb",
-    "text": "てくびをうちへ、まわして、したへおす",
-    "seed": 1
-  },
-  "ja/r-animals": {
-    "key": "dac1275e9c5e0f40",
-    "text": "ごきんぎ",
-    "seed": 1
-  },
-  "ja/r-baduanjin": {
-    "key": "0e471a867c8c9add",
-    "text": "はちだんきん",
-    "seed": 1
-  },
-  "ja/r-chair": {
-    "key": "6856084cd9604845",
-    "text": "いす体操",
-    "seed": 1
-  },
-  "ja/r-clap": {
-    "key": "d93df03afc4597c2",
-    "text": "てびょうしたいそう",
-    "seed": 3
-  },
-  "ja/r-jiamusi": {
-    "key": "71fabd2aa1094beb",
-    "text": "ジャムス健康ダンス",
-    "seed": 1
-  },
-  "ja/r-neck": {
-    "key": "a4d08c829d957223",
-    "text": "首と肩の体操",
-    "seed": 1
-  },
-  "ja/r-taichi": {
-    "key": "eb64368a19d515c6",
-    "text": "たいきょくけん",
-    "seed": 1
-  },
-  "ja/r-yangko": {
-    "key": "63cf3db0d056da9c",
-    "text": "ヤンコおどり",
-    "seed": 1
-  },
-  "ja/ui-again": {
-    "key": "55e6456d0c6baf82",
-    "text": "もういちど",
-    "seed": 1
-  },
-  "ja/ui-care": {
-    "key": "549a8140ae299f00",
-    "text": "おおきく、ゆっくり",
-    "seed": 1
-  },
-  "ja/ui-careOff": {
-    "key": "7a109000191445ba",
-    "text": "もとに戻す",
-    "seed": 1
-  },
-  "ja/ui-cinema": {
-    "key": "dac7d0a71348fe32",
-    "text": "あおぞらえいがかん",
-    "seed": 2
-  },
-  "ja/ui-done-1": {
-    "key": "f5f963ce632d1533",
-    "text": "おつかれさまでした。",
-    "seed": 4
-  },
-  "ja/ui-done-2": {
-    "key": "957bb704d20942da",
-    "text": "お水を一口、どうぞ。",
-    "seed": 1
-  },
-  "ja/ui-done-3": {
-    "key": "3e4c846e861021a2",
-    "text": "ひと息ついて、ごゆっくり。",
-    "seed": 1
-  },
-  "ja/ui-done-4": {
-    "key": "eba0a5a14157a342",
-    "text": "またいつでも、ここにいます。",
-    "seed": 1
-  },
-  "ja/ui-enough": {
-    "key": "2dc14bd266e1feda",
-    "text": "今日はここまで",
-    "seed": 1
-  },
-  "ja/ui-home": {
-    "key": "93d19c39e121e987",
-    "text": "広場へ戻る",
-    "seed": 1
-  },
-  "ja/ui-language": {
-    "key": "7fb2b1d1e934a46b",
-    "text": "日本語",
-    "seed": 1
-  },
-  "ja/ui-lively": {
-    "key": "6795d22ad90c70d9",
-    "text": "かろやかに",
-    "seed": 1
-  },
-  "ja/ui-more": {
-    "key": "3e4ffbc7448051fa",
-    "text": "もう少し",
-    "seed": 1
-  },
-  "ja/ui-normal": {
-    "key": "10a40e5c52d353b8",
-    "text": "ほどよく",
-    "seed": 3
-  },
-  "ja/ui-offline": {
-    "key": "fd7cdf22e79c7aa5",
-    "text": "いまは、うまく話せません。少し動いて、またあとで。",
-    "seed": 1
-  },
-  "ja/ui-rest-1": {
-    "key": "b3fcfedda65bcae2",
-    "text": "ひと休み。楽に息をして。",
-    "seed": 1
-  },
-  "ja/ui-rest-2": {
-    "key": "d6c4013a81bf41fa",
-    "text": "腕をおろして、手をぶらぶら。",
-    "seed": 1
-  },
-  "ja/ui-rest-3": {
-    "key": "52f2ad501c82d6f5",
-    "text": "ゆっくり吸って、ゆっくり、はいて。",
-    "seed": 1
-  },
-  "ja/ui-resume": {
-    "key": "43b160eafa2966d5",
-    "text": "続ける",
-    "seed": 1
-  },
-  "ja/ui-safety": {
-    "key": "07c0e2c6d434dd88",
-    "text": "じょうぶないすを、そばに。つらくなったら、休みましょう。",
-    "seed": 1
-  },
-  "ja/ui-sit": {
-    "key": "74fc465fa2df6c41",
-    "text": "座ってする",
-    "seed": 1
-  },
-  "ja/ui-slow": {
-    "key": "fb0781955c7dfd90",
-    "text": "ゆっくり",
-    "seed": 1
-  },
-  "ja/ui-stand": {
-    "key": "da3c1e119285c80e",
-    "text": "立ってする",
-    "seed": 2
-  },
-  "ja/ui-talk": {
-    "key": "89226518c5383521",
-    "text": "中国語で話す",
-    "seed": 1
-  },
-  "zh/m-animals-bear-sway": {
+  "m-animals-bear-sway": {
     "key": "81a7621f36059385",
     "text": "胯提脚落，肩膀前后晃",
     "seed": 1
   },
-  "zh/m-animals-bear-turn": {
+  "m-animals-bear-turn": {
     "key": "00e6f892c7e2c62c",
     "text": "腰慢慢画圈，手贴着肚子",
     "seed": 1
   },
-  "zh/m-animals-crane-fly": {
+  "m-animals-crane-fly": {
     "key": "af840c581d83704c",
     "text": "两臂像翅膀，起起落落",
     "seed": 1
   },
-  "zh/m-animals-crane-stretch": {
+  "m-animals-crane-stretch": {
     "key": "36f460d541edec6d",
     "text": "两手叠起，下按，再向后展",
     "seed": 1
   },
-  "zh/m-animals-deer-antlers": {
+  "m-animals-deer-antlers": {
     "key": "1b364cc81a5af888",
     "text": "一脚上步，鹿角随腰转",
     "seed": 1
   },
-  "zh/m-animals-deer-run": {
+  "m-animals-deer-run": {
     "key": "b95b0476c245db3c",
     "text": "一脚上步，往后坐，背拱起",
     "seed": 1
   },
-  "zh/m-animals-monkey-lift": {
+  "m-animals-monkey-lift": {
     "key": "422308aaef6aecbb",
     "text": "两手勾起，耸肩，转头看",
     "seed": 1
   },
-  "zh/m-animals-monkey-pick": {
+  "m-animals-monkey-pick": {
     "key": "8555b4865cf98cf8",
     "text": "眼望桃子，上步去摘",
     "seed": 1
   },
-  "zh/m-animals-tiger-lift": {
+  "m-animals-tiger-lift": {
     "key": "f6fb7ed42f14d821",
     "text": "两手握拳提起，张掌上撑",
     "seed": 1
   },
-  "zh/m-animals-tiger-pounce": {
+  "m-animals-tiger-pounce": {
     "key": "51084cf0dea486c0",
     "text": "两臂前伸，虎爪扑下",
     "seed": 1
   },
-  "zh/m-baduanjin-archer": {
+  "m-baduanjin-archer": {
     "key": "e68e3e34e9afd9a8",
     "text": "一脚跨开，拉个满弓",
     "seed": 1
   },
-  "zh/m-baduanjin-closing": {
+  "m-baduanjin-closing": {
     "key": "8939cab41afe75f1",
     "text": "两手叠在腹前，慢慢呼气",
     "seed": 1
   },
-  "zh/m-baduanjin-heel-drop": {
+  "m-baduanjin-heel-drop": {
     "key": "32e11d859cfff16b",
     "text": "脚跟提起，轻轻落，共七次",
     "seed": 1
   },
-  "zh/m-baduanjin-hold-sky": {
+  "m-baduanjin-hold-sky": {
     "key": "a6c9ed36d3480f64",
     "text": "十指交叉，翻掌托天",
     "seed": 1
   },
-  "zh/m-baduanjin-look-back": {
+  "m-baduanjin-look-back": {
     "key": "f1fd3d2a1d8d74d3",
     "text": "两臂打开，慢慢回头看",
     "seed": 1
   },
-  "zh/m-baduanjin-opening": {
+  "m-baduanjin-opening": {
     "key": "18b891f1e2579721",
     "text": "左脚开步，两手抱球",
     "seed": 1
   },
-  "zh/m-baduanjin-single-lift": {
+  "m-baduanjin-single-lift": {
     "key": "3689cb9ea7c99c85",
     "text": "一手上托，一手下按",
     "seed": 1
   },
-  "zh/m-baduanjin-slide-down": {
+  "m-baduanjin-slide-down": {
     "key": "e97d6a6679cdcf14",
     "text": "两手上举，沿腰腿滑到膝",
     "seed": 1
   },
-  "zh/m-baduanjin-slow-fist": {
+  "m-baduanjin-slow-fist": {
     "key": "45607e4cb4b36779",
     "text": "拳头慢慢推，眼睛瞪圆",
     "seed": 1
   },
-  "zh/m-baduanjin-sway": {
+  "m-baduanjin-sway": {
     "key": "dc43b7a479db0b75",
     "text": "两手扶腿，身体慢慢摇",
     "seed": 1
   },
-  "zh/m-chair-ankle-flex": {
+  "m-chair-ankle-flex": {
     "key": "ae504eac2687a284",
     "text": "一脚前伸，绷直再勾起",
     "seed": 1
   },
-  "zh/m-chair-chest-stretch": {
+  "m-chair-chest-stretch": {
     "key": "4f76c51864a004a6",
     "text": "两臂向外开，挺起胸",
     "seed": 1
   },
-  "zh/m-chair-heel-raise": {
+  "m-chair-heel-raise": {
     "key": "6b5905f72dbd9aac",
     "text": "脚跟起落，脚尖起落",
     "seed": 1
   },
-  "zh/m-chair-hug-turn": {
+  "m-chair-hug-turn": {
     "key": "c1090949cbd741ba",
     "text": "两手抱肩，转左再转右",
     "seed": 1
   },
-  "zh/m-chair-leg-extend": {
+  "m-chair-leg-extend": {
     "key": "58f6bc096d035814",
     "text": "一腿伸直，停住，慢慢放",
     "seed": 1
   },
-  "zh/m-chair-punch-march": {
+  "m-chair-punch-march": {
     "key": "57f89c0fb07f2c8c",
     "text": "拳头向前四下，向上四下",
     "seed": 1
   },
-  "zh/m-chair-seated-march": {
+  "m-chair-seated-march": {
     "key": "6ca2f7e35674ece4",
     "text": "左脚先抬，原地踏步",
     "seed": 1
   },
-  "zh/m-chair-settle": {
+  "m-chair-settle": {
     "key": "fe2cba1226f17d29",
     "text": "两手浮起，再落到腿上",
     "seed": 1
   },
-  "zh/m-chair-side-reach": {
+  "m-chair-side-reach": {
     "key": "66e2cb5425868c99",
     "text": "一手扶椅，一臂伸过头",
     "seed": 1
   },
-  "zh/m-chair-sit-tall": {
+  "m-chair-sit-tall": {
     "key": "f018c622aaa7f101",
     "text": "两臂抬起，坐直吸气",
     "seed": 1
   },
-  "zh/m-clap-arm-pat": {
+  "m-clap-arm-pat": {
     "key": "e2616644f6a7d3b3",
     "text": "内侧拍下去，外侧拍上来",
     "seed": 1
   },
-  "zh/m-clap-finger-lace": {
+  "m-clap-finger-lace": {
     "key": "03f94df8c3a294ed",
     "text": "十指张开，交叉着拍",
     "seed": 1
   },
-  "zh/m-clap-front-back": {
+  "m-clap-front-back": {
     "key": "1d2d91f12dfb0b2a",
     "text": "前拍一下，后拍一下",
     "seed": 1
   },
-  "zh/m-clap-hand-backs": {
+  "m-clap-hand-backs": {
     "key": "fbe8002543a1751c",
     "text": "右手拍左手背，再换手",
     "seed": 1
   },
-  "zh/m-clap-palm-clap": {
+  "m-clap-palm-clap": {
     "key": "821dc5f672db6c90",
     "text": "两掌相对，一拍一响",
     "seed": 1
   },
-  "zh/m-clap-rub-hands": {
+  "m-clap-rub-hands": {
     "key": "fe0fe31baabd0519",
     "text": "两手合十，一上一下搓",
     "seed": 1
   },
-  "zh/m-clap-shake-out": {
+  "m-clap-shake-out": {
     "key": "8f8eb2cd60a5971d",
     "text": "两手放松，轻轻抖",
     "seed": 1
   },
-  "zh/m-clap-shoulder-pat": {
+  "m-clap-shoulder-pat": {
     "key": "bb542b1581fe434d",
     "text": "右手拍左肩，四下换边",
     "seed": 1
   },
-  "zh/m-clap-thigh-pat": {
+  "m-clap-thigh-pat": {
     "key": "849541ebd1fbdfb8",
     "text": "身体微弯，两手拍大腿",
     "seed": 1
   },
-  "zh/m-clap-thumb-web": {
+  "m-clap-thumb-web": {
     "key": "593cfa808eef8828",
     "text": "虎口张开，两手对着碰",
     "seed": 1
   },
-  "zh/m-jiamusi-arm-circle": {
+  "m-jiamusi-arm-circle": {
     "key": "29e2fbb539ba7cdb",
     "text": "两臂画大圆，先左后右",
     "seed": 1
   },
-  "zh/m-jiamusi-chest-open": {
+  "m-jiamusi-chest-open": {
     "key": "95b9194b3e6982ae",
     "text": "前臂横开两下，竖开两下",
     "seed": 1
   },
-  "zh/m-jiamusi-front-kick": {
+  "m-jiamusi-front-kick": {
     "key": "1f19d8ffa58de0d7",
     "text": "左脚起步，三步一踢",
     "seed": 1
   },
-  "zh/m-jiamusi-front-shrug": {
+  "m-jiamusi-front-shrug": {
     "key": "efc86d90e1240f16",
     "text": "两臂前伸，一步一耸肩",
     "seed": 1
   },
-  "zh/m-jiamusi-hip-sway": {
+  "m-jiamusi-hip-sway": {
     "key": "d9a41ec2bdb1a63f",
     "text": "两手叉腰，左右各摆两下",
     "seed": 1
   },
-  "zh/m-jiamusi-penguin": {
+  "m-jiamusi-penguin": {
     "key": "dd2a3e1550322d79",
     "text": "两臂往后伸，左右摇",
     "seed": 1
   },
-  "zh/m-jiamusi-reach-swing": {
+  "m-jiamusi-reach-swing": {
     "key": "1496116fb0a35b3f",
     "text": "两臂向前，向上，再后摆",
     "seed": 1
   },
-  "zh/m-jiamusi-side-swing": {
+  "m-jiamusi-side-swing": {
     "key": "9951e4a3a2bd2487",
     "text": "两臂轮流过头，左右侧弯",
     "seed": 1
   },
-  "zh/m-jiamusi-trunk-turn": {
+  "m-jiamusi-trunk-turn": {
     "key": "ce10f849feca35da",
     "text": "前臂端平，用腰左右转",
     "seed": 1
   },
-  "zh/m-neck-chin-nod": {
+  "m-neck-chin-nod": {
     "key": "b806aab1a9ef3e91",
     "text": "下巴后收，慢慢点头",
     "seed": 1
   },
-  "zh/m-neck-ear-shoulder": {
+  "m-neck-ear-shoulder": {
     "key": "41f44da7063e5138",
     "text": "左耳靠左肩，再换右边",
     "seed": 1
   },
-  "zh/m-neck-elbow-back": {
+  "m-neck-elbow-back": {
     "key": "f8b92aa385577357",
     "text": "两肘向下往后，夹紧背",
     "seed": 1
   },
-  "zh/m-neck-head-press": {
+  "m-neck-head-press": {
     "key": "23602ea812962322",
     "text": "头手轻轻对推，照常呼吸",
     "seed": 1
   },
-  "zh/m-neck-head-turn": {
+  "m-neck-head-turn": {
     "key": "61e5bc97ad6c648a",
     "text": "头慢慢向左转，再向右",
     "seed": 1
   },
-  "zh/m-neck-let-go": {
+  "m-neck-let-go": {
     "key": "ecae57df9c9ea072",
     "text": "两臂轻轻抬，落下呼气",
     "seed": 1
   },
-  "zh/m-neck-open-chest": {
+  "m-neck-open-chest": {
     "key": "aa337b2390b387d0",
     "text": "两臂展开，再向前抱圆",
     "seed": 1
   },
-  "zh/m-neck-shoulder-roll": {
+  "m-neck-shoulder-roll": {
     "key": "a63c9bbdbfaaef35",
     "text": "指尖搭肩，手肘向后绕",
     "seed": 1
   },
-  "zh/m-neck-shrug-drop": {
+  "m-neck-shrug-drop": {
     "key": "5b2b33afe4ea989f",
     "text": "两肩提起，停住，再放下",
     "seed": 1
   },
-  "zh/m-taichi-birds-tail": {
+  "m-taichi-birds-tail": {
     "key": "d2ac6d898c625660",
     "text": "两手前撑，后带，再推两次",
     "seed": 1
   },
-  "zh/m-taichi-brush-knee": {
+  "m-taichi-brush-knee": {
     "key": "61a2d7af5a6a1507",
     "text": "一手搂膝，一手前推",
     "seed": 1
   },
-  "zh/m-taichi-close": {
+  "m-taichi-close": {
     "key": "e6e92c533c313d9e",
     "text": "两手分开，慢慢落下",
     "seed": 1
   },
-  "zh/m-taichi-cloud-hands": {
+  "m-taichi-cloud-hands": {
     "key": "060e24dda035f29f",
     "text": "腰左右转，手随腰走",
     "seed": 1
   },
-  "zh/m-taichi-commence": {
+  "m-taichi-commence": {
     "key": "202dc2db743b8884",
     "text": "两臂缓缓抬起，再按下",
     "seed": 1
   },
-  "zh/m-taichi-cross-hands": {
+  "m-taichi-cross-hands": {
     "key": "73282180a8dc98dc",
     "text": "两手画圆，胸前交叉",
     "seed": 1
   },
-  "zh/m-taichi-horse-mane": {
+  "m-taichi-horse-mane": {
     "key": "a7c6b51116b57b80",
     "text": "两手抱球，迈步，上下分开",
     "seed": 1
   },
-  "zh/m-taichi-repulse-monkey": {
+  "m-taichi-repulse-monkey": {
     "key": "0865702f11259586",
     "text": "手往后绕，退步，向前推",
     "seed": 1
   },
-  "zh/m-yangko-big-open": {
+  "m-yangko-big-open": {
     "key": "11aa2da36288ba30",
     "text": "胸前合拢，托上去，再打开",
     "seed": 1
   },
-  "zh/m-yangko-bow-out": {
+  "m-yangko-bow-out": {
     "key": "86f2f0a1023c0476",
     "text": "两手打开，鞠个躬",
     "seed": 1
   },
-  "zh/m-yangko-butterfly": {
+  "m-yangko-butterfly": {
     "key": "5f2db594e0900b6b",
     "text": "两臂交叉，向外展开",
     "seed": 1
   },
-  "zh/m-yangko-cross-fan": {
+  "m-yangko-cross-fan": {
     "key": "173647b029691ccf",
     "text": "右手扬扇子，左手扬手绢",
     "seed": 1
   },
-  "zh/m-yangko-cross-step": {
+  "m-yangko-cross-step": {
     "key": "213dd7eb0ce19887",
     "text": "左脚交叉向前，踩四角",
     "seed": 1
   },
-  "zh/m-yangko-three-one": {
+  "m-yangko-three-one": {
     "key": "fa6ba38974ed939d",
     "text": "往前三步，退步回头",
     "seed": 1
   },
-  "zh/m-yangko-walk-sway": {
+  "m-yangko-walk-sway": {
     "key": "3029d520aa30a658",
     "text": "膝盖放松，一步一扭",
     "seed": 1
   },
-  "zh/m-yangko-wrist-flower": {
+  "m-yangko-wrist-flower": {
     "key": "4efa81acfbc4b146",
     "text": "手腕向里挽，再往下压",
     "seed": 1
   },
-  "zh/r-animals": {
+  "r-animals": {
     "key": "924b247ef14dff22",
     "text": "五禽戏",
     "seed": 2
   },
-  "zh/r-baduanjin": {
+  "r-baduanjin": {
     "key": "6b0000e15bd2bacc",
     "text": "八段锦",
     "seed": 1
   },
-  "zh/r-chair": {
+  "r-chair": {
     "key": "16ea0259db319bd6",
     "text": "椅上操",
     "seed": 1
   },
-  "zh/r-clap": {
+  "r-clap": {
     "key": "d4dffddf69cf1e52",
     "text": "拍手操",
     "seed": 1
   },
-  "zh/r-jiamusi": {
+  "r-jiamusi": {
     "key": "dc48a62d76ce030f",
     "text": "佳木斯快乐舞步",
     "seed": 1
   },
-  "zh/r-neck": {
+  "r-neck": {
     "key": "0e80c23fc31ae157",
     "text": "肩颈操",
     "seed": 1
   },
-  "zh/r-taichi": {
+  "r-taichi": {
     "key": "54dc801037725831",
     "text": "太极",
     "seed": 1
   },
-  "zh/r-yangko": {
+  "r-yangko": {
     "key": "d0d946bc0224efbd",
     "text": "秧歌",
     "seed": 1
   },
-  "zh/ui-again": {
+  "ui-again": {
     "key": "4cb03d0c85a66626",
     "text": "再来一次",
     "seed": 1
   },
-  "zh/ui-care": {
+  "ui-care": {
     "key": "8467f1d2243dd8b9",
     "text": "关怀模式",
     "seed": 1
   },
-  "zh/ui-careOff": {
+  "ui-careOff": {
     "key": "e740b97cf09da445",
     "text": "标准模式",
     "seed": 1
   },
-  "zh/ui-cinema": {
+  "ui-cinema": {
     "key": "69be2076cf9c3736",
     "text": "露天电影",
     "seed": 1
   },
-  "zh/ui-done-1": {
+  "ui-done-1": {
     "key": "1ceb0aa437164b43",
     "text": "动了就好。",
     "seed": 1
   },
-  "zh/ui-done-2": {
+  "ui-done-2": {
     "key": "2f3622e73bdda115",
     "text": "喝口水，慢慢来。",
     "seed": 1
   },
-  "zh/ui-done-3": {
+  "ui-done-3": {
     "key": "17790eb56672bcbd",
     "text": "歇口气，不着急。",
     "seed": 1
   },
-  "zh/ui-done-4": {
+  "ui-done-4": {
     "key": "b27d079a128b7aee",
     "text": "想动了，我就在这里。",
     "seed": 1
   },
-  "zh/ui-enough": {
+  "ui-enough": {
     "key": "5551bd4d51b10623",
     "text": "今天到这里",
     "seed": 1
   },
-  "zh/ui-home": {
+  "ui-home": {
     "key": "758be4a4dbb7010a",
     "text": "回广场",
     "seed": 1
   },
-  "zh/ui-language": {
-    "key": "7df04000eb30c8ef",
-    "text": "中文",
-    "seed": 1
-  },
-  "zh/ui-lively": {
+  "ui-lively": {
     "key": "b25fd46e6f830f61",
     "text": "轻快些",
     "seed": 1
   },
-  "zh/ui-more": {
+  "ui-more": {
     "key": "027e63176e7b14e5",
     "text": "再动一会",
     "seed": 2
   },
-  "zh/ui-normal": {
+  "ui-normal": {
     "key": "1ae6b0afa433de22",
     "text": "不快不慢",
     "seed": 1
   },
-  "zh/ui-offline": {
+  "ui-offline": {
     "key": "092b6f7bd304a69f",
     "text": "我现在说不上话。先动一动，等会再聊。",
     "seed": 4
   },
-  "zh/ui-rest-1": {
+  "ui-rest-1": {
     "key": "d16e95d6219716c8",
     "text": "歇一歇，喘口气。",
     "seed": 1
   },
-  "zh/ui-rest-2": {
+  "ui-rest-2": {
     "key": "a8993a2123ae6b22",
     "text": "两臂放下，抖抖手。",
     "seed": 1
   },
-  "zh/ui-rest-3": {
+  "ui-rest-3": {
     "key": "ead5c577875eda3d",
     "text": "慢慢吸气，慢慢呼气。",
     "seed": 1
   },
-  "zh/ui-resume": {
+  "ui-resume": {
     "key": "c229deceae0cf291",
     "text": "继续",
     "seed": 1
   },
-  "zh/ui-safety": {
+  "ui-safety": {
     "key": "5460296fc60fd2b9",
     "text": "椅子放稳在手边，不舒服就停。",
     "seed": 1
   },
-  "zh/ui-sit": {
+  "ui-sit": {
     "key": "02f7eaffda380edc",
     "text": "坐着练",
     "seed": 1
   },
-  "zh/ui-slow": {
+  "ui-slow": {
     "key": "3a1864a5baa58b65",
     "text": "慢慢来",
     "seed": 1
   },
-  "zh/ui-stand": {
+  "ui-stand": {
     "key": "a2bf99c3161a6450",
     "text": "站着练",
     "seed": 1
   },
-  "zh/ui-talk": {
+  "ui-talk": {
     "key": "ccd5b4997df5b3a9",
     "text": "找小舒聊聊",
     "seed": 1

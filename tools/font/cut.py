@@ -3,13 +3,12 @@
     python3 -m venv /tmp/cut && /tmp/cut/bin/pip install fonttools brotli
     /tmp/cut/bin/python tools/font/cut.py [path/to/NotoSansCJK-Black.ttc]
 
-Every curve becomes a few straight scissor cuts. Run it again whenever the copy in src/i18n changes.
+Every curve becomes a few straight scissor cuts. Run it again whenever the copy in src/copy.ts changes.
 "Source" and "Noto" are the names of others, so the result carries its own.
 """
 
 import math
 import pathlib
-import re
 import sys
 
 from fontTools.fontBuilder import FontBuilder
@@ -23,7 +22,6 @@ CHORD = 150
 LICENCE = "SIL Open Font License 1.1, https://openfontlicense.org"
 
 LATIN = {chr(i) for i in range(32, 127)} | set("·–—‘’“”…×−")
-KANA = {chr(i) for i in (*range(0x3041, 0x3097), *range(0x309B, 0x30FF))} | set("、。「」『』！？〜")
 MARKS = set("，。、！？：；（）《》「」『』～　")
 
 
@@ -31,14 +29,6 @@ def common_chinese():
     """The 3755 characters of GB 2312 level 1, in place of the 3500 of the school list."""
     codes = (bytes((row, cell)) for row in range(0xB0, 0xD8) for cell in range(0xA1, 0xFF))
     return {code.decode("gb2312", "ignore") for code in codes} - {""}
-
-
-# family file, face in the collection, copy files, characters beyond the copy
-FACES = [
-    ("sc", "Noto Sans CJK SC", re.compile(r"^(?!zh-hant|ja)"), LATIN | MARKS | common_chinese()),
-    ("tc", "Noto Sans CJK TC", re.compile(r"^zh-hant"), LATIN | MARKS),
-    ("ja", "Noto Sans CJK JP", re.compile(r"^ja"), LATIN | MARKS | KANA),
-]
 
 
 class Scissors(BasePen):
@@ -67,11 +57,6 @@ class Scissors(BasePen):
             self._lineTo(
                 [u**3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t**3 * d[k] for k in (0, 1)]
             )
-
-
-def copy_characters(names):
-    files = [f for f in (ROOT / "src/i18n").glob("*.ts") if names.match(f.name)]
-    return {c for f in files for c in f.read_text() if ord(c) > 0x7F}
 
 
 def cut(source, characters, target):
@@ -111,6 +96,6 @@ def cut(source, characters, target):
 
 collection = TTCollection(sys.argv[1] if len(sys.argv) > 1 else SOURCE)
 by_name = {font["name"].getDebugName(1).removesuffix(" Black"): font for font in collection.fonts}
-for suffix, face, names, characters in FACES:
-    target = ROOT / "public/fonts" / f"limber-cut-{suffix}.woff2"
-    cut(by_name[face], characters | copy_characters(names), target)
+copy = (ROOT / "src/copy.ts").read_text()
+characters = LATIN | MARKS | common_chinese() | {c for c in copy if ord(c) > 0x7F}
+cut(by_name["Noto Sans CJK SC"], characters, ROOT / "public/fonts/limber-cut.woff2")

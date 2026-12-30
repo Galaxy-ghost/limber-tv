@@ -2,7 +2,6 @@ import './view.css'
 import type { Model, StopId, Tap, View } from '../app/model.ts'
 import { joints, project, solve } from '../core/body.ts'
 import type { Pose } from '../core/types.ts'
-import type { Lang } from '../i18n/types.ts'
 import { type Beat, type BeatLook, createBeat } from './beat.ts'
 import { bloomSeconds, covered, type Picture, paint } from './cloth.ts'
 import { type Composition, compose, type Scene, type Stage, spot } from './compose.ts'
@@ -14,12 +13,6 @@ import { cottonSheet } from './screen.ts'
 import { outfits } from './wardrobe.ts'
 import { createWords } from './words.ts'
 
-const faces: Readonly<Record<Lang, readonly [name: string, file: string]>> = {
-  'zh-Hans': ['Limber Cut', 'sc'],
-  'zh-Hant': ['Limber Cut TC', 'tc'],
-  en: ['Limber Cut', 'sc'],
-  ja: ['Limber Cut JA', 'ja'],
-}
 /** Milliseconds. */
 const walkTime = 700,
   dyeTime = 900
@@ -103,8 +96,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     fine = 1,
     quick = 1
   let scene: Scene | null = null,
-    made: Composition | null = null,
-    lang: Lang | null = null
+    made: Composition | null = null
   const stage: Stage = { x: 0, y: 0, scale: 1, fx: 0, fy: 0, fr: 1, flat: 1, full: 1, crowd: 0 }
   const from: Stage = { ...stage }
   let moveStart = -1e9
@@ -122,32 +114,26 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     yaw = 0,
     shift = -1,
     frame = 0
-  const asked: Partial<Record<Lang, boolean>> = {}
   const body = joints(),
     at = { x: 0, y: 0, scale: 0 }
   const box: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
   const coachWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 },
     crowdWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
   const picture = { stops: [], since: -1, progress: null } as unknown as Picture
-  const look: BeatLook = { r: 0, lit: pink, deep: '', numerals: true, lang: 'zh-Hans' }
+  const look: BeatLook = { r: 0, lit: pink, deep: '', numerals: true }
 
   window.addEventListener('resize', () => {
     stale = true
   })
 
-  function wantFont(next: Lang) {
-    if (asked[next]) return
-    asked[next] = true
-    const [name, file] = faces[next]
-    const face = new FontFace(name, `url(fonts/limber-cut-${file}.woff2)`, { weight: '900' })
-    face.load().then(
-      () => {
-        document.fonts.add(face)
-        stale = true
-      },
-      () => {}, // The system's own font is already on the screen.
-    )
-  }
+  const face = new FontFace('Limber Cut', 'url(fonts/limber-cut.woff2)', { weight: '900' })
+  face.load().then(
+    () => {
+      document.fonts.add(face)
+      stale = true
+    },
+    () => {}, // The system's own font is already on the screen.
+  )
 
   function resizeQuick() {
     coach.canvas.width = Math.ceil(Math.min(width, coachWidth) * quick)
@@ -306,7 +292,6 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     if (moving) beat.reset()
     look.r = stage.fr * fine
     look.numerals = made.numerals
-    look.lang = model.lang
     look.deep = dye.deep
     look.lit = pink
     if (model.at === 'play' && model.phase === 'ready') look.lit = sky
@@ -328,14 +313,13 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const watched = model.at === 'cinema' && model.length ? Math.floor((model.time / model.length) * 8) : -1
     const days = model.at === 'square' ? model.days : 0
     const stops = model.at === 'square' ? model.stops : p.stops
-    const key = `${p.position} ${stops.length} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''} ${lang}`
+    const key = `${p.position} ${stops.length} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''}`
     if (!moving && !spreading && !opening && key === painted) return
     painted = moving || spreading || opening ? '' : key
     p.width = width
     p.height = height
     p.made = made
     p.stage = stage
-    p.lang = model.lang
     p.dye = dye
     p.under = under
     p.spread = under ? ramp(0, dyeTime, now - dyeStart) : 1
@@ -389,17 +373,14 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const resized = stale
     if (stale) measure()
     stale = false
-    if (resized || lang !== model.lang || !same(scene, next)) {
+    if (resized || !same(scene, next)) {
       const first = !scene || resized
       made = compose(next, width, height)
       for (const key of keys) from[key] = first ? made.stage[key] : stage[key]
       if (!first) Object.assign(from, shown)
       moveStart = first ? -1e9 : now
       scene = next
-      lang = model.lang
-      stageNode.lang = lang
-      wantFont(lang)
-      words.arrange(made, lang, unit)
+      words.arrange(made, unit)
       placeFilm(made, next.phase, model.at === 'cinema' && model.length > 0)
       painted = ''
       petalKey = ''

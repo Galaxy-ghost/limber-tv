@@ -1,14 +1,13 @@
 import type { Menu, Stop, Tap } from '../app/model.ts'
-import type { Lang } from '../i18n/types.ts'
 import { type Composition, type List, spot, type WordId } from './compose.ts'
 import { blossom } from './cut.ts'
 import { hot, pink, yolk } from './dye.ts'
-import { type Fitted, families, fit } from './fit.ts'
+import { type Fitted, family, fit } from './fit.ts'
 
 /** All words are DOM text. Nothing here reads layout, and nothing is written unless it changed. */
 export interface Words {
-  /** A new scene, size, language or font: every word finds its place again. */
-  arrange(made: Composition, lang: Lang, unit: number): void
+  /** A new scene, size or font: every word finds its place again. */
+  arrange(made: Composition, unit: number): void
   write(id: WordId, text: string | null): void
   /** `start` takes the light while no choice has it. */
   menu(menu: Menu | null, start: boolean): void
@@ -49,8 +48,8 @@ interface Row {
 const cursorPetals = [pink, hot, yolk] as const
 
 export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
+  root.style.fontFamily = family
   let made: Composition | null = null,
-    lang: Lang = 'zh-Hans',
     unit = 1,
     era = 0
 
@@ -130,7 +129,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
     if (item.text === text && item.era === era) return
     const gutter = list.align === 'left' ? list.size * 1.35 : 0
     const room = { max: list.size, min: Math.min(list.size, 44), width: list.width - gutter, lines: 1 }
-    const fitted = fit(text, lang, room, false)
+    const fitted = fit(text, room, false)
     const { style } = item.node
     item.node.textContent = text
     item.text = text
@@ -146,12 +145,10 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
   }
 
   return {
-    arrange(next, nextLang, nextUnit) {
+    arrange(next, nextUnit) {
       made = next
-      lang = nextLang
       unit = nextUnit
       era++
-      root.style.fontFamily = families[lang]
     },
 
     write(id, text) {
@@ -168,7 +165,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
         node.textContent = ''
         return
       }
-      const fitted = fit(want, lang, box.room, box.even)
+      const fitted = fit(want, box.room, box.even)
       word.fitted = fitted
       node.textContent = fitted.text
       const height = fitted.lines * fitted.size * box.leading
@@ -247,7 +244,6 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
           item.era = era
           const fitted = fit(
             stop.name,
-            lang,
             { max: place.name, min: Math.min(40, place.name), width: place.width, lines: 2 },
             true,
           )

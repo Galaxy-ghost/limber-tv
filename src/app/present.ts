@@ -1,8 +1,8 @@
+import { copy } from '../copy.ts'
 import { stand } from '../core/pose.ts'
 import { sampleMove } from '../core/sample.ts'
 import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
-import type { Copy } from '../i18n/types.ts'
 import { body, countIn, current } from './dance.ts'
 import { actions, focus, position, type State, seated } from './machine.ts'
 import type { Menu, Model, Stop } from './model.ts'
@@ -11,7 +11,7 @@ function posture(pose: Pose, sit: boolean) {
   return sit ? seat(pose) : pose
 }
 
-function dancers(state: State, copy: Copy, now: number): Stop[] {
+function dancers(state: State, now: number): Stop[] {
   const stops: Stop[] = state.routines.map((r, index) => {
     const move = r.moves[1] ?? r.moves[0]
     const pose = move ? sampleMove(move, (now * r.bpm) / 60000 + index) : stand
@@ -21,7 +21,7 @@ function dancers(state: State, copy: Copy, now: number): Stop[] {
   return stops
 }
 
-function menu(state: State, copy: Copy): Menu {
+function menu(state: State): Menu {
   const { screen } = state
   const at = focus(state)
   if (screen.at === 'list')
@@ -36,12 +36,12 @@ function menu(state: State, copy: Copy): Menu {
   return { focus: at, choices: actions(state).map((id) => ({ id, text: copy.ui[id] })) }
 }
 
-export function present(state: State, copy: Copy, now: number): Model {
+export function present(state: State, now: number): Model {
   const { screen, records } = state
-  const { lang, care } = records
+  const { care } = records
   const routine = state.routines[state.center]
   const sit = routine ? seated(state, routine) : false
-  const look = { lang, care, seated: sit }
+  const look = { care, seated: sit }
   const { ui } = copy
   switch (screen.at) {
     case 'square': {
@@ -49,10 +49,10 @@ export function present(state: State, copy: Copy, now: number): Model {
       return {
         ...look,
         at: 'square',
-        stops: dancers(state, copy, now),
+        stops: dancers(state, now),
         position: position(state, now),
         start: ui.start,
-        menu: menu(state, copy),
+        menu: menu(state),
         days,
         daysText: days ? ui.days.replace('{n}', String(days)) : ui.noDays,
       }
@@ -87,7 +87,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         done: frame.index + Number(frame.resting),
         total: screen.routine.moves.length,
         note: now < screen.noteUntil ? ui[screen.pace] : null,
-        menu: paused ? menu(state, copy) : null,
+        menu: paused ? menu(state) : null,
       }
     }
     case 'done': {
@@ -103,7 +103,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         title: ui.done,
         detail: screen.rest ? ui.enough : time,
         since: (now - screen.since) / 1000,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
     }
     case 'talk': {
@@ -115,7 +115,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         waiting,
         say: screen.answer === 'waiting' ? ui.thinking : (screen.answer?.say ?? ui.offline),
         source: ui.source,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
     }
     case 'list':
@@ -126,7 +126,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         playing: false,
         time: 0,
         length: 0,
-        menu: menu(state, copy),
+        menu: menu(state),
       }
     case 'film':
       return {
@@ -136,7 +136,7 @@ export function present(state: State, copy: Copy, now: number): Model {
         playing: screen.focus < 0,
         time: screen.time,
         length: screen.length,
-        menu: screen.focus < 0 ? null : menu(state, copy),
+        menu: screen.focus < 0 ? null : menu(state),
       }
   }
 }
