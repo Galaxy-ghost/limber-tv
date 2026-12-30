@@ -4,6 +4,7 @@ import { seatHeight } from '../core/seat.ts'
 import type { Side } from '../core/types.ts'
 import { blossom, type Canvas, capsule, clamp, dot, mix, ramp, sheet, tube, turn } from './cut.ts'
 import { hot, sky, white, yolk } from './dye.ts'
+import { hand, held } from './hand.ts'
 import { type Head, head, outline, place, skin } from './head.ts'
 import { type Outfit, outfits } from './wardrobe.ts'
 
@@ -219,97 +220,30 @@ function leg(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
   ctx.stroke()
 }
 
-/** Where the last hand points and how big it is, for whatever it holds. */
-const held = { x: 0, y: 0, angle: 0, size: 0 }
-
-function hand(ctx: Canvas, body: Joints, side: Side, colour: string, water: string, gap: number) {
-  const { elbow, hand: wrist, shoulder, grip } = body[side]
-  const m = wrist.r / handR
-  const inward = side === 'L' ? 1 : -1
-  const reach = forearm * m
-  const near = clamp((wrist.z - elbow.z) / forearm)
-  // A forearm that points at the viewer has no direction on the screen: the hand then stands up.
-  let x = (wrist.x - elbow.x) / reach,
-    y = (wrist.y - elbow.y) / reach - near * 0.8
-  // Hands above the head turn in and hold up the sky.
-  const above = ramp(1.4, 2.6, (body.head.y - wrist.y) / body.head.r)
-  const over = above * (1 - ramp(1.6, 3.2, Math.abs(wrist.x - body.head.x) / body.head.r))
-  if (grip === 'open') x += inward * over * 1.7
-  if (grip === 'hook') {
-    const bent = Math.abs(x) > 0.35 ? Math.sign(x) : -inward
-    const old = x
-    x = -y * bent + x * 0.25
-    y = old * bent + 0.25
-  }
-  const angle = Math.atan2(y, x)
-  // The thumb is on the side of the head while the palm shows, and folds in front as the arm drops.
-  const thumb = inward * (grip === 'open' ? mix(1, -0.55, ramp(0.25, 0.85, Math.sin(angle))) : 1)
-  const u = 0.092 * m * (1 + 0.42 * clamp((wrist.z - shoulder.z) / 0.64))
-
-  ctx.save()
-  ctx.translate(wrist.x, wrist.y)
+/** Lies in the hand's own plane, but never so thin that it cannot be read. */
+function intoHand(ctx: Canvas, angle: number) {
+  const { fx, fy, tx, ty, metre } = held
+  const unit = 0.17 * 1.24 * metre
+  const along = Math.max(0.62, Math.sqrt(fx * fx + fy * fy) / unit)
+  const across = (tx * -fy + ty * fx) / (Math.sqrt(fx * fx + fy * fy) || 1) / unit
   ctx.rotate(angle)
-  for (const grow of [gap, 0]) {
-    ctx.beginPath()
-    if (grip === 'open') {
-      dot(ctx, u * 0.35, 0, u * 0.56 + grow)
-      capsule(ctx, u * 0.4, -u * 0.34, u * 0.22 + grow, u * 1.38, -u * 0.56, u * 0.15 + grow)
-      capsule(ctx, u * 0.4, -u * 0.12, u * 0.22 + grow, u * 1.62, -u * 0.19, u * 0.165 + grow)
-      capsule(ctx, u * 0.4, u * 0.12, u * 0.22 + grow, u * 1.62, u * 0.19, u * 0.165 + grow)
-      capsule(ctx, u * 0.4, u * 0.34, u * 0.22 + grow, u * 1.38, u * 0.56, u * 0.15 + grow)
-      capsule(ctx, u * 0.15, u * 0.3 * thumb, u * 0.2 + grow, u * 0.72, u * 0.98 * thumb, u * 0.17 + grow)
-    } else if (grip === 'fist') {
-      dot(ctx, u * 0.36, 0, u * 0.66 + grow)
-      for (let i = 0; i < 4; i++) dot(ctx, u * 0.86, u * (i - 1.5) * 0.34, u * 0.23 + grow)
-      capsule(ctx, u * 0.1, u * 0.5 * thumb, u * 0.22 + grow, u * 0.62, u * 0.66 * thumb, u * 0.2 + grow)
-    } else {
-      capsule(ctx, 0, 0, u * 0.44 + grow, u * 0.8, 0, u * 0.36 + grow)
-      capsule(ctx, u * 0.8, 0, u * 0.36 + grow, u * 1.6, 0, u * 0.1 + grow)
-    }
-    fill(ctx, grow ? water : colour)
-  }
-  if (grip === 'fist') {
-    ctx.strokeStyle = water
-    ctx.lineWidth = gap * 0.55
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    for (let i = 0; i < 3; i++) {
-      ctx.moveTo(u * 0.52, u * (i - 1) * 0.34)
-      ctx.lineTo(u * 1.02, u * (i - 1) * 0.34)
-    }
-    ctx.stroke()
-  }
-  ctx.restore()
-  held.x = wrist.x + Math.cos(angle) * u * 0.4
-  held.y = wrist.y + Math.sin(angle) * u * 0.4
-  held.angle = angle
-  held.size = u
+  ctx.scale(along, (across < 0 ? -1 : 1) * Math.max(0.5, Math.abs(across)))
 }
 
-function props(
-  ctx: Canvas,
-  face: Point,
-  side: Side,
-  wear: Dress,
-  metre: number,
-  water: string,
-  gap: number,
-  now: number,
-) {
+function props(ctx: Canvas, face: Point, side: Side, wear: Dress, water: string, gap: number, now: number) {
   const { outfit, fan } = wear
-  const { x, y, size } = held
+  const { x, y, metre } = held
+  const k = metre / wear.scale
+  const angle = Math.atan2(held.fy, held.fx)
   if (side === 'R' && fan) {
-    const r = fanReach * metre
     // Held before the chest the fan opens down and out, so that it never covers the face.
     const close = ramp(0, 0.12, (y - face.y) / metre) * (1 - ramp(0.2, 0.55, Math.abs(x - face.x) / metre))
-    const angle = Math.atan2(Math.sin(held.angle) + close * 2.2, Math.cos(held.angle) + close * 1.4)
-    const k = metre / wear.scale
     ctx.save()
     ctx.translate(x, y)
-    ctx.rotate(angle)
+    intoHand(ctx, Math.atan2(Math.sin(angle) + close * 2.2, Math.cos(angle) + close * 1.4))
     ctx.beginPath()
     ctx.moveTo(-gap, 0)
-    ctx.arc(0, 0, r + gap, -fanSpread - 0.03, fanSpread + 0.03)
+    ctx.arc(0, 0, fanReach * metre + gap, -fanSpread - 0.03, fanSpread + 0.03)
     ctx.closePath()
     fill(ctx, water)
     ctx.scale(k, k)
@@ -317,9 +251,9 @@ function props(
     ctx.restore()
   } else if (side === 'L' && outfit.kerchief) {
     const flower = blossom(kerchiefReach * wear.scale, [sky, white, yolk])
-    const k = metre / wear.scale
     ctx.save()
     ctx.translate(x, y)
+    intoHand(ctx, angle)
     ctx.rotate(now * 0.0022)
     ctx.beginPath()
     dot(ctx, 0, 0, kerchiefReach * metre * 0.96)
@@ -330,7 +264,7 @@ function props(
   } else return
   // Fingers over the handle.
   ctx.beginPath()
-  dot(ctx, x, y, size * 0.5)
+  dot(ctx, x, y, 0.046 * metre)
   fill(ctx, outfit.glove || skin)
 }
 
@@ -349,8 +283,7 @@ function arm(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
   const cx = mix(elbow.x, wrist.x, 0.74),
     cy = mix(elbow.y, wrist.y, 0.74)
   const mouth = clamp(Math.abs(depth))
-  const colour = outfit.glove || skin
-  if (away) hand(ctx, body, side, colour, water, gap)
+  if (away) hand(ctx, body[side], outfit.glove, water, gap)
 
   ctx.beginPath()
   capsule(ctx, shoulder.x, shoulder.y, s + gap, elbow.x, elbow.y, e + gap)
@@ -382,33 +315,40 @@ function arm(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
     ctx.beginPath()
     capsule(ctx, cx, cy, f, wrist.x, wrist.y, f)
     fill(ctx, skin)
-    hand(ctx, body, side, colour, water, gap)
+    hand(ctx, body[side], outfit.glove, water, gap)
   }
-  props(ctx, body.head, side, wear, mh, water, gap, now)
+  props(ctx, body.head, side, wear, water, gap, now)
+}
+
+/** One side of the jacket: a cut that passes the waist on its way from armpit to hem. */
+function flank(ctx: Canvas, ax: number, ay: number, wx: number, wy: number, bx: number, by: number) {
+  ctx.quadraticCurveTo(2 * wx - (ax + bx) / 2, 2 * wy - (ay + by) / 2, bx, by)
 }
 
 function jacket(ctx: Canvas, body: Joints, outfit: Outfit) {
-  const { pelvis, chest, L, R } = body
+  const { pelvis, waist, chest, neck, L, R } = body
   const m = body.floor.r
-  const ux = (chest.x - pelvis.x) / 0.496,
-    uy = (chest.y - pelvis.y) / 0.496
-  const ax = (R.hip.x - L.hip.x) / 0.2,
+  const ux = (waist.x - pelvis.x) / 0.248,
+    uy = (waist.y - pelvis.y) / 0.248
+  // Seen from the side a trunk is less wide but still as deep as a loaf.
+  const side = Math.abs(R.hip.z - L.hip.z) / 0.2
+  const ax = (R.hip.x - L.hip.x) / 0.2 + side * 0.55 * m,
     ay = (R.hip.y - L.hip.y) / 0.2
   const hem = outfit.hem - 0.05,
     flare = outfit.flare - 0.05
   const hx = pelvis.x - ux * hem,
     hy = pelvis.y - uy * hem
-  const wx = pelvis.x + ux * 0.22,
-    wy = pelvis.y + uy * 0.22
+  const w = 0.088
+  const lx = mix(L.shoulder.x, chest.x, 0.1) - side * 0.03 * m,
+    rx = mix(R.shoulder.x, chest.x, 0.1) + side * 0.03 * m
   ctx.beginPath()
-  ctx.moveTo(mix(L.shoulder.x, chest.x, 0.1), L.shoulder.y)
-  ctx.lineTo(body.neck.x - 0.03 * m, body.neck.y + 0.01 * m)
-  ctx.lineTo(body.neck.x + 0.03 * m, body.neck.y + 0.01 * m)
-  ctx.lineTo(mix(R.shoulder.x, chest.x, 0.1), R.shoulder.y)
-  ctx.lineTo(wx + ax * 0.095, wy + ay * 0.095)
-  ctx.lineTo(hx + ax * flare, hy + ay * flare)
+  ctx.moveTo(lx, L.shoulder.y)
+  ctx.lineTo(neck.x - 0.03 * m, neck.y + 0.01 * m)
+  ctx.lineTo(neck.x + 0.03 * m, neck.y + 0.01 * m)
+  ctx.lineTo(rx, R.shoulder.y)
+  flank(ctx, rx, R.shoulder.y, waist.x + ax * w, waist.y + ay * w, hx + ax * flare, hy + ay * flare)
   ctx.lineTo(hx - ax * flare, hy - ay * flare)
-  ctx.lineTo(wx - ax * 0.095, wy - ay * 0.095)
+  flank(ctx, hx - ax * flare, hy - ay * flare, waist.x - ax * w, waist.y - ay * w, lx, L.shoulder.y)
   ctx.closePath()
 }
 
@@ -450,14 +390,14 @@ function piece(ctx: Canvas, colour: string, water: string, gap: number, round: n
 
 function trunk(ctx: Canvas, body: Joints, outfit: Outfit, water: string, gap: number) {
   const m = body.floor.r
-  const { neck, pelvis, chest, L, R } = body
+  const { neck, pelvis, waist, chest, L, R } = body
   jacket(ctx, body, outfit)
   piece(ctx, outfit.top, water, gap, 0.052 * m)
   // The middle of the chest slides toward the side the dancer faces.
   const face = ((L.shoulder.z - R.shoulder.z) / 0.376) * 0.12 * m
   if (outfit.sash) {
-    const x = mix(pelvis.x, chest.x, 0.3) + face * 0.5,
-      y = mix(pelvis.y, chest.y, 0.3)
+    const x = mix(pelvis.x, waist.x, 0.6) + face * 0.5,
+      y = mix(pelvis.y, waist.y, 0.6)
     ctx.beginPath()
     capsule(ctx, x - 0.118 * m, y, 0.034 * m, x + 0.118 * m, y, 0.034 * m)
     fill(ctx, outfit.sash)
@@ -465,8 +405,10 @@ function trunk(ctx: Canvas, body: Joints, outfit: Outfit, water: string, gap: nu
   if (outfit.knots) {
     ctx.beginPath()
     for (const t of [0.2, 0.48, 0.76]) {
-      const x = mix(neck.x, pelvis.x, t) + face,
-        y = mix(neck.y, pelvis.y, t)
+      // Down the front, following the spine through the waist.
+      const low = t > 0.5
+      const x = (low ? mix(waist.x, pelvis.x, t * 2 - 1) : mix(neck.x, waist.x, t * 2)) + face,
+        y = low ? mix(waist.y, pelvis.y, t * 2 - 1) : mix(neck.y, waist.y, t * 2)
       capsule(ctx, x - 0.045 * m, y, 0.011 * m, x + 0.045 * m, y, 0.011 * m)
       dot(ctx, x, y, 0.02 * m)
     }
@@ -588,14 +530,14 @@ export interface Bounds {
   bottom: number
 }
 
-const extremities = ['shoulder', 'elbow', 'hand', 'knee', 'ankle', 'toe'] as const
+const extremities = ['shoulder', 'elbow', 'hand', 'tip', 'knee', 'ankle', 'toe'] as const
 
 /** A box round everything `dancer` can paint for this body. */
 export function reachOf(body: Joints, outfit: Outfit, out: Bounds) {
   const m = body.floor.r
   out.left = body.head.x
   out.right = body.head.x
-  out.top = body.head.y - 0.34 * m
+  out.top = body.head.y - 0.18 * m
   out.bottom = body.floor.y
   for (const side of ['L', 'R'] as const) {
     for (const joint of extremities) {
@@ -606,7 +548,7 @@ export function reachOf(body: Joints, outfit: Outfit, out: Bounds) {
       out.bottom = Math.max(out.bottom, p.y)
     }
   }
-  const margin = (outfit.fan ? 0.52 : 0.34) * m
+  const margin = (outfit.fan ? 0.5 : 0.24) * m
   out.left -= outfit.scarf ? 0.72 * m : margin
   out.right += outfit.scarf ? 0.72 * m : margin
   out.top -= margin
@@ -621,18 +563,22 @@ export function clearFace(body: Joints) {
   const { head: skull } = body
   const m = skull.r / headR
   for (const side of ['L', 'R'] as const) {
-    const { hand: wrist, elbow } = body[side]
+    const { hand: wrist, elbow, tip, thumb, palm } = body[side]
     const own = side === 'L' ? -1 : 1
-    const out = ((wrist.x - skull.x) * own) / m,
-      below = (wrist.y - skull.y) / m
+    const out = (((wrist.x + tip.x) / 2 - skull.x) * own) / m,
+      below = ((wrist.y + tip.y) / 2 - skull.y) / m
     const front = ramp(0.12, 0.32, wrist.z - skull.z)
     const low = ramp(-0.04, 0.08, below)
     const part = Math.max(0, 0.29 - out) * ramp(-0.16, -0.02, out) * (1 - ramp(0.2, 0.42, -below))
     const sink = Math.max(0, 0.25 - below) * (1 - ramp(0.34, 0.56, Math.abs(out)))
-    wrist.x += own * part * (1 - low) * front * m
-    wrist.y += sink * low * front * m
-    elbow.x += own * part * (1 - low) * front * m * 0.5
-    elbow.y += sink * low * front * m * 0.6
+    const dx = own * part * (1 - low) * front * m,
+      dy = sink * low * front * m
+    for (const joint of [wrist, tip, thumb, palm]) {
+      joint.x += dx
+      joint.y += dy
+    }
+    elbow.x += dx * 0.5
+    elbow.y += dy * 0.6
   }
 }
 
