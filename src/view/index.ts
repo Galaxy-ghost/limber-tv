@@ -121,7 +121,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     pose: Pose | null = null,
     yaw = 0,
     shift = -1,
-    frame = 0
+    frame = 0,
+    paused = false
   const asked: Partial<Record<Lang, boolean>> = {}
   const body = joints(),
     at = { x: 0, y: 0, scale: 0 }
@@ -159,6 +160,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       canvas.style.height = `${(canvas.height / quick) * unit}px`
     }
     shift = -1
+    paused = false
   }
 
   function measure() {
@@ -396,6 +398,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       if (!first) Object.assign(from, shown)
       moveStart = first ? -1e9 : now
       scene = next
+      paused = false
       lang = model.lang
       stageNode.lang = lang
       wantFont(lang)
@@ -465,7 +468,13 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       shown.x = mix(stage.x, close?.x ?? 0, near)
       shown.y = mix(stage.y, close?.y ?? 0, near)
       shown.scale = mix(stage.scale, close?.scale ?? 1, near)
-      drawCoach(shown.x, shown.y, shown.scale, near && close ? close.scale : made.stage.scale, now)
+      const outfit = outfits[who]
+      const still =
+        scene.phase === 'paused' && !moving && !under && !outfit.sash && !outfit.scarf && !outfit.kerchief
+      if (!still || !paused) {
+        drawCoach(shown.x, shown.y, shown.scale, near && close ? close.scale : made.stage.scale, now)
+      }
+      paused = still
     }
     speak(model)
   }
