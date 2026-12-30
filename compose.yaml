@@ -13,9 +13,20 @@ services:
       ARK_API_KEY: ${ARK_API_KEY:-}
       ARK_MODEL: ${ARK_MODEL:-}
       ARK_BASE_URL: ${ARK_BASE_URL:-}
+      VOICE_URL: ${VOICE_URL:-}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     mem_limit: 64m
+    pids_limit: 64
+
+  voice:
+    profiles: [voice]
+    build: tools/voice/companion
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
     pids_limit: 64

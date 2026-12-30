@@ -43,9 +43,24 @@ type answer struct {
 	Choices []choice `json:"choices"`
 }
 
-// The local speaker owns the audio route. This lookup must not wait for synthesis.
-type Speaker interface {
-	VoiceURL(text string) string
+// What the browser gets. The model's own JSON has no voice links, so it cannot invent one.
+type spokenChoice struct {
+	choice
+	Voice string `json:"voice,omitempty"`
+}
+
+type spokenAnswer struct {
+	Say     string         `json:"say"`
+	Voice   []string       `json:"voice,omitempty"`
+	Choices []spokenChoice `json:"choices"`
+}
+
+func (v *voice) read(reply answer) spokenAnswer {
+	choices := make([]spokenChoice, len(reply.Choices))
+	for i, item := range reply.Choices {
+		choices[i] = spokenChoice{item, v.link(item.Text)}
+	}
+	return spokenAnswer{reply.Say, v.links(reply.Say), choices}
 }
 
 func strictJSON(data []byte, v any) bool {
@@ -76,7 +91,7 @@ type quota struct {
 
 type companion struct {
 	model   ark
-	speaker Speaker
+	voice   *voice
 	slots   chan struct{}
 	mu      sync.Mutex
 	clients map[string]quota
@@ -118,8 +133,8 @@ func apiError(w http.ResponseWriter, status int) {
 	json.NewEncoder(w).Encode(map[string]string{"error": kind})
 }
 
-func newCompanion(speaker Speaker) http.Handler {
-	return &companion{model: newArk(), speaker: speaker, slots: make(chan struct{}, 4), clients: make(map[string]quota)}
+func newCompanion(voice *voice) http.Handler {
+	return &companion{model: newArk(), voice: voice, slots: make(chan struct{}, 4), clients: make(map[string]quota)}
 }
 
 func (c *companion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -181,12 +196,5 @@ func (c *companion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	var voice string
-	if c.speaker != nil {
-		voice = c.speaker.VoiceURL(reply.Say)
-	}
-	json.NewEncoder(w).Encode(struct {
-		answer
-		Voice string `json:"voice,omitempty"`
-	}{reply, voice})
+	json.NewEncoder(w).Encode(c.voice.read(reply))
 }

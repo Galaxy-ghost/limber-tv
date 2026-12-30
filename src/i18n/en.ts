@@ -90,7 +90,7 @@ export const copy: Copy = {
     animals: {
       name: 'Five Animals',
       moves: {
-        'tiger-lift': { name: 'Tiger Lifts', cue: 'Fists rise, claws open overhead' },
+        'tiger-lift': { name: 'Tiger Lifts', cue: 'Lift your fists, press the sky' },
         'tiger-pounce': { name: 'Tiger Pounces', cue: 'Arms reach out, claws come down' },
         'deer-antlers': { name: 'Deer Turns Its Antlers', cue: 'One foot out, turn, antlers follow' },
         'deer-run': { name: 'Deer Runs', cue: 'One foot out, sit back, curl forward' },
@@ -137,7 +137,7 @@ export const copy: Copy = {
         'sit-tall': { name: 'Sit Tall', cue: 'Arms lift, grow tall, breathe in' },
         'ankle-flex': { name: 'Point and Flex', cue: 'One foot out, point, then pull back' },
         'seated-march': { name: 'Seated March', cue: 'Left knee leads, and march' },
-        'punch-march': { name: 'March and Punch', cue: 'Fists punch four ahead, four up' },
+        'punch-march': { name: 'March and Punch', cue: 'Punch four ahead, four up' },
         'leg-extend': { name: 'Straighten the Leg', cue: 'One leg out, hold, then gently down' },
         'chest-stretch': { name: 'Chest Stretch', cue: 'Arms low and wide, lift your chest' },
         'side-reach': { name: 'Side Reach', cue: 'One hand holds on, one reaches over' },

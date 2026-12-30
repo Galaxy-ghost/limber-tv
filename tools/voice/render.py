@@ -13,14 +13,16 @@
 # ///
 """Render the coach's lines to public/voice/<lang>/<clip-id>.mp3.
 
-Run `uv run tools/voice/render.py tools/voice/clips.sample.json` on a machine with ffmpeg and a Vulkan GPU
+Run `uv run tools/voice/render.py tools/voice/lines.json` on a machine with ffmpeg and a Vulkan GPU
 with 5 GB free. The first run downloads about 3.1 GB of pinned files to ~/.cache/limber-voice. The input is
-`{ "<clip-id>": { "zh": "...", "en": "...", "ja": "..." } }`, and a clip may leave out a language. Every line
+`{ "<clip-id>": { "zh": "...", "en": "...", "ja": "..." } }`, and a clip may leave out a language. Where the ASR
+writes the right sounds in other words, a line is `{ "say": "Tie chee", "heard": ["tai chi"] }`. Every line
 is spoken in the voice of prompt.wav, transcribed back by an ASR, and rendered again with another seed until
 the words match and the pitch is hers. rendered.json records what was accepted, so a second run renders only lines whose text or
 voice changed and deletes clips that left the input. The exit status is 1 if any line never passed.
 """
 import argparse
+import dataclasses
 import hashlib
 import json
 import pathlib
@@ -47,20 +49,27 @@ ALLOWED_ERROR = {"zh": 0.0, "en": 0.05, "ja": 0.1}
 PITCH = (140.0, 250.0)  # Hz, median. A take outside it no longer sounds like her, or is too high for older ears.
 
 
-def parse_clips(path: pathlib.Path) -> dict[str, str]:
-    """Return `{ "<lang>/<clip-id>": text }`, refusing anything that would make a bad file name."""
+@dataclasses.dataclass(frozen=True)
+class Line:
+    say: str
+    spellings: tuple[str, ...]  # what the ASR may write for it
+
+
+def parse_clips(path: pathlib.Path) -> dict[str, Line]:
+    """Return `{ "<lang>/<clip-id>": line }`, refusing anything that would make a bad file name."""
     lines = {}
     for clip, texts in json.loads(path.read_text()).items():
-        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", clip):
-            raise SystemExit(f"clip id {clip!r} must be lower-case letters, digits, - or _")
-        for language, text in texts.items():
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", clip):
+            raise SystemExit(f"clip id {clip!r} must be letters, digits, - or _")
+        for language, entry in texts.items():
+            text, heard = (entry, []) if isinstance(entry, str) else (entry["say"], entry["heard"])
             if language not in LANGUAGES:
                 raise SystemExit(f"{clip}: unknown language {language!r}")
             if re.search(r"\d", text):
                 raise SystemExit(f"{clip}: write the numbers in {language!r} as words, the ASR check needs them")
             if not check.units(text, language):
                 raise SystemExit(f"{clip}: nothing to say in {language!r}")
-            lines[f"{language}/{clip}"] = text
+            lines[f"{language}/{clip}"] = Line(text, (text, *heard))
     return lines
 
 
@@ -92,11 +101,11 @@ def master(source: pathlib.Path, report: check.Report, target: pathlib.Path) -> 
     subprocess.run(command, check=True)
 
 
-def requests(lines: dict[str, str], seed: int) -> list[dict]:
+def requests(lines: dict[str, Line], seed: int) -> list[dict]:
     voice = {"voice_ref": str(HERE / "prompt.wav"), "options": VOICE}
     return [
-        voice | {"id": name.replace("/", "_"), "text": text, "language": name[:2], "seed": seed}
-        for name, text in lines.items()
+        voice | {"id": name.replace("/", "_"), "text": line.say, "language": name[:2], "seed": seed}
+        for name, line in lines.items()
     ]
 
 
@@ -124,9 +133,9 @@ def main() -> int:
     write_ledger(options.ledger, ledger)
 
     waiting = {
-        name: text
-        for name, text in lines.items()
-        if ledger.get(name, {}).get("key") != line_key(text, voice) or not (options.out / f"{name}.mp3").exists()
+        name: line
+        for name, line in lines.items()
+        if ledger.get(name, {}).get("key") != line_key(line.say, voice) or not (options.out / f"{name}.mp3").exists()
     }
     print(f"{len(lines) - len(waiting)} up to date, {len(waiting)} to render")
     if not waiting:
@@ -141,25 +150,25 @@ def main() -> int:
             takes = pathlib.Path(scratch)
             batch = requests(waiting, seed)
             engine.synthesize(app, "qwen3_tts", "clon", model, "vulkan", options.device, 4, batch, takes)
-            for name, text in list(waiting.items()):
+            for name, line in list(waiting.items()):
                 language = name[:2]
                 take = takes / f"{name.replace('/', '_')}.wav"
                 clip = takes / "clip.mp3"
-                master(take, checker.report(take, text, language), clip)
-                report = checker.report(clip, text, language)
+                master(take, checker.report(take, line.spellings, language), clip)
+                report = checker.report(clip, line.spellings, language)
                 if report.error > ALLOWED_ERROR[language] or not PITCH[0] <= report.f0 <= PITCH[1]:
                     print(f"  {name} seed {seed}: heard {report.heard!r} at {report.f0:.0f} Hz")
                     continue
                 target = options.out / f"{name}.mp3"
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(clip.read_bytes())
-                ledger[name] = {"key": line_key(text, voice), "text": text, "seed": seed}
+                ledger[name] = {"key": line_key(line.say, voice), "text": line.say, "seed": seed}
                 write_ledger(options.ledger, ledger)
                 del waiting[name]
         if not waiting:
             break
-    for name, text in waiting.items():
-        print(f"FAILED {name}: {text}")
+    for name, line in waiting.items():
+        print(f"FAILED {name}: {line.say}")
     return 1 if waiting else 0
 
 

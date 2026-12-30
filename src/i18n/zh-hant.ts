@@ -90,7 +90,7 @@ export const copy: Copy = {
     animals: {
       name: '五禽戲',
       moves: {
-        'tiger-lift': { name: '虎舉', cue: '兩手握拳提起，張爪上撐' },
+        'tiger-lift': { name: '虎舉', cue: '兩手握拳提起，張掌上撐' },
         'tiger-pounce': { name: '虎撲', cue: '兩臂前伸，虎爪撲下' },
         'deer-antlers': { name: '鹿抵', cue: '一腳上步，鹿角隨腰轉' },
         'deer-run': { name: '鹿奔', cue: '一腳上步，往後坐，背拱起' },

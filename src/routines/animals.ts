@@ -71,7 +71,7 @@ const tigerLift: Move = {
     { at: 3.55, pose: bar, ease: 'settle' },
     flow(
       4,
-      pose(bar, { arms: both([-0.06, 0.95, 0.18], 35, 'claw', [-0.36, 0.93, 0], [0.78, 0.34, -0.52]) }),
+      pose(bar, { arms: both([-0.06, 0.95, 0.18], 35, 'claw', [-0.36, 0.93, 0], [-0.25, -0.1, -0.96]) }),
     ),
     flow(4.36, pose(bar, { arms: both([-0.07, 0.91, 0.22], 14, 'fist', up, back) })),
     flow(5, pose(ready, { head: [-7, 0, 0], arms: both([-0.07, 0.46, 0.53], 8, 'fist', up, back) })),
@@ -114,7 +114,7 @@ const pounce = pose(ready, {
   bend: [19, 0],
   round: -12,
   head: [-6, 0, 3],
-  arms: both([0.55, -0.25, 0.76], 38, 'claw', [0.32, 0.06, 0.94], [0, -0.97, 0.22]),
+  arms: both([0.68, -0.58, 0.44], 34, 'claw', [0.48, -0.45, 0.75], [0, -0.92, 0.38]),
   legs: { L: heel },
 })
 const tigerPounce: Move = {
@@ -400,7 +400,7 @@ const deerRun: Move = {
       pose(ready, {
         shift: [0.107, 0.015],
         rise: -0.009,
-        arms: both([0.03, 0.46, 0.67], 28, 'fist', up, inward),
+        arms: both([0.06, 0.84, 0.38], 36, 'fist', up, inward),
         legs: { L: { to: [0.025, 0.166], up: 0.053, pitch: -9 } },
       }),
     ),
@@ -408,7 +408,7 @@ const deerRun: Move = {
       1.54,
       pose(deerFists, {
         shift: [0.058, 0.036],
-        arms: both([0.02, 0.32, 0.86], 25, 'fist', [0, 0.72, 0.69], inward),
+        arms: both([0.02, 0.48, 0.82], 28, 'fist', [0, 0.55, 0.84], inward),
         legs: { L: contact(-10) },
       }),
     ),
@@ -486,7 +486,7 @@ const bearTurn: Move = {
 
 const bearStep = { to: [0.101, 0.145] as const, turn: 14 }
 const hanging = both([0.17, -0.92, 0.24], 18, 'paw', down, inward)
-const swinging = arm([0.01, -0.26, 0.86], 44, 'paw', [0, -0.74, 0.67], [0, -0.67, -0.74])
+const swinging = arm([-0.04, -0.56, 0.66], 38, 'paw', [0, -0.78, 0.62], [0, -0.62, -0.78])
 const behind = arm([0.12, -0.8, -0.48], 16, 'paw', [0, -0.87, -0.49], inward)
 const bearLean = pose(ready, {
   shift: [-0.105, 0.119],
@@ -513,7 +513,7 @@ const bearBack = pose(bearLean, {
   twist: 22,
   bend: [1, -8],
   head: [2, 4, -9],
-  arms: { L: behind, R: { ...swinging, to: [-0.15, -0.31, 0.83] } },
+  arms: { L: behind, R: { ...swinging, to: [-0.12, -0.62, 0.58] } },
 })
 const bearSway: Move = {
   id: 'bear-sway',
@@ -559,7 +559,7 @@ const bearSway: Move = {
       }),
     ),
     flow(2.23, bearLean),
-    flow(2.63, pose(bearLean, { twist: -18, bend: [7, 6], arms: { L: { to: [0.03, -0.41, 0.79] } } })),
+    flow(2.63, pose(bearLean, { twist: -18, bend: [7, 6], arms: { L: { to: [-0.02, -0.62, 0.6] } } })),
     flow(3.14, bearThrough),
     flow(3.94, bearBack),
     flow(4.68, bearThrough),
@@ -630,17 +630,13 @@ const monkeyLift: Move = {
       }),
     ),
     { at: 1.62, ease: 'settle', pose: hooks },
-    { at: 3.78, ease: 'settle', pose: alert },
-    { at: 4, ease: 'settle', pose: alert },
+    flow(2.1, hooks),
+    { at: 3.1, ease: 'settle', pose: alert },
+    { at: 4.7, ease: 'settle', pose: alert },
     flow(5.78, pose(hooks, { head: [-3, 0, 3] })),
     { at: 6.23, ease: 'settle', pose: pose(hooks, { rise: 0, legs: ready.legs }) },
-    flow(
-      6.56,
-      pose(ready, {
-        arms: both([0.064, 0.013, 0.35], 62, 'open', inward, down, 0.03),
-      }),
-    ),
-    flow(6.98, pose(ready, { arms: both([0.012, -0.35, 0.36], 68, 'open', inward, down) })),
+    flow(6.56, pose(ready, { arms: both([0.01, -0.14, 0.36], 58, 'open', inward, down) })),
+    flow(6.98, pose(ready, { arms: both([0.005, -0.38, 0.36], 68, 'open', inward, down) })),
     flow(7.45, pose(ready, { arms: both([-0.008, -0.71, 0.36], 35, 'open', [-0.76, 0, 0.65], down) })),
     flow(
       7.75,
@@ -673,8 +669,8 @@ const picking = pose(ready, {
   round: -7,
   head: [-9, 0, 7],
   arms: {
-    L: arm([-0.175, 0.63, 0.728], 26, 'hook', [0, 0.3, 0.95], [0, -0.95, 0.3]),
-    R: arm([0.88, 0.23, 0.3], 27, 'hook', [0.64, -0.75, 0.15], [-0.74, -0.67, 0.1]),
+    L: arm([-0.14, 0.84, 0.5], 22, 'hook', [0, -0.35, 0.94], [0, -0.94, -0.35]),
+    R: arm([0.88, 0.22, 0.08], 25, 'hook', [0.66, -0.75, 0], [-0.75, -0.66, 0]),
   },
   legs: { L: { ...backFoot, pitch: 10 }, R: peachStep },
 })
@@ -807,7 +803,7 @@ const monkeyPick: Move = {
     flow(4.77, picking),
     { at: 5.11, pose: pose(picking, { arms: { L: { hand: 'fist', palm: inward } } }), ease: 'snap' },
     flow(
-      5.49,
+      5.51,
       pose(picking, {
         shift: [0.003, 0],
         rise: -0.015,
@@ -816,7 +812,7 @@ const monkeyPick: Move = {
         head: [-5, 1, 13],
         arms: {
           L: arm([0.01, 0.34, 0.48], 32, 'fist', up, back),
-          R: arm([0.53, -0.18, 0.63], 39, 'open', [0.53, -0.32, 0.79], down),
+          R: arm([0.61, -0.16, 0.5], 39, 'open', [0.6, -0.32, 0.73], down),
         },
         legs: { L: { pitch: 0 } },
       }),

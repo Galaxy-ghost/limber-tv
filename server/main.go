@@ -30,12 +30,14 @@ func main() {
 	}
 	debug.SetMemoryLimit(48 << 20)
 	mux := http.NewServeMux()
-	mux.Handle("/api/companion", newCompanion(nil))
+	voice := newVoice(os.Getenv("VOICE_URL"))
+	mux.Handle("/api/companion", newCompanion(voice))
+	mux.HandleFunc("GET /api/voice/{mac}/{text}", voice.speak)
 	dir := os.Getenv("VIDEOS_DIR")
 	if dir == "" {
 		dir = "videos"
 	}
-	videos := videoLibrary(dir)
+	videos := videoLibrary{dir, voice}
 	mux.HandleFunc("GET /api/videos", videos.list)
 	mux.HandleFunc("GET /videos/{name}", videos.stream)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })

@@ -4,6 +4,7 @@ import { fields, order } from './records.ts'
 export interface Video {
   title: string
   url: string
+  voice?: string
 }
 export interface Turn {
   from: 'friend' | 'me'
@@ -12,15 +13,21 @@ export interface Turn {
 export interface Reply {
   text: string
   start?: { routine: RoutineId; seated: boolean }
+  voice?: string
 }
 export interface Answer {
   say: string
   choices: readonly Reply[]
-  voice?: string
+  /** One clip per sentence. Empty when the household runs no voice service. */
+  voice: readonly string[]
 }
 
 function localUrl(value: unknown): value is string {
   return typeof value === 'string' && /^\/[^/\\]/.test(value)
+}
+
+function clip(value: unknown) {
+  return localUrl(value) ? value : undefined
 }
 
 export function videos(data: unknown): Video[] {
@@ -28,8 +35,9 @@ export function videos(data: unknown): Video[] {
   if (!Array.isArray(list)) return []
   const result: Video[] = []
   for (const item of list) {
-    const { title, url } = fields(item)
-    if (typeof title === 'string' && title.trim() && localUrl(url)) result.push({ title, url })
+    const { title, url, voice } = fields(item)
+    if (typeof title === 'string' && title.trim() && localUrl(url))
+      result.push({ title, url, voice: clip(voice) })
   }
   return result
 }
@@ -43,16 +51,16 @@ export function answer(data: unknown): Answer | null {
   if (!line(say) || !Array.isArray(choices) || choices.length !== 3) return null
   const replies: Reply[] = []
   for (const item of choices) {
-    const { text, start } = fields(item)
+    const { text, start, voice } = fields(item)
     if (!line(text)) return null
     if (!start) {
-      replies.push({ text })
+      replies.push({ text, voice: clip(voice) })
       continue
     }
     const target = fields(start)
     const routine = order.find((id) => id === target.routine)
     if (!routine || typeof target.seated !== 'boolean') return null
-    replies.push({ text, start: { routine, seated: target.seated } })
+    replies.push({ text, voice: clip(voice), start: { routine, seated: target.seated } })
   }
-  return { say, choices: replies, voice: localUrl(voice) ? voice : undefined }
+  return { say, choices: replies, voice: Array.isArray(voice) ? voice.filter(localUrl) : [] }
 }

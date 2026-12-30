@@ -126,10 +126,12 @@ class Checker:
         recognizer.decode_stream(stream)
         return stream.result.text
 
-    def report(self, path: pathlib.Path, text: str, language: str) -> Report:
+    def report(self, path: pathlib.Path, spellings: tuple[str, ...], language: str) -> Report:
         samples = load(path)
         heard = self.hear(samples, language)
-        expected = units(text, language)
+        actual = units(heard, language)
+        errors = {spelling: distance(units(spelling, language), actual) for spelling in spellings}
+        expected = units(min(errors, key=errors.get), language)
         levels = _levels(samples)
         voiced = levels > numpy.percentile(levels, 95) - 35
         first, last = numpy.flatnonzero(voiced)[[0, -1]]
@@ -140,7 +142,7 @@ class Checker:
         speech, noise, overall = self.mos(samples)
         return Report(
             heard=heard,
-            error=distance(expected, units(heard, language)) / len(expected),
+            error=min(errors.values()) / len(expected),
             seconds=len(samples) / RATE,
             lead=first / 100,
             tail=(len(voiced) - 1 - last) / 100,

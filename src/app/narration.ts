@@ -1,9 +1,26 @@
+import type { Answer } from './companion.ts'
 import { cue } from './dance.ts'
 import { actions, focus, type State } from './machine.ts'
 
 export type Line = { url: string } | { text: string }
 
-export function narration(before: State | null, state: State): Line | null {
+function aloud(item: { text: string; voice?: string }): Line {
+  return item.voice ? { url: item.voice } : { text: item.text }
+}
+
+function answered(answer: Answer, care: boolean): Line[] {
+  const said: Line[] = answer.voice.length ? answer.voice.map((url) => ({ url })) : [{ text: answer.say }]
+  const first = answer.choices[0]
+  return care && first ? said.concat(aloud(first)) : said
+}
+
+/** What to say about the step from `before` to `state`. Null leaves the current line alone. */
+export function narration(before: State | null, state: State): Line[] | null {
+  const line = remark(before, state)
+  return line && (Array.isArray(line) ? line : [line])
+}
+
+function remark(before: State | null, state: State): Line | Line[] | null {
   const { screen, records } = state
   const previous = before?.screen
   const lang = records.lang.slice(0, 2)
@@ -24,9 +41,8 @@ export function narration(before: State | null, state: State): Line | null {
   if (screen.at === 'talk') {
     if (screen.answer === 'waiting') return null
     if (previous?.at !== 'talk' || screen.answer !== previous.answer) {
-      const reply = screen.answer
-      if (!reply) return clip('ui-offline')
-      return reply.voice ? { url: reply.voice } : { text: reply.say }
+      if (screen.answer) return answered(screen.answer, records.care)
+      return records.care ? [clip('ui-offline'), clip('ui-talk')] : clip('ui-offline')
     }
   }
   if (!records.care) {
@@ -51,11 +67,11 @@ export function narration(before: State | null, state: State): Line | null {
   }
   if (screen.at === 'list') {
     const video = state.videos[index]
-    return video ? { text: video.title } : null
+    return video ? aloud({ text: video.title, voice: video.voice }) : null
   }
   if (screen.at === 'talk' && screen.answer && screen.answer !== 'waiting') {
     const choice = screen.answer.choices[index]
-    return choice ? { text: choice.text } : null
+    return choice ? aloud(choice) : null
   }
   const action = actions(state)[index]
   return action ? clip(`ui-${action}`) : null
@@ -64,12 +80,10 @@ export function narration(before: State | null, state: State): Line | null {
 // Finish the current line. During a long key hold only the final selection still matters.
 export function speaker(play: (line: Line) => Promise<void>) {
   let busy = false
-  let pending: Line | null = null
+  let pending: Line[] = []
   async function drain() {
     busy = true
-    while (pending) {
-      const line = pending
-      pending = null
+    for (let line = pending.shift(); line; line = pending.shift()) {
       try {
         await play(line)
       } catch {
@@ -78,8 +92,8 @@ export function speaker(play: (line: Line) => Promise<void>) {
     }
     busy = false
   }
-  return (line: Line | null) => {
-    pending = line
-    if (line && !busy) void drain()
+  return (lines: Line[]) => {
+    pending = lines
+    if (!busy) void drain()
   }
 }

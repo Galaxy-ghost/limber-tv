@@ -38,7 +38,7 @@ export function music(band: Band) {
   const say = speaker((line) => ('url' in line ? band.say(line.url) : synth.speak(line.text, language)))
 
   function silence() {
-    say(null)
+    say([])
     synth.stop()
     band.silence()
   }
@@ -70,19 +70,11 @@ export function music(band: Band) {
     }
     if (screen.at === 'done' && changed) band.cheer()
     if (screen.at === 'talk' && screen.answer === 'waiting' && !changed) silence()
-    const line = narration(before, state)
-    if (!line) return
-    say(line)
-    if (
-      records.care &&
-      screen.at === 'talk' &&
-      previous?.at === 'talk' &&
-      previous.answer === 'waiting' &&
-      screen.answer !== 'waiting'
-    ) {
-      const first = screen.answer?.choices[0]
-      say(first ? { text: first.text } : { url: '/voice/zh/ui-talk.mp3' })
-    }
+    const lines = narration(before, state)
+    if (!lines) return
+    say(lines)
+    // The next sentence is made while the first one is heard. The browser's cache hands it over.
+    for (const line of lines.slice(1)) if ('url' in line) void fetch(line.url).catch(() => {})
   }
   return { sync, silence }
 }

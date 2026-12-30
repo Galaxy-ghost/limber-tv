@@ -33,7 +33,7 @@ export const copy: Copy = {
   },
   routines: {
     jiamusi: {
-      name: 'ジャムス快楽舞歩',
+      name: 'ジャムス健康ダンス',
       moves: {
         'arm-circle': { name: '腕の大回し', cue: '両腕で大きな円、左から' },
         'reach-swing': { name: '伸ばして振る', cue: '腕を前、上、そして後ろへ' },
@@ -90,7 +90,7 @@ export const copy: Copy = {
     animals: {
       name: '五禽戯',
       moves: {
-        'tiger-lift': { name: '虎挙', cue: 'こぶしを上げ、上で爪を開く' },
+        'tiger-lift': { name: '虎挙', cue: 'こぶしを上げ、手のひらで天を押す' },
         'tiger-pounce': { name: '虎撲', cue: '腕を伸ばし、爪を振り下ろす' },
         'deer-antlers': { name: '鹿抵', cue: '片足を出し、角と腰を回す' },
         'deer-run': { name: '鹿奔', cue: '片足を出し、腰を引いて背を丸く' },

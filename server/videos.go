@@ -14,11 +14,15 @@ import (
 	"unicode/utf8"
 )
 
-type videoLibrary string
+type videoLibrary struct {
+	dir   string
+	voice *voice
+}
 
 type video struct {
 	Title string `json:"title"`
 	URL   string `json:"url"`
+	Voice string `json:"voice,omitempty"`
 	order string
 }
 
@@ -47,10 +51,10 @@ func compareVideos(a, b video) int {
 	return strings.Compare(a.order, b.order)
 }
 
-func (dir videoLibrary) scan() []video {
+func (library videoLibrary) scan() []video {
 	const limit = 100
 	items := make([]video, 0, limit+1)
-	folder, err := os.Open(string(dir))
+	folder, err := os.Open(library.dir)
 	if err != nil {
 		return items
 	}
@@ -72,7 +76,7 @@ func (dir videoLibrary) scan() []video {
 				n = strings.TrimLeft(n, "0")
 				return fmt.Sprintf("%03d%s", len(n), n)
 			})
-			item := video{title, "/videos/" + url.PathEscape(name), order}
+			item := video{title, "/videos/" + url.PathEscape(name), library.voice.link(title), order}
 			at, _ := slices.BinarySearchFunc(items, item, compareVideos)
 			if at < limit {
 				items = slices.Insert(items, at, item)
@@ -85,10 +89,10 @@ func (dir videoLibrary) scan() []video {
 	}
 }
 
-func (dir videoLibrary) list(w http.ResponseWriter, _ *http.Request) {
+func (library videoLibrary) list(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(map[string][]video{"videos": dir.scan()})
+	json.NewEncoder(w).Encode(map[string][]video{"videos": library.scan()})
 }
 
 // Long playback can keep making progress without giving a stalled reader an unlimited connection.
@@ -99,14 +103,14 @@ func (w videoWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
-func (dir videoLibrary) stream(w http.ResponseWriter, r *http.Request) {
+func (library videoLibrary) stream(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	typ := videoType(name)
 	if typ == "" {
 		http.NotFound(w, r)
 		return
 	}
-	root, err := os.OpenRoot(string(dir))
+	root, err := os.OpenRoot(library.dir)
 	if err != nil {
 		http.NotFound(w, r)
 		return
