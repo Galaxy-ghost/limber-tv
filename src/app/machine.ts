@@ -50,7 +50,11 @@ interface List {
 export interface Playback {
   at: 'film'
   video: Film
+  /** Counts every reopening. The server picks another line for each number. */
   retry: number
+  /** Failures in a row, and the seconds played when the last one came. */
+  failures: number
+  failedAt: number
   ready: boolean
   waiting: boolean
   seconds: number
@@ -183,6 +187,8 @@ function start(state: State, item: Programme, sit?: boolean): State {
         focus: -1,
         seek: 0,
         retry: 0,
+        failures: 0,
+        failedAt: 0,
         ready: false,
         waiting: false,
       },
@@ -542,10 +548,16 @@ export function reduce(state: State, event: Event, now: number): State {
           waiting: event.type === 'waiting',
         },
       }
-    case 'failed':
+    case 'failed': {
       if (screen.at !== 'film') return state
-      if (screen.retry >= 3) return leaveFilm(state, screen, 'failed')
-      return { ...state, screen: { ...screen, retry: screen.retry + 1, ready: false } }
+      const { seconds, retry } = screen
+      const failures = seconds - screen.failedAt >= 30 ? 1 : screen.failures + 1
+      if (failures > 3) return leaveFilm(state, screen, 'failed')
+      return {
+        ...state,
+        screen: { ...screen, retry: retry + 1, failures, failedAt: seconds, ready: false },
+      }
+    }
     case 'ended':
       return screen.at === 'film' ? leaveFilm({ ...state, lastInput: now }, screen, 'ended') : state
   }

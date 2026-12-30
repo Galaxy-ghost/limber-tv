@@ -145,6 +145,10 @@ function run(root: HTMLElement) {
     () => state.screen.at === 'list',
   )
   standby(() => send({ type: 'sleep' }))
+  // A TV often starts before its network does.
+  window.addEventListener('online', () => {
+    askedAt = Number.NEGATIVE_INFINITY
+  })
   frame()
   const remember = flowerBook(state.records.flowers, (days) => send({ type: 'flowers', days }))
   if (stored.pending !== state.records.pending) persist(now)

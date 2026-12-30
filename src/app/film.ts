@@ -36,22 +36,32 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     if (!video.paused) from = video.currentTime
     position()
   }
-  video.ontimeupdate = position
+  video.ontimeupdate = () => {
+    // Some TVs go on after a stall without saying "playing".
+    if (waiting && from !== null && video.currentTime > from) resumed()
+    position()
+  }
 
   function buffering() {
     if (waiting || !current || current.focus >= 0) return
-    waiting = window.setTimeout(() => send({ type: 'waiting' }), 1000)
+    waiting = window.setTimeout(() => {
+      send({ type: 'waiting' })
+      waiting = window.setTimeout(() => send({ type: 'failed' }), 14000)
+    }, 1000)
   }
   function clearWait() {
     clearTimeout(waiting)
     waiting = 0
   }
   video.onwaiting = buffering
+  function resumed() {
+    clearWait()
+    send({ type: 'playing' })
+  }
   video.onplaying = () => {
     if (!current || video.paused || video.seeking) return
-    clearWait()
     from = video.currentTime
-    send({ type: 'playing' })
+    resumed()
   }
   video.onpause = () => {
     if (!current || !video.paused || video.error) return
@@ -81,6 +91,7 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     }
     const load = !old || next.retry !== old.retry
     if (load) {
+      clearWait()
       from = null
       video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
     } else if (next.seek !== old.seek) seek(next.time)
