@@ -32,6 +32,7 @@ export function mirror(p: Pose): Pose {
   return {
     shift: [-p.shift[0], p.shift[1]],
     rise: p.rise,
+    round: p.round,
     yaw: -p.yaw,
     bend: [p.bend[0], -p.bend[1]],
     twist: -p.twist,
@@ -42,17 +43,24 @@ export function mirror(p: Pose): Pose {
 }
 
 type Writable<T> = { -readonly [K in keyof T]: Writable<T[K]> }
-export type PoseBuffer = Writable<Pose>
+export type PoseBuffer = Writable<Required<Omit<Pose, 'arms'>>> & {
+  arms: Record<Side, Writable<Required<Arm>>>
+}
+
+function armBuffer(): Writable<Required<Arm>> {
+  return { ...relaxed, to: [...relaxed.to], shrug: 0, point: [0, 0, 0], palm: [0, 0, 0] }
+}
 
 export function poseBuffer(): PoseBuffer {
   return {
     shift: [0, 0],
     rise: 0,
+    round: 0,
     yaw: 0,
     bend: [0, 0],
     twist: 0,
     head: [0, 0, 0],
-    arms: { L: { ...relaxed, to: [...relaxed.to] }, R: { ...relaxed, to: [...relaxed.to] } },
+    arms: { L: armBuffer(), R: armBuffer() },
     legs: { L: { ...grounded, to: [...grounded.to] }, R: { ...grounded, to: [...grounded.to] } },
   }
 }
@@ -127,6 +135,30 @@ function arc(out: Writable<Reach>, p: Reach, a: Reach, b: Reach, q: Reach, t: nu
   out[2] = z * s
 }
 
+const free: Reach = [0, 0, 0]
+
+/** Turns one direction into another. Length is how firmly it is held: 0 leaves the hand to follow the arm. */
+function aim(out: Writable<Reach>, a: Reach, b: Reach, t: number) {
+  const la = length(a),
+    lb = length(b)
+  const held = la + (lb - la) * t
+  const i = la ? (1 - t) / la : 0,
+    j = lb ? t / lb : 0
+  let x = a[0] * i + b[0] * j
+  const y = a[1] * i + b[1] * j
+  let z = a[2] * i + b[2] * j
+  if (la && lb && a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < -0.9 * la * lb) {
+    // A palm turned right over passes the viewer, or the outside when it already faced them.
+    const via = Math.sin(Math.PI * t)
+    if (Math.abs(a[2]) < 0.7 * la) z += via
+    else x += via
+  }
+  const s = held / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z))
+  out[0] = x * s
+  out[1] = y * s
+  out[2] = z * s
+}
+
 const xy = [0, 1] as const
 const xyz = [0, 1, 2] as const
 const sides: readonly Side[] = ['L', 'R']
@@ -138,6 +170,7 @@ export function blend(a: Pose, b: Pose, t: number, out = poseBuffer(), curve = s
     v = -t * t * (1 - t) * curve.end
   const f = curve === still ? t : t * t * (3 - 2 * t)
   out.rise = value(p.rise, a.rise, b.rise, q.rise, f, u, v)
+  out.round = value(p.round ?? 0, a.round ?? 0, b.round ?? 0, q.round ?? 0, f, u, v)
   out.yaw = value(p.yaw, a.yaw, b.yaw, q.yaw, f, u, v)
   out.twist = value(p.twist, a.twist, b.twist, q.twist, f, u, v)
   for (const i of xy) {
@@ -154,6 +187,8 @@ export function blend(a: Pose, b: Pose, t: number, out = poseBuffer(), curve = s
     arc(arm.to, pa.to, aa.to, ba.to, qa.to, f, u, v)
     arm.elbow = value(pa.elbow, aa.elbow, ba.elbow, qa.elbow, f, u, v)
     arm.shrug = value(pa.shrug ?? 0, aa.shrug ?? 0, ba.shrug ?? 0, qa.shrug ?? 0, f, u, v)
+    aim(arm.point, aa.point ?? free, ba.point ?? free, f)
+    aim(arm.palm, aa.palm ?? free, ba.palm ?? free, f)
     arm.hand = f < 0.5 ? aa.hand : ba.hand
     const pl = p.legs[s],
       al = a.legs[s],

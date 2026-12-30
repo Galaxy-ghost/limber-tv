@@ -1,4 +1,4 @@
-import type { Hand, Pose, Side } from './types.ts'
+import type { Arm, Hand, Pose, Reach, Side } from './types.ts'
 
 export interface Point {
   x: number
@@ -16,6 +16,10 @@ function limb() {
     shoulder: point(0.067),
     elbow: point(0.047),
     hand: point(0.053),
+    /** Ends of the middle finger and the thumb, and a point 0.1 m out of the palm. */
+    tip: point(0.024),
+    thumb: point(0.022),
+    palm: point(0.03),
     hip: point(0.087),
     knee: point(0.068),
     ankle: point(0.043),
@@ -29,6 +33,7 @@ export function joints() {
   return {
     floor: point(1),
     pelvis: point(0.159),
+    waist: point(0.15),
     chest: point(0.172),
     neck: point(0.062),
     head: point(0.113),
@@ -104,6 +109,60 @@ function hinge(mid: Point, a: Point, b: Point, length: number, px: number, py: n
   set(mid, a.x + x * 0.5 + h * px, a.y + y * 0.5 + h * py, a.z + z * 0.5 + h * pz)
 }
 
+const fingers = point(0),
+  normal = point(0)
+
+function unit(p: Point) {
+  const l = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z) || 1
+  set(p, p.x / l, p.y / l, p.z / l)
+}
+
+/** Adds a direction given in the axes of the chest, leaving room for it as firmly as it is held. */
+function steer(p: Point, by: Reach | undefined, sign: number) {
+  if (!by) return
+  const room = 1 - Math.sqrt(by[0] * by[0] + by[1] * by[1] + by[2] * by[2])
+  const x = sign * by[0]
+  set(
+    p,
+    p.x * room + x * right.x + by[1] * up.x + by[2] * front.x,
+    p.y * room + x * right.y + by[1] * up.y + by[2] * front.y,
+    p.z * room + x * right.z + by[1] * up.z + by[2] * front.z,
+  )
+}
+
+function solveHand(l: Joints[Side], arm: Arm, sign: number) {
+  const { hand, elbow } = l
+  set(fingers, hand.x - elbow.x, hand.y - elbow.y, hand.z - elbow.z)
+  unit(fingers)
+  steer(fingers, arm.point, sign)
+  unit(fingers)
+  const upright = Math.abs(fingers.x * up.x + fingers.y * up.y + fingers.z * up.z)
+  const level = Math.sqrt(1 - Math.min(1, upright * upright))
+  const inward = -sign * upright
+  set(
+    normal,
+    inward * right.x - level * up.x,
+    inward * right.y - level * up.y,
+    inward * right.z - level * up.z,
+  )
+  steer(normal, arm.palm, sign)
+  const along = normal.x * fingers.x + normal.y * fingers.y + normal.z * fingers.z
+  set(normal, normal.x - along * fingers.x, normal.y - along * fingers.y, normal.z - along * fingers.z)
+  unit(normal)
+  // The thumb leaves the hand toward the midline when a level palm faces down.
+  const tx = sign * (fingers.z * normal.y - fingers.y * normal.z),
+    ty = sign * (fingers.x * normal.z - fingers.z * normal.x),
+    tz = sign * (fingers.y * normal.x - fingers.x * normal.y)
+  set(l.tip, hand.x + 0.17 * fingers.x, hand.y + 0.17 * fingers.y, hand.z + 0.17 * fingers.z)
+  set(
+    l.thumb,
+    hand.x + 0.075 * fingers.x + 0.075 * tx,
+    hand.y + 0.075 * fingers.y + 0.075 * ty,
+    hand.z + 0.075 * fingers.z + 0.075 * tz,
+  )
+  set(l.palm, hand.x + 0.1 * normal.x, hand.y + 0.1 * normal.y, hand.z + 0.1 * normal.z)
+}
+
 function solveArm(body: Joints, p: Pose, side: Side, sign: number) {
   const { to, elbow, hand, shrug } = p.arms[side]
   const l = body[side]
@@ -128,6 +187,7 @@ function solveArm(body: Joints, p: Pose, side: Side, sign: number) {
     x * right.y + y * up.y + z * front.y,
     x * right.z + y * up.z + z * front.z,
   )
+  solveHand(l, p.arms[side], sign)
 }
 
 function solveLeg(body: Joints, p: Pose, side: Side, sign: number) {
@@ -158,8 +218,12 @@ export function solve(p: Pose, body = world): Joints {
   rotate(right, front, p.yaw)
   solveLeg(body, p, 'L', -1)
   solveLeg(body, p, 'R', 1)
-  tilt(p.bend[0], p.bend[1], p.twist)
-  local(body.chest, body.pelvis, 0, 0.496, 0)
+  // A curved back leans less below the waist and more above it.
+  const round = p.round ?? 0
+  tilt(p.bend[0] - round * 0.5, p.bend[1], p.twist)
+  local(body.waist, body.pelvis, 0, 0.248, 0)
+  if (round) rotate(up, front, round)
+  local(body.chest, body.waist, 0, 0.248, 0)
   solveArm(body, p, 'L', -1)
   solveArm(body, p, 'R', 1)
   local(body.neck, body.chest, 0, 0.065, 0)
@@ -169,8 +233,20 @@ export function solve(p: Pose, body = world): Joints {
   return body
 }
 
-const trunk = ['floor', 'pelvis', 'chest', 'neck', 'head', 'nose'] as const
-const extremities = ['shoulder', 'elbow', 'hand', 'hip', 'knee', 'ankle', 'heel', 'toe'] as const
+const trunk = ['floor', 'pelvis', 'waist', 'chest', 'neck', 'head', 'nose'] as const
+const extremities = [
+  'shoulder',
+  'elbow',
+  'hand',
+  'tip',
+  'thumb',
+  'palm',
+  'hip',
+  'knee',
+  'ankle',
+  'heel',
+  'toe',
+] as const
 
 function perspective(p: Point, out: Point, camera: Camera, c: number, s: number) {
   const depth = p.z * c - p.x * s

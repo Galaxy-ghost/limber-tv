@@ -100,13 +100,8 @@ export function figure(ctx: Canvas, body: Joints, skin: Skin) {
 
   ctx.save()
   if (skin.seated) stool(ctx, body.floor)
-  add(
-    inset(body.pelvis, body.chest, 0.15),
-    inset(body.chest, body.pelvis, 0.19),
-    skin.shirt,
-    skin.torsoWidth,
-    0,
-  )
+  add(inset(body.pelvis, body.waist, 0.3), body.waist, skin.shirt, skin.torsoWidth, 0)
+  add(body.waist, inset(body.chest, body.waist, 0.38), skin.shirt, skin.torsoWidth, 0)
   add(body.L.shoulder, body.R.shoulder, skin.shirt, 1.14, -0.01)
   add(body.neck, body.head, skin.face, 0.75, -0.01)
   add(body.head, body.head, skin.face, 1, 0.04)
@@ -118,13 +113,12 @@ export function figure(ctx: Canvas, body: Joints, skin: Skin) {
     add(l.heel, l.toe, skin.shoe, 1, 0.01)
     add(l.shoulder, l.elbow, color, skin.limbWidth, 0.015)
     add(l.elbow, l.hand, color, skin.limbWidth * 0.85, 0.025)
-    add(
-      l.hand,
-      l.hand,
-      skin.face,
-      l.grip === 'fist' ? 1.18 : 1,
-      Math.max(0.035, (l.elbow.z - l.hand.z) * 0.5 + 0.03),
-    )
+    const near = Math.max(0.035, (l.elbow.z - l.hand.z) * 0.5 + 0.03)
+    const closed = l.grip === 'fist' || l.grip === 'paw'
+    // Light palm, dark back: a turned hand has to be readable on a contact sheet.
+    const flesh = l.palm.z > l.hand.z ? '#f6cfa6' : '#c98a55'
+    add(l.hand, closed ? l.hand : inset(l.hand, l.tip, 0.85), flesh, closed ? 1.2 : 0.8, near)
+    add(l.hand, l.thumb, closed ? flesh : '#a65f35', 0.45, near + (l.thumb.z > l.hand.z ? 0.002 : -0.002))
   }
   parts.sort((a, b) => a.depth - b.depth)
   for (const { a, b, width, color } of parts) {
