@@ -1,0 +1,72 @@
+{
+  "moss-tts-nano-100m-q8_0.gguf": {
+    "url": "https://modelscope.cn/models/audio-cpp/audio.cpp-gguf/resolve/master/MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-q8_0.gguf",
+    "bytes": 193343328,
+    "sha256": "823b0de64f01f1ee9a168356c1199be500d71ec2f769f0183b416c9e6dbc0abc",
+    "licence": "Apache-2.0",
+    "ranges": true
+  },
+  "qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf": {
+    "url": "https://modelscope.cn/models/audio-cpp/audio.cpp-gguf/resolve/master/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+    "bytes": 2817000064,
+    "sha256": "b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057",
+    "licence": "Apache-2.0",
+    "ranges": true
+  },
+  "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf": {
+    "url": "https://modelscope.cn/models/audio-cpp/audio.cpp-gguf/resolve/master/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+    "bytes": 2695186240,
+    "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6",
+    "licence": "Apache-2.0",
+    "ranges": true
+  },
+  "audio.cpp-0.9.9-vulkan-amd64.app.tar.gz": {
+    "url": "https://ghcr.nju.edu.cn/v2/0xshug0/audio.cpp/blobs/sha256:e1de40490af7c6666ed3faedb94b28202d5f710760e7eb195338b7e56203aaab",
+    "bytes": 86483251,
+    "sha256": "e1de40490af7c6666ed3faedb94b28202d5f710760e7eb195338b7e56203aaab",
+    "licence": "Apache-2.0",
+    "ranges": false
+  },
+  "audio.cpp-0.9.9-vulkan-amd64.lib.tar.gz": {
+    "url": "https://ghcr.nju.edu.cn/v2/0xshug0/audio.cpp/blobs/sha256:978ef1f78fe1ace95beb2028ca95903648a3f8da68f629be7fc6581760582a89",
+    "bytes": 22439980,
+    "sha256": "978ef1f78fe1ace95beb2028ca95903648a3f8da68f629be7fc6581760582a89",
+    "licence": "Apache-2.0",
+    "ranges": false
+  },
+  "audio.cpp-0.9.9-cpu-amd64.app.tar.gz": {
+    "url": "https://ghcr.nju.edu.cn/v2/0xshug0/audio.cpp/blobs/sha256:2a60a3feb4758d1cea6575a1928fbc0e2a06e10e99d13e1bdec661d28108842a",
+    "bytes": 86483754,
+    "sha256": "2a60a3feb4758d1cea6575a1928fbc0e2a06e10e99d13e1bdec661d28108842a",
+    "licence": "Apache-2.0",
+    "ranges": false
+  },
+  "audio.cpp-0.9.9-cpu-amd64.lib.tar.gz": {
+    "url": "https://ghcr.nju.edu.cn/v2/0xshug0/audio.cpp/blobs/sha256:ef2235cf46dd52f50f1aee30fdea453f359f175a20472123c4eef077999febc2",
+    "bytes": 8874105,
+    "sha256": "ef2235cf46dd52f50f1aee30fdea453f359f175a20472123c4eef077999febc2",
+    "licence": "Apache-2.0",
+    "ranges": false
+  },
+  "audio.cpp-0.9.9-model_specs.tar.gz": {
+    "url": "https://ghcr.nju.edu.cn/v2/0xshug0/audio.cpp/blobs/sha256:1cf734ce26eeb62d243fcfa482efa208cbae1ef343639f36af51f1d660ea907b",
+    "bytes": 190831,
+    "sha256": "1cf734ce26eeb62d243fcfa482efa208cbae1ef343639f36af51f1d660ea907b",
+    "licence": "Apache-2.0",
+    "ranges": false
+  },
+  "sense-voice.int8.onnx": {
+    "url": "https://modelscope.cn/models/pengzhendong/sherpa-onnx-sense-voice-zh-en-ja-ko-yue/resolve/master/model.int8.onnx",
+    "bytes": 239233841,
+    "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51",
+    "licence": "FunASR Model License",
+    "ranges": true
+  },
+  "sense-voice.tokens.txt": {
+    "url": "https://modelscope.cn/models/pengzhendong/sherpa-onnx-sense-voice-zh-en-ja-ko-yue/resolve/master/tokens.txt",
+    "bytes": 315894,
+    "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc",
+    "licence": "FunASR Model License",
+    "ranges": true
+  }
+}
