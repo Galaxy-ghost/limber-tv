@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 
@@ -52,8 +52,24 @@ function check(f, m) {
   if (!valid) process.exitCode = 1
 }
 
+// The app shows a cover inside a round flower, so only the middle square of the picture counts.
+function square(f, m) {
+  const { stderr } = spawnSync(
+    'ffmpeg',
+    ['-ss', String(f.at), '-i', m.url, '-t', '4', '-vf', 'cropdetect=20:2:0', '-an', '-f', 'null', '-'],
+    { timeout: 90000, encoding: 'utf8' },
+  )
+  // A night scene can be too dark to tell from black bars.
+  const found = stderr.match(/crop=\d+:\d+:\d+:\d+/g)
+  if (!found) return "crop='min(iw,ih)':'min(iw,ih)',scale=640:640"
+  const [w, h, x, y] = found.at(-1).slice(5).split(':').map(Number)
+  const side = Math.min(w, h)
+  return `crop=${side}:${side}:${x + (w - side) / 2}:${y + (h - side) / 2},scale=640:640`
+}
+
 function cover(f, m) {
-  for (const quality of [80, 64, 48, 32, 20, 10, 2]) {
+  const filter = square(f, m)
+  for (const quality of [80, 64, 48, 32, 20, 10]) {
     const image = execFileSync(
       'ffmpeg',
       [
@@ -68,7 +84,7 @@ function cover(f, m) {
         '-frames:v',
         '1',
         '-vf',
-        'scale=640:-2',
+        filter,
         '-c:v',
         'libwebp',
         '-quality',
@@ -80,13 +96,13 @@ function cover(f, m) {
       { timeout: 90000 },
     )
     if (image.length === 0) throw Error('No frame')
-    if (image.length > 30000) continue
+    if (image.length > 40000) continue
     mkdirSync('public/covers', { recursive: true })
     writeFileSync(`public/covers/${f.id}.webp`, image)
     console.log(`OK ${image.length} bytes`)
     return
   }
-  throw Error('Cover exceeds 30 KB')
+  throw Error('Cover exceeds 40 KB')
 }
 
 const helper = spawn('go', ['run', './cmd/films'], { cwd: 'server', stdio: ['pipe', 'pipe', 'inherit'] })

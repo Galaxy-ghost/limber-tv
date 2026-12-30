@@ -65,6 +65,7 @@ func (s *filmStore) monitor() {
 		return
 	}
 	for {
+		checked := time.Now().Unix()
 		online := media.RecentResponse() || reachable(hosts)
 		s.Lock()
 		if online == s.offline {
@@ -74,12 +75,9 @@ func (s *filmStore) monitor() {
 		}
 		s.Unlock()
 		time.Sleep(2 * time.Second)
-		// An idle, connected household needs no probes. After an offline
-		// boot, still let the preview queue resume without a TV request.
-		for idle := 0; time.Since(time.Unix(s.active.Load(), 0)) > 10*time.Second; idle++ {
-			if !online && idle >= 30 {
-				break
-			}
+		// One probe answers one request from the TV. After an offline boot,
+		// still let the preview queue resume without a request.
+		for idle := 0; s.active.Load() <= checked && (online || idle < 10); idle++ {
 			time.Sleep(time.Second)
 		}
 	}

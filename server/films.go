@@ -85,6 +85,9 @@ func newFilms(videos videoLibrary) *filmStore {
 	return s
 }
 
+// Playing a film finds a dead link at once. This only keeps the list honest.
+const recheck = 7 * 24 * time.Hour
+
 var filmID = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
 func (s *filmStore) load() error {
@@ -135,7 +138,7 @@ func (s *filmStore) load() error {
 			if r := loadReel(s.dir, f.key, s.limit); r != nil {
 				f.reel = r
 				if r.Checked > 0 && r.Source >= 0 && r.Source < len(f.Sources) {
-					f.next = time.Unix(r.Checked, 0).Add(24 * time.Hour)
+					f.next = time.Unix(r.Checked, 0).Add(recheck)
 					f.source = r.Source
 				}
 				keep[r.Name], keep[filepath.Base(r.index)] = true, true
@@ -326,7 +329,7 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 			s.publish()
 			return
 		}
-		f.next = time.Now().Add(24 * time.Hour)
+		f.next = time.Now().Add(recheck)
 		f.expires = time.Now().Add(90 * time.Minute)
 		if f.gone {
 			f.gone = false
@@ -460,7 +463,9 @@ func (p *playback) ReadAt(buf []byte, off int64) (int, error) {
 		i := int(off / chunk)
 		if f.readers[p] != i {
 			f.readers[p] = i
-			s.active.Store(time.Now().Unix())
+			if !r.complete() {
+				s.active.Store(time.Now().Unix())
+			}
 			s.notify()
 		}
 		for r.Have[i] == 0 {
