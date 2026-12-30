@@ -33,7 +33,6 @@ if (!name)
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 async function loadRoutine() {
-  if (name === 'demo') return (await import('../src/routines/demo.ts')).demo
   if (Object.hasOwn(routines, name)) return routines[name]
   const file = existsSync(name) ? resolve(name) : join(root, 'src/routines', `${name}.ts`)
   const module = await import(pathToFileURL(file).href)

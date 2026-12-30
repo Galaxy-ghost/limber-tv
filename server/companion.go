@@ -41,6 +41,7 @@ type choice struct {
 type answer struct {
 	Say     string   `json:"say"`
 	Choices []choice `json:"choices"`
+	urgent  bool
 }
 
 // What the browser gets. The model's own JSON has no voice links, so it cannot invent one.
@@ -49,10 +50,16 @@ type spokenChoice struct {
 	Voice string `json:"voice,omitempty"`
 }
 
+type spokenLine struct {
+	Text string `json:"text"`
+	URL  string `json:"url"`
+}
+
 type spokenAnswer struct {
 	Say     string         `json:"say"`
-	Voice   []string       `json:"voice,omitempty"`
+	Voice   []spokenLine   `json:"voice,omitempty"`
 	Choices []spokenChoice `json:"choices"`
+	Urgent  bool           `json:"urgent,omitempty"`
 }
 
 func (v *voice) read(reply answer) spokenAnswer {
@@ -60,7 +67,7 @@ func (v *voice) read(reply answer) spokenAnswer {
 	for i, item := range reply.Choices {
 		choices[i] = spokenChoice{item, v.link(item.Text)}
 	}
-	return spokenAnswer{reply.Say, v.links(reply.Say), choices}
+	return spokenAnswer{reply.Say, v.links(reply.Say), choices, reply.urgent}
 }
 
 func strictJSON(data []byte, v any) bool {

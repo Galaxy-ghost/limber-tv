@@ -81,7 +81,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
   cursor.setAttribute('aria-hidden', 'true')
   let menuEra = -1,
     lastFocus = -2,
-    lastChoices: Menu['choices'] | null = null,
+    lastChoices = '',
     lastStart = false
   let nameEra = -1,
     lastPosition = -1,
@@ -191,10 +191,11 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const list = made?.list
       const choices = (list && menu?.choices) || null
       const focus = menu ? menu.focus : -1
-      if (menuEra === era && lastFocus === focus && lastChoices === choices && lastStart === start) return
+      const texts = choices ? choices.map((item) => item.text).join('\n') : ''
+      if (menuEra === era && lastFocus === focus && lastChoices === texts && lastStart === start) return
       menuEra = era
       lastFocus = focus
-      lastChoices = choices
+      lastChoices = texts
       lastStart = start
       const startLit = start && focus < 0
       words.start.node.style.transform = startLit ? 'scale(1.22)' : 'none'

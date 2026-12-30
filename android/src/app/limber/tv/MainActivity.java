@@ -1,6 +1,8 @@
 package app.limber.tv;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -16,6 +18,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
@@ -36,12 +39,16 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private static final String TAG = "LimberTV";
     private static final long SERVER_TIMEOUT_MS = 3000L;
+    /** Once the page has arrived, how long an old TV may take to start its script. */
+    private static final long START_TIMEOUT_MS = 10000L;
+    private static final long START_CHECK_MS = 200L;
     private static final int CLOTH_RED = 0xFFA80A24;
 
     private static final int STATE_TRYING_SERVER = 0;
     private static final int STATE_LOADING_BUNDLED = 1;
     private static final int STATE_READY_SERVER = 2;
     private static final int STATE_READY_BUNDLED = 3;
+    private static final int STATE_STARTING_SERVER = 4;
 
     private FrameLayout root;
     private WebView webView;
@@ -210,6 +217,7 @@ public final class MainActivity extends Activity {
         configureSettings(view.getSettings());
         view.setWebChromeClient(new LimberChromeClient());
         view.setWebViewClient(new LimberWebViewClient(this));
+        view.addJavascriptInterface(new Records(this), "limberShell");
 
         root.addView(view, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -274,15 +282,41 @@ public final class MainActivity extends Activity {
         }
         Uri uri = Uri.parse(url);
         if (loadState == STATE_TRYING_SERVER && isServerUri(uri)) {
+            loadState = STATE_STARTING_SERVER;
             mainHandler.removeCallbacks(serverTimeout);
-            loadState = STATE_READY_SERVER;
-            view.setVisibility(View.VISIBLE);
-            view.requestFocus();
+            mainHandler.postDelayed(serverTimeout, START_TIMEOUT_MS);
+            awaitStart(view);
         } else if (loadState == STATE_LOADING_BUNDLED && AssetServer.isBundledOrigin(uri)) {
             loadState = STATE_READY_BUNDLED;
             view.setVisibility(View.VISIBLE);
             view.requestFocus();
         }
+    }
+
+    /** A page whose script never arrives stays blank, so the page itself has to say that it runs. */
+    private void awaitStart(WebView view) {
+        if (view != webView || loadState != STATE_STARTING_SERVER) {
+            return;
+        }
+        view.evaluateJavascript("window.limberAtHome === true", value -> {
+            if (view != webView || loadState != STATE_STARTING_SERVER) {
+                return;
+            }
+            if (!"true".equals(value)) {
+                mainHandler.postDelayed(() -> awaitStart(view), START_CHECK_MS);
+                return;
+            }
+            mainHandler.removeCallbacks(serverTimeout);
+            loadState = STATE_READY_SERVER;
+            view.setVisibility(View.VISIBLE);
+            view.requestFocus();
+        });
+    }
+
+    private boolean onServer() {
+        return loadState == STATE_TRYING_SERVER
+            || loadState == STATE_STARTING_SERVER
+            || loadState == STATE_READY_SERVER;
     }
 
     private boolean isAllowedNavigation(Uri uri) {
@@ -292,8 +326,7 @@ public final class MainActivity extends Activity {
         if (AssetServer.isBundledOrigin(uri)) {
             return true;
         }
-        return (loadState == STATE_TRYING_SERVER || loadState == STATE_READY_SERVER)
-            && isServerUri(uri);
+        return onServer() && isServerUri(uri);
     }
 
     private boolean isServerUri(Uri uri) {
@@ -417,6 +450,26 @@ public final class MainActivity extends Activity {
             : lowerScheme + "://" + lowerHost + ":" + port;
     }
 
+    /** The home server and the bundled copy are two origins to a WebView. Their records meet here. */
+    private static final class Records {
+        private static final String KEY = "records";
+        private final SharedPreferences store;
+
+        Records(Context context) {
+            store = context.getSharedPreferences("limber", Context.MODE_PRIVATE);
+        }
+
+        @JavascriptInterface
+        public String load() {
+            return store.getString(KEY, "");
+        }
+
+        @JavascriptInterface
+        public void save(String json) {
+            store.edit().putString(KEY, json).apply();
+        }
+    }
+
     private static final class LimberChromeClient extends WebChromeClient {
         @Override
         public boolean onCreateWindow(
@@ -474,7 +527,7 @@ public final class MainActivity extends Activity {
             if (view != host.webView || !request.isForMainFrame()) {
                 return;
             }
-            if (host.loadState == STATE_TRYING_SERVER || host.loadState == STATE_READY_SERVER) {
+            if (host.onServer()) {
                 host.fallbackToBundled();
             } else {
                 host.loadBundled();
@@ -501,8 +554,7 @@ public final class MainActivity extends Activity {
             if (view != host.webView || !request.isForMainFrame()) {
                 return;
             }
-            if (errorResponse.getStatusCode() >= 400
-                && (host.loadState == STATE_TRYING_SERVER || host.loadState == STATE_READY_SERVER)) {
+            if (errorResponse.getStatusCode() >= 400 && host.onServer()) {
                 host.fallbackToBundled();
             }
         }
@@ -512,8 +564,7 @@ public final class MainActivity extends Activity {
             WebView view, SslErrorHandler handler, SslError error
         ) {
             handler.cancel();
-            if (view == host.webView
-                && (host.loadState == STATE_TRYING_SERVER || host.loadState == STATE_READY_SERVER)) {
+            if (view == host.webView && host.onServer()) {
                 host.fallbackToBundled();
             }
         }

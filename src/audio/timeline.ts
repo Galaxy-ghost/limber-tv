@@ -32,8 +32,7 @@ export class Timeline {
 
   changeBpm(at: number, bpm: number): void {
     const beat = this.beatAt(at)
-    const past = this.segments.filter((segment) => segment.at < at)
-    this.segments = [...past.slice(-2), { at, beat, bpm }]
+    this.segments = [...this.segments.filter((segment) => segment.at < at), { at, beat, bpm }]
   }
 
   delay(seconds: number): void {

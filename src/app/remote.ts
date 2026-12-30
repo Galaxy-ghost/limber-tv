@@ -16,6 +16,11 @@ const names = new Map<string, Key>([
   ['MediaPlayPause', 'toggle'],
   ['MediaPlay', 'play'],
   ['MediaPause', 'pause'],
+  ['MediaStop', 'back'],
+  ['MediaTrackNext', 'right'],
+  ['MediaTrackPrevious', 'left'],
+  ['MediaFastForward', 'right'],
+  ['MediaRewind', 'left'],
 ])
 const codes: Record<number, Key> = {
   4: 'back',

@@ -484,11 +484,6 @@
     "text": "I can’t talk just now. Let’s move, and chat later.",
     "seed": 1
   },
-  "en/ui-ready": {
-    "key": "3de5ec34f093d091",
-    "text": "Ready. Follow me.",
-    "seed": 1
-  },
   "en/ui-rest-1": {
     "key": "45a9f029b7c79afa",
     "text": "Rest here, and breathe.",
@@ -528,11 +523,6 @@
     "key": "2ec616320fc9a6ef",
     "text": "Stand up",
     "seed": 1
-  },
-  "en/ui-start": {
-    "key": "e1bc6c8ef3003e3f",
-    "text": "Press OK to begin.",
-    "seed": 2
   },
   "en/ui-talk": {
     "key": "cf7a6a5992ffe344",
@@ -1024,11 +1014,6 @@
     "text": "いまは、うまく話せません。少し動いて、またあとで。",
     "seed": 1
   },
-  "ja/ui-ready": {
-    "key": "56b482511505c6ca",
-    "text": "さあ、いっしょに。",
-    "seed": 1
-  },
   "ja/ui-rest-1": {
     "key": "b3fcfedda65bcae2",
     "text": "ひと休み。楽に息をして。",
@@ -1068,11 +1053,6 @@
     "key": "da3c1e119285c80e",
     "text": "立ってする",
     "seed": 2
-  },
-  "ja/ui-start": {
-    "key": "019f4f021b4d3d00",
-    "text": "オーケーで、はじめます。",
-    "seed": 1
   },
   "ja/ui-talk": {
     "key": "89226518c5383521",
@@ -1564,11 +1544,6 @@
     "text": "我现在说不上话。先动一动，等会再聊。",
     "seed": 4
   },
-  "zh/ui-ready": {
-    "key": "74022180994a6138",
-    "text": "预备，跟我来。",
-    "seed": 1
-  },
   "zh/ui-rest-1": {
     "key": "d16e95d6219716c8",
     "text": "歇一歇，喘口气。",
@@ -1608,11 +1583,6 @@
     "key": "a2bf99c3161a6450",
     "text": "站着练",
     "seed": 1
-  },
-  "zh/ui-start": {
-    "key": "0d1d7645d52f3214",
-    "text": "按 OK，开始。",
-    "seed": 2
   },
   "zh/ui-talk": {
     "key": "ccd5b4997df5b3a9",

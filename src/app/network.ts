@@ -18,9 +18,14 @@ function request(url: string, body: string | null, receive: (data: unknown) => v
   return () => xhr.abort()
 }
 
+/** What the server offers may change while the TV stays on. A server that does not answer changes nothing. */
 export function discover(send: (event: Event) => void) {
-  request('/api/companion', null, (data) => send({ type: 'companion', on: fields(data).on === true }))
-  request('/api/videos', null, (data) => send({ type: 'videos', videos: videos(data) }))
+  request('/api/companion', null, (data) => {
+    if (data) send({ type: 'companion', on: fields(data).on === true })
+  })
+  request('/api/videos', null, (data) => {
+    if (data) send({ type: 'videos', videos: videos(data) })
+  })
 }
 
 export function ask(talk: Talk, records: Records, send: (event: Event) => void) {

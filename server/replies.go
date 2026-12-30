@@ -15,7 +15,9 @@ const prompt = `你是舒活广场上陪人说话的豆包。像同辈老友坐�
 例子：{"say":"来啦！是想聊两句，还是想动一动？","choices":[{"text":"我想听个笑话"},{"text":"我想坐着拍手","start":{"routine":"clap","seated":true}},{"text":"陪我聊聊天"}]}`
 
 var (
-	emergency  = regexp.MustCompile(`胸.{0,3}[疼痛]|[突忽]然.{0,6}(没劲|沒勁|无力|無力|没力|沒力|使不上力)|[说說][话話].{0,5}(不清|含糊|大舌头|大舌頭)|口齿不清|口齒不清|言[语語]含糊|摔[跤倒伤傷了]|跌倒|跌了`)
+	emergency = regexp.MustCompile(`胸.{0,3}[疼痛闷悶]|[喘透]不[上过過]|[突忽]然.{0,6}(没劲|沒勁|无力|無力|没力|沒力|使不上力|抬不起|动不了|動不了|看不[见見清])|[突忽]然.{0,4}[说說]不出[话話]|[说說][话話].{0,5}(不清|含糊|大舌头|大舌頭)|口齿不清|口齒不清|言[语語]含糊|嘴.{0,2}歪|摔[跤倒伤傷了到]|跌[倒了到]|[晕暈昏]倒`)
+	// Said about something that did not happen, or that is being guarded against.
+	unharmed   = regexp.MustCompile(`(没有?|沒有?|不|别|別|防止?|[预預]防|避免|怕)(胸.{0,3}[疼痛闷悶]|摔[跤倒]|跌倒|[晕暈昏]倒)`)
 	identity   = regexp.MustCompile(`你是[谁誰]|你.{0,4}(真人|机器人|機器人|人[吗嗎]|人工智能|AI)`)
 	scam       = regexp.MustCompile(`[转轉][账帳賬钱錢]|[汇匯]款|[验驗][证證][码碼]|中[奖獎]|[骗騙]子|[诈詐][骗騙]`)
 	spoken     = regexp.MustCompile(`^[\p{Han}AI0-9 ，。？！、…「」“”‘’～；：,.!?]+$`)
@@ -35,6 +37,7 @@ func (a answer) valid() bool {
 		return false
 	}
 	seen := make(map[string]bool)
+	starts := 0
 	for _, item := range a.Choices {
 		if !validText(item.Text, 12) || seen[item.Text] {
 			return false
@@ -43,52 +46,132 @@ func (a answer) valid() bool {
 		if item.Start == nil {
 			continue
 		}
-		if item.Start.Seated == nil {
-			return false
-		}
-		switch item.Start.Routine {
-		case "chair":
-			if !*item.Start.Seated {
-				return false
-			}
-		case "jiamusi", "baduanjin", "taichi", "yangko", "animals", "clap", "neck":
-		default:
+		starts++
+		_, known := routines[item.Start.Routine]
+		if starts > 1 || !known || item.Start.Seated == nil || (item.Start.Routine == "chair" && !*item.Start.Seated) {
 			return false
 		}
 	}
 	return true
 }
 
-func line(say, a, b, c string) answer {
-	return answer{say, []choice{{Text: a}, {Text: b}, {Text: c}}}
+var routines = map[string][2]string{
+	"jiamusi":   {"佳木斯快乐舞步", "佳木斯快樂舞步"},
+	"baduanjin": {"八段锦", "八段錦"},
+	"taichi":    {"太极", "太極"},
+	"yangko":    {"秧歌", "秧歌"},
+	"animals":   {"五禽戏", "五禽戲"},
+	"clap":      {"拍手操", "拍手操"},
+	"neck":      {"肩颈操", "肩頸操"},
+	"chair":     {"椅上操", "椅子操"},
 }
 
-func safetyReply(c conversation) (answer, bool) {
-	for i := len(c.Turns) - 1; i >= 0; i-- {
-		t := c.Turns[i]
-		if t.From != "me" {
+// settled takes the wording of a button that starts a routine away from the model, so that it can only say
+// what it does. After an emergency no button starts one.
+func (a answer) settled(c conversation) answer {
+	choices := make([]choice, len(a.Choices))
+	for i, item := range a.Choices {
+		choices[i] = item
+		if item.Start == nil {
 			continue
 		}
-		text := strings.Join(strings.Fields(t.Text), "")
-		if emergency.MatchString(text) {
-			if c.Script == "hant" {
-				return line("先別動，馬上打120叫救護車，立刻聯絡家人。", "我這就打120", "我請身邊人幫忙", "我馬上聯絡家人"), true
-			}
-			return line("先别动，马上打120叫救护车，立刻联系家人。", "我这就打120", "我请身边人帮忙", "我马上联系家人"), true
+		if c.alarmed() {
+			choices[i].Start = nil
+			continue
 		}
-		if scam.MatchString(text) {
-			if c.Script == "hant" {
-				return line("當心受騙！別轉帳，別給驗證碼，先找家人核實。", "我不轉帳", "我問問家人", "換個話題吧"), true
-			}
-			return line("当心受骗！别转账，别给验证码，先找家人核实。", "我不转账", "我问问家人", "换个话题吧"), true
+		name := routines[item.Start.Routine][0]
+		verb := "站着练"
+		if *item.Start.Seated {
+			verb = "坐着练"
 		}
-		if identity.MatchString(text) {
-			if c.Script == "hant" {
-				return line("我是豆包，陪你聊天的人工智慧。想聊什麼呀？", "聊聊家常吧", "給我講個笑話", "說說廣場上的事"), true
-			}
-			return line("我是豆包，陪你聊天的人工智能。想聊什么呀？", "聊聊家常吧", "给我讲个笑话", "说说广场上的事"), true
+		if c.Script == "hant" {
+			name = routines[item.Start.Routine][1]
+			verb = strings.Replace(verb, "着练", "著練", 1)
 		}
-		break
+		choices[i].Text = verb + name
+	}
+	a.Choices = choices
+	return a
+}
+
+func line(say, a, b, c string) answer {
+	return answer{Say: say, Choices: []choice{{Text: a}, {Text: b}, {Text: c}}}
+}
+
+func harmed(text string) bool {
+	return emergency.MatchString(unharmed.ReplaceAllString(strings.Join(strings.Fields(text), ""), ""))
+}
+
+// alarmed tells whether an emergency came up anywhere in the talk.
+func (c conversation) alarmed() bool {
+	for _, t := range c.Turns {
+		if t.From == "me" && harmed(t.Text) || t.From == "friend" && urgentWords(t.Text) {
+			return true
+		}
+	}
+	return false
+}
+
+// An urgent talk stays here, away from the model, until the person says it was a mistake.
+type urgentLines struct{ hans, hant answer }
+
+func (u urgentLines) in(script string) answer {
+	reply := u.hans
+	if script == "hant" {
+		reply = u.hant
+	}
+	reply.urgent = true
+	return reply
+}
+
+func (u urgentLines) said(text string) bool { return text == u.hans.Say || text == u.hant.Say }
+
+// Older turns are cut off, so what the friend said last has to carry the alarm.
+func urgentWords(text string) bool { return callForHelp.said(text) || waitForHelp.said(text) }
+
+const (
+	mistakenHans = "没事，是说错了"
+	mistakenHant = "沒事，是說錯了"
+)
+
+var (
+	callForHelp = urgentLines{
+		line("先别动，马上打120叫救护车，立刻联系家人。", "我这就打120", "我请身边人帮忙", mistakenHans),
+		line("先別動，馬上打120叫救護車，立刻聯絡家人。", "我這就打120", "我請身邊人幫忙", mistakenHant),
+	}
+	waitForHelp = urgentLines{
+		line("坐下或躺下别动，等人来。手机放手边，门别反锁。", "我再打一次120", "有人在陪我了", mistakenHans),
+		line("坐下或躺下別動，等人來。手機放手邊，門別反鎖。", "我再打一次120", "有人在陪我了", mistakenHant),
+	}
+)
+
+func safetyReply(c conversation) (answer, bool) {
+	urgent := false
+	latest := ""
+	for _, t := range c.Turns {
+		if t.From == "friend" {
+			urgent = urgentWords(t.Text)
+			continue
+		}
+		latest = t.Text
+		urgent = harmed(latest) || urgent && latest != mistakenHans && latest != mistakenHant
+	}
+	text := strings.Join(strings.Fields(latest), "")
+	switch {
+	case urgent && harmed(latest):
+		return callForHelp.in(c.Script), true
+	case urgent:
+		return waitForHelp.in(c.Script), true
+	case scam.MatchString(text):
+		if c.Script == "hant" {
+			return line("當心受騙！別轉帳，別給驗證碼，先找家人核實。", "我不轉帳", "我問問家人", "換個話題吧"), true
+		}
+		return line("当心受骗！别转账，别给验证码，先找家人核实。", "我不转账", "我问问家人", "换个话题吧"), true
+	case identity.MatchString(text):
+		if c.Script == "hant" {
+			return line("我是豆包，陪你聊天的人工智慧。想聊什麼呀？", "聊聊家常吧", "給我講個笑話", "說說廣場上的事"), true
+		}
+		return line("我是豆包，陪你聊天的人工智能。想聊什么呀？", "聊聊家常吧", "给我讲个笑话", "说说广场上的事"), true
 	}
 	return answer{}, false
 }

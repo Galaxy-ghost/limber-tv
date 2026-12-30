@@ -54,21 +54,22 @@ func (v *voice) link(text string) string {
 }
 
 // links gives one link per sentence, so the first is heard while the next is still being made.
-func (v *voice) links(text string) []string {
+func (v *voice) links(text string) []spokenLine {
 	if v == nil {
 		return nil
 	}
-	var links []string
+	var links []spokenLine
+	add := func(sentence string) { links = append(links, spokenLine{sentence, v.link(sentence)}) }
 	start := 0
 	for i, r := range text {
 		end := i + len(string(r))
 		if strings.ContainsRune("。！？!?…", r) && end-start >= len("一二三四") {
-			links = append(links, v.link(strings.TrimSpace(text[start:end])))
+			add(strings.TrimSpace(text[start:end]))
 			start = end
 		}
 	}
 	if rest := strings.TrimSpace(text[start:]); strings.Trim(rest, "。！？!?…”」’") != "" {
-		links = append(links, v.link(rest))
+		add(rest)
 	}
 	return links
 }

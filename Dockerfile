@@ -1,4 +1,8 @@
-FROM docker.io/library/node:24-alpine AS web
+# Where Docker Hub or npm cannot be reached, .env names a mirror. The lock file still checks every package.
+ARG HUB=docker.io
+FROM ${HUB}/library/node:24-alpine AS web
+ARG NPM_REGISTRY=https://registry.npmjs.org
+ENV npm_config_registry=${NPM_REGISTRY}
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm pkg delete devDependencies.@biomejs/biome devDependencies.typescript devDependencies.@types/node \
@@ -8,7 +12,7 @@ COPY src/ src/
 COPY public/ public/
 RUN node build.mjs
 
-FROM docker.io/library/golang:1.27-alpine AS build
+FROM ${HUB}/library/golang:1.27-alpine AS build
 WORKDIR /app/server
 COPY server/ ./
 COPY --from=web /app/server/web ./web

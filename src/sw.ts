@@ -24,7 +24,23 @@ function store(cache: Cache, url: string) {
 // A failed download or mixed release rejects the install, which leaves the active worker and its cache in place.
 worker.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(cacheName).then((cache) => Promise.all(Object.keys(files).map((url) => store(cache, url)))),
+    caches
+      .open(cacheName)
+      .then((cache) =>
+        Promise.all(
+          Object.keys(files).map((url) =>
+            store(cache, url).then(
+              () => null,
+              (error: unknown) => error,
+            ),
+          ),
+        ),
+      )
+      .then((failures) => {
+        const failure = failures.find(Boolean)
+        if (!failure) return
+        return caches.delete(cacheName).then(() => Promise.reject(failure))
+      }),
   )
 })
 

@@ -227,6 +227,7 @@ function play(scene: Scene, w: number, h: number): Composition {
     return made
   }
   if (care) {
+    if (phase === 'ready') made.words.cue = beside('title', prose(text(90, 20, 'top', 72, 48, width, 3)))
     made.words.count = text(76, h - 40, 'bottom', 520, 520, 420, 1)
     made.words.note = text(90, h - 500, 'bottom', 78, 56, width, 2)
     if (!resting) return made
@@ -365,6 +366,7 @@ function playTall(scene: Scene, w: number, h: number): Composition {
   }
   const foot = h - 170
   if (care) {
+    if (phase === 'ready') made.words.cue = beside('title', prose(text(70, 18, 'top', 72, 56, 940, 2)))
     made.words.count = text(70, h - 40, 'bottom', 420, 420, 400, 1)
     made.words.note = text(400, h - 100, 'bottom', 84, 60, 620, 3)
     if (phase !== 'resting') return made

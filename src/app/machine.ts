@@ -25,6 +25,8 @@ export interface Talk {
   at: 'talk'
   turns: readonly Turn[]
   answer: Answer | null | 'waiting'
+  /** The urgent words this turn follows, to go back to when no answer comes. */
+  urgent: Answer | null
   focus: number
 }
 interface List {
@@ -192,7 +194,7 @@ function enterSquare(state: State, screen: Square): State {
         },
       }
     case 'talk':
-      return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', focus: -1 } }
+      return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
   }
 }
 
@@ -203,7 +205,7 @@ function respond(state: State, talk: Talk): State {
     const routine = state.routines[state.center] ?? state.routines[0]
     if (focus === 2) return { ...state, screen: square() }
     if (focus === 1 && routine) return start(state, routine, true)
-    return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', focus: -1 } }
+    return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
   }
   const reply = answer.choices[focus]
   if (!reply) return state
@@ -216,7 +218,8 @@ function respond(state: State, talk: Talk): State {
     { from: 'friend', text: answer.say },
     { from: 'me', text: reply.text },
   ]
-  return { ...state, screen: { at: 'talk', turns, answer: 'waiting', focus: -1 } }
+  const urgent = answer.urgent ? answer : null
+  return { ...state, screen: { at: 'talk', turns, answer: 'waiting', urgent, focus: -1 } }
 }
 
 function leaveFilm(state: State, film: Film, ended: boolean): State {
@@ -414,17 +417,21 @@ export function reduce(state: State, event: Event, now: number): State {
       return { ...state, records: { ...state.records, flowers } }
     }
     case 'companion':
-      return { ...state, companion: event.on }
-    case 'videos':
-      return event.videos.length && !state.videos.length
-        ? { ...state, videos: event.videos, stops: [...state.stops, 'cinema'] }
-        : state
+      return event.on === state.companion ? state : { ...state, companion: event.on }
+    case 'videos': {
+      const { videos } = event
+      if (screen.at === 'list' || screen.at === 'film') return state
+      if (JSON.stringify(videos) === JSON.stringify(state.videos)) return state
+      const stops: StopId[] = state.routines.map((r) => r.id)
+      if (videos.length) stops.push('cinema')
+      return { ...state, videos, stops, center: Math.min(state.center, stops.length - 1) }
+    }
     case 'answer': {
       if (screen.at !== 'talk' || screen.turns !== event.turns || screen.answer !== 'waiting') return state
       const answer = event.answer?.choices.some((c) => c.start && !state.stops.includes(c.start.routine))
         ? null
         : event.answer
-      return { ...state, screen: { ...screen, answer, focus: 0 } }
+      return { ...state, screen: { ...screen, answer: answer ?? screen.urgent, focus: 0 } }
     }
     case 'position':
       return screen.at === 'film'

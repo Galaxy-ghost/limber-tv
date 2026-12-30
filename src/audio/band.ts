@@ -26,11 +26,10 @@ export interface Band {
   setBpm(bpm: number): void
   /** The beat being heard right now. Stands still while paused or while the page is hidden. */
   beat(): number
-  /** Settles when the clip ends, is replaced or cannot be played. */
-  say(url: string): Promise<void>
+  /** Settles when the clip ends or is replaced, with false when it cannot be played. */
+  say(url: string): Promise<boolean>
   /** Call after `pause`. */
   cheer(): void
-  tick(): void
   /** Pauses the tune and stops the voice and every lingering sound at once. `play` and `resume` work as usual after it. */
   silence(): void
 }
@@ -51,8 +50,6 @@ const REOPEN_EVERY = 10
 /** Used where the browser does not report the delay of the output. Typical for an HDMI TV. */
 const UNREPORTED_LATENCY = 0.04
 const MAX_LATENCY = 0.5
-
-const TICK: NoteEvent = { beat: 0, beats: 0.2, on: 'drums', note: 7, gain: 0.3 }
 
 const CHEER: readonly NoteEvent[] = [
   { beat: 0, beats: 3, on: 'pad', note: 50, gain: 0.5 },
@@ -185,40 +182,37 @@ class LiveBand implements Band {
     return this.state.timeline.beatAt(wallTime())
   }
 
-  say(url: string): Promise<void> {
+  say(url: string): Promise<boolean> {
     this.endClip()
     return new Promise((resolve) => {
       let source: AudioBufferSourceNode | null = null
       let ended = false
-      const end = () => {
+      const settle = (played: boolean) => {
         if (ended) return
         ended = true
         source?.stop()
         this.duck(false)
-        resolve()
+        resolve(played)
       }
+      const end = () => settle(true)
       this.endClip = end
       fetchBytes(url)
         .then(decode)
         .then((clip) => {
           if (ended) return
-          if (!this.device) return end()
+          if (!this.device) return settle(false)
           this.duck(true)
           source = this.device.ensemble.speak(clip, this.device.context.currentTime + 0.08)
           source.onended = end
           // A device that has stopped never reports the end of a clip.
           setTimeout(end, (clip.duration + 1) * 1000)
         })
-        .catch(end)
+        .catch(() => settle(false))
     })
   }
 
   cheer(): void {
     this.playNow(CHEER, CHEER_SECONDS_PER_BEAT)
-  }
-
-  tick(): void {
-    this.playNow([TICK], 1)
   }
 
   silence(): void {

@@ -29,6 +29,7 @@ function run(root: HTMLElement) {
   let lastFrame = now
   let lastWall = Date.now()
   let savedAt = now
+  let askedAt = Number.NEGATIVE_INFINITY
   let dirty = true
 
   function persist(time: number) {
@@ -117,8 +118,15 @@ function run(root: HTMLElement) {
     lastFrame = time
     lastWall = wall
     try {
-      if (suspended) send({ type: 'sleep' })
+      if (suspended) {
+        send({ type: 'sleep' })
+        askedAt = Number.NEGATIVE_INFINITY
+      }
       const { screen } = state
+      if (screen.at === 'square' && time - askedAt > 60000) {
+        askedAt = time
+        discover(send)
+      }
       if (checkDay) {
         day = localDay(new Date(wall))
       }
@@ -139,7 +147,6 @@ function run(root: HTMLElement) {
   const remember = flowerBook(state.records.flowers, (days) => send({ type: 'flowers', days }))
   if (stored.pending !== state.records.pending) persist(now)
   sound.sync(null, state)
-  discover(send)
 }
 
 const app = document.getElementById('app')

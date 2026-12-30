@@ -35,7 +35,10 @@ function synthesis() {
 export function music(band: Band) {
   const synth = synthesis()
   let language = 'zh'
-  const say = speaker((line) => ('url' in line ? band.say(line.url) : synth.speak(line.text, language)))
+  const say = speaker(async ({ url, text }) => {
+    if (url && (await band.say(url))) return
+    if (text) await synth.speak(text, language)
+  })
 
   function silence() {
     say([])
@@ -74,7 +77,7 @@ export function music(band: Band) {
     if (!lines) return
     say(lines)
     // The next sentence is made while the first one is heard. The browser's cache hands it over.
-    for (const line of lines.slice(1)) if ('url' in line) void fetch(line.url).catch(() => {})
+    for (const { url } of lines.slice(1)) if (url) void fetch(url).catch(() => {})
   }
   return { sync, silence }
 }

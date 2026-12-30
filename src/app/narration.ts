@@ -2,14 +2,18 @@ import type { Answer } from './companion.ts'
 import { cue } from './dance.ts'
 import { actions, focus, type State } from './machine.ts'
 
-export type Line = { url: string } | { text: string }
+/** A clip, words for the TV's own voice, or a clip with the words to fall back on. */
+export interface Line {
+  url?: string
+  text?: string
+}
 
 function aloud(item: { text: string; voice?: string }): Line {
-  return item.voice ? { url: item.voice } : { text: item.text }
+  return { text: item.text, url: item.voice }
 }
 
 function answered(answer: Answer, care: boolean): Line[] {
-  const said: Line[] = answer.voice.length ? answer.voice.map((url) => ({ url })) : [{ text: answer.say }]
+  const said: Line[] = answer.voice.length ? answer.voice.slice() : [{ text: answer.say }]
   const first = answer.choices[0]
   return care && first ? said.concat(aloud(first)) : said
 }

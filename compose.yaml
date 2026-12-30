@@ -1,6 +1,10 @@
 services:
   limber:
-    build: .
+    build:
+      context: .
+      args:
+        HUB: ${HUB:-docker.io}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     ports:
       - "${PORT:-8080}:8080"
     volumes:

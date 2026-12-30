@@ -19,7 +19,9 @@ export interface Answer {
   say: string
   choices: readonly Reply[]
   /** One clip per sentence. Empty when the household runs no voice service. */
-  voice: readonly string[]
+  voice: readonly { text: string; url: string }[]
+  /** Someone may be hurt. These words stay on the screen even when the server falls silent. */
+  urgent: boolean
 }
 
 function localUrl(value: unknown): value is string {
@@ -47,7 +49,7 @@ function line(text: unknown): text is string {
 }
 
 export function answer(data: unknown): Answer | null {
-  const { say, choices, voice } = fields(data)
+  const { say, choices, voice, urgent } = fields(data)
   if (!line(say) || !Array.isArray(choices) || choices.length !== 3) return null
   const replies: Reply[] = []
   for (const item of choices) {
@@ -62,5 +64,10 @@ export function answer(data: unknown): Answer | null {
     if (!routine || typeof target.seated !== 'boolean') return null
     replies.push({ text, voice: clip(voice), start: { routine, seated: target.seated } })
   }
-  return { say, choices: replies, voice: Array.isArray(voice) ? voice.filter(localUrl) : [] }
+  const spoken: { text: string; url: string }[] = []
+  for (const item of Array.isArray(voice) ? voice : []) {
+    const { text, url } = fields(item)
+    if (line(text) && localUrl(url)) spoken.push({ text, url })
+  }
+  return { say, choices: replies, voice: spoken, urgent: urgent === true }
 }

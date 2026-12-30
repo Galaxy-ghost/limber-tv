@@ -20,6 +20,10 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   }
   video.onloadedmetadata = seek
   video.ontimeupdate = position
+  // The TV can stop a film by itself, for a call or another app.
+  video.onpause = () => {
+    if (current && current.focus < 0 && video.paused && !video.ended) send({ type: 'sleep' })
+  }
   video.onended = () => {
     if (current && video.ended) send({ type: 'ended' })
   }

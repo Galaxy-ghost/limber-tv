@@ -54,8 +54,11 @@ func (a ark) chat(ctx context.Context, c conversation) (answer, int) {
 		if ctx.Err() != nil {
 			break
 		}
-		if status != http.StatusOK || reply.valid() {
+		if status != http.StatusOK {
 			return reply, status
+		}
+		if reply.valid() {
+			return reply.settled(c), status
 		}
 		instruction += "\n刚才的回答未通过校验。请重新生成，严格遵守 JSON 格式、长度、动作和安全限制，不要附加说明。"
 	}

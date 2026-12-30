@@ -12,15 +12,37 @@ function read(name: 'localStorage' | 'sessionStorage') {
   return null
 }
 
+/** The Android app keeps one record for the home server and for its own offline copy, which are two origins. */
+interface Shell {
+  load(): string
+  save(json: string): void
+}
+declare global {
+  interface Window {
+    limberShell?: Shell
+  }
+}
+
+function shell() {
+  try {
+    const raw = window.limberShell?.load()
+    if (raw) return parseRecords(JSON.parse(raw))
+  } catch {
+    // Without the shell each origin remembers for itself.
+  }
+  return null
+}
+
 export function restore() {
   const saved = read('localStorage')
-  const recent = read('sessionStorage')
+  const recent = shell() ?? read('sessionStorage')
   if (!recent || !saved) return recent ?? saved
   return { ...recent, flowers: Array.from(new Set(saved.flowers.concat(recent.flowers))) }
 }
 
 export function save(records: Records) {
   const json = JSON.stringify(records)
+  window.limberShell?.save(json)
   try {
     localStorage.setItem(key, json)
   } catch {
