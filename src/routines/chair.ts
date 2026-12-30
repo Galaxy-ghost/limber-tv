@@ -323,7 +323,6 @@ const settling: Move = {
 
 export const chair: Routine = {
   id: 'chair',
-  stop: 'chair',
   bpm: 88,
   posture: 'chair',
   prop: 'none',

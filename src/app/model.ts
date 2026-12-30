@@ -1,4 +1,7 @@
-import type { Pose, RoutineId, StopId } from '../core/types.ts'
+import type { Pose, RoutineId } from '../core/types.ts'
+import type { StopId } from './programmes.ts'
+
+export type { StopId }
 
 /**
  * The whole screen as plain data. The app turns key presses, music and time
@@ -23,8 +26,6 @@ export interface Menu {
   /** Index of the lit choice, or -1 while the focus is elsewhere. */
   focus: number
 }
-
-export type { StopId }
 
 export interface Stop {
   id: StopId
@@ -80,7 +81,7 @@ export interface TalkModel extends Look {
 
 export interface DoneModel extends Look {
   at: 'done'
-  routine: RoutineId | StopId
+  routine: StopId
   pose: Pose
   title: string
   detail: string
@@ -93,6 +94,7 @@ export interface CinemaModel extends Look {
   at: 'cinema'
   title: string
   stand: StopId
+  ready: boolean
   page: 'list' | 'loading' | 'paused' | 'playing'
   preview: { id: RoutineId; pose: Pose; view: number } | null
   cover?: string

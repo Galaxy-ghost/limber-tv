@@ -84,8 +84,9 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
       from = null
       video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
     } else if (next.seek !== old.seek) seek(next.time)
+    const wasPlaying = old && old.focus < 0
     const willPlay = next.focus < 0
-    if (!load && old.focus < 0 === willPlay) return
+    if (!load && wasPlaying === willPlay) return
 
     const token = ++attempt
     if (next.focus >= 0) {

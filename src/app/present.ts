@@ -28,16 +28,18 @@ function description(state: State, item: Programme) {
   if (item.kind === 'set') {
     const { moves, bpm } = item.routine
     const minutes = moves.reduce((n, m) => n + m.cycles * m.beats, 0) / bpm
-    return `${ui.coach} ${ui.minutes.replace('{n}', String(Math.round(minutes)))}`
+    return `${ui.coach} ${ui.minutes.replace('{n}', String(Math.round(minutes)))}，${ui.canSit}`
   }
   const { seconds, url } = item.film
   const time = resumeAt(state.records.films[url] ?? 0, seconds)
-  const duration = seconds
-    ? [ui.real, seconds < 60 ? ui.short : ui.minutes.replace('{n}', String(Math.round(seconds / 60)))].join(
-        ' ',
-      )
-    : ''
-  const left = time >= 60 ? ui.leftAt.replace('{n}', String(Math.floor(time / 60))) : ''
+  const minutes = seconds < 60 ? ui.short : ui.minutes.replace('{n}', String(Math.round(seconds / 60)))
+  const duration = seconds ? `${ui.real} ${minutes}` : ''
+  const left =
+    time >= 60
+      ? ui.leftAt.replace('{n}', String(Math.floor(time / 60)))
+      : time >= 1
+        ? ui.leftSeconds.replace('{n}', String(Math.floor(time)))
+        : ''
   return [duration, left].filter(Boolean).join(' · ')
 }
 
@@ -45,10 +47,11 @@ function menu(state: State): Menu {
   const { screen } = state
   const at = focus(state)
   if (screen.at === 'list') {
-    const item = screen.items[at]
+    const { items } = here(state)
+    const item = items[at]
     return {
       focus: at,
-      choices: screen.items.map((row) => ({ id: programmeId(row), text: title(row) })),
+      choices: items.map((row) => ({ id: programmeId(row), text: title(row) })),
       detail: item && description(state, item),
     }
   }
@@ -59,7 +62,14 @@ function menu(state: State): Menu {
         : screen.answer.choices.map((reply, i) => ({ id: String(i), text: reply.text }))
     return { focus: at, choices }
   }
-  return { focus: at, choices: actions(state).map((id) => ({ id, text: copy.ui[id] })) }
+  const choices = actions(state).map((id) => {
+    const count =
+      id === 'change' && screen.at === 'square'
+        ? copy.ui.countFilms.replace('{n}', String(here(state).films.length))
+        : ''
+    return { id, text: count ? `${copy.ui[id]} ${count}` : copy.ui[id] }
+  })
+  return { focus: at, choices }
 }
 
 export function present(state: State, now: number): Model {
@@ -144,7 +154,8 @@ export function present(state: State, now: number): Model {
       }
     }
     case 'list': {
-      const { items, focus, preview } = screen
+      const { items } = here(state)
+      const { focus, preview } = screen
       const nearby: string[] = []
       for (const offset of [-1, 1]) {
         const other = items[(focus + offset + items.length) % items.length]
@@ -162,6 +173,7 @@ export function present(state: State, now: number): Model {
         seated: sitting,
         stand: here(state).id,
         page: 'list',
+        ready: false,
         title: here(state).name,
         preview:
           preview && frame
@@ -181,6 +193,7 @@ export function present(state: State, now: number): Model {
         at: 'cinema',
         stand: here(state).id,
         title: screen.video.title,
+        ready: screen.ready,
         page: screen.focus >= 0 ? 'paused' : screen.ready ? 'playing' : 'loading',
         preview: null,
         cover: screen.ready ? undefined : screen.video.cover,

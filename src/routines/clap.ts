@@ -464,7 +464,6 @@ const shakeOut: Move = { id: 'shake-out', beats: 8, cycles: 4, alternate: false,
 
 export const clap: Routine = {
   id: 'clap',
-  stop: 'clap',
   bpm: 96,
   posture: 'stand',
   prop: 'none',

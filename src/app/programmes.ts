@@ -1,5 +1,5 @@
 import { copy } from '../copy.ts'
-import type { Move, Routine, RoutineId, StopId } from '../core/types.ts'
+import type { Routine, RoutineId } from '../core/types.ts'
 import { routines } from '../routines/index.ts'
 
 export interface Film {
@@ -17,40 +17,50 @@ export type Shelves = Partial<Record<StopId, readonly Film[]>>
 export interface Stand {
   id: StopId
   name: string
-  sets: readonly Routine[]
+  set: Routine | null
   films: readonly Film[]
   items: readonly [Programme, ...Programme[]]
-  dancer: { move: Move; bpm: number } | null
+  dancer: ReturnType<typeof dancer>
 }
 
-export const stopIds = Object.keys(copy.stands) as StopId[]
 export const routineIds = Object.keys(routines) as RoutineId[]
 
-function dancer(routine: Routine | undefined, step?: string) {
-  if (!routine) return null
+function dancer(routine: Routine, step?: string) {
   const move = step ? routine.moves.find((m) => m.id === step) : (routine.moves[1] ?? routine.moves[0])
   return move ? { move, bpm: routine.bpm } : null
 }
 
+function local(set: Routine) {
+  return { id: set.id, name: copy.routines[set.id].name, set, dancer: dancer(set) }
+}
+
+const ring = [
+  local(routines.jiamusi),
+  local(routines.taichi),
+  { id: 'dance', name: copy.ui.dance, set: null, dancer: dancer(routines.yangko, 'walk-sway') },
+  local(routines.baduanjin),
+  local(routines.yangko),
+  { id: 'health', name: copy.ui.health, set: null, dancer: dancer(routines.clap, 'arm-pat') },
+  local(routines.clap),
+  local(routines.animals),
+  local(routines.neck),
+  local(routines.chair),
+  { id: 'cinema', name: copy.ui.cinema, set: null, dancer: null },
+] as const
+
+export type StopId = (typeof ring)[number]['id']
+export const stopIds = ring.map((stop) => stop.id)
+
 export function squareStands(shelves: Shelves) {
-  const ring: Stand[] = []
-  for (const id of stopIds) {
-    const sets = routineIds.map((key) => routines[key]).filter((r) => r.stop === id)
-    const films = shelves[id] ?? []
-    const [first, ...rest] = [
-      ...sets.map((routine) => ({ kind: 'set' as const, routine })),
-      ...films.map((film) => ({ kind: 'film' as const, film })),
-    ]
-    if (!first) continue
-    const steps =
-      id === 'dance'
-        ? dancer(routines.yangko, 'walk-sway')
-        : id === 'health'
-          ? dancer(routines.clap, 'arm-pat')
-          : dancer(sets[0])
-    ring.push({ id, name: copy.stands[id], sets, films, items: [first, ...rest], dancer: steps })
+  const stands: Stand[] = []
+  for (const stop of ring) {
+    const films = shelves[stop.id] ?? []
+    const items: Programme[] = films.map((film) => ({ kind: 'film', film }))
+    if (stop.set) items.push({ kind: 'set', routine: stop.set })
+    const [first, ...rest] = items
+    if (first) stands.push({ ...stop, films, items: [first, ...rest] })
   }
-  return ring
+  return stands
 }
 
 export function programmeId(item: Programme) {
@@ -58,10 +68,11 @@ export function programmeId(item: Programme) {
 }
 
 export function title(item: Programme) {
-  return item.kind === 'set' ? copy.routines[item.routine.id].name : item.film.title
+  return item.kind === 'set' ? copy.ui.coachSet : item.film.title
 }
 
 export function selected(stand: Stand, id: string | undefined): Programme {
+  if (!id) return stand.items[0]
   return stand.items.find((item) => programmeId(item) === id) ?? stand.items[0]
 }
 

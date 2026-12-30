@@ -1092,7 +1092,6 @@ const craneFly: Move = {
 
 export const animals: Routine = {
   id: 'animals',
-  stop: 'animals',
   bpm: 54,
   posture: 'stand',
   prop: 'none',

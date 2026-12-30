@@ -252,7 +252,6 @@ const letGo: Move = {
 
 export const neck: Routine = {
   id: 'neck',
-  stop: 'neck',
   bpm: 50,
   posture: 'stand',
   prop: 'none',

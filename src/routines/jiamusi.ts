@@ -199,7 +199,6 @@ const sway = paired('hip-sway', 2, 12, [
 // Set 5 (BV1Ys411Q7bb), in place. Section six requires two forward hip thrusts on every step.
 export const jiamusi: Routine = {
   id: 'jiamusi',
-  stop: 'jiamusi',
   bpm: 72,
   posture: 'stand',
   prop: 'none',

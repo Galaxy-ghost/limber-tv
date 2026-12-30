@@ -1,4 +1,4 @@
-import type { RoutineId, StopId } from './core/types.ts'
+import type { RoutineId } from './core/types.ts'
 
 export interface MoveCopy {
   name: string
@@ -35,6 +35,12 @@ export interface UiCopy {
   minutes: string
   more: string
   enough: string
+  dance: string
+  health: string
+  cinema: string
+  coachSet: string
+  canSit: string
+  countFilms: string
   change: string
   restart: string
   fetching: string
@@ -42,6 +48,7 @@ export interface UiCopy {
   coach: string
   real: string
   leftAt: string
+  leftSeconds: string
   short: string
   thinking: string
   offline: string
@@ -49,25 +56,11 @@ export interface UiCopy {
 }
 
 export interface Copy {
-  stands: Readonly<Record<StopId, string>>
   ui: UiCopy
   routines: Readonly<Record<RoutineId, RoutineCopy>>
 }
 
 export const copy: Copy = {
-  stands: {
-    jiamusi: '佳木斯快乐舞步',
-    taichi: '太极',
-    dance: '广场舞',
-    baduanjin: '八段锦',
-    yangko: '秧歌',
-    health: '养生操',
-    clap: '拍手操',
-    animals: '五禽戏',
-    neck: '肩颈操',
-    chair: '椅上操',
-    cinema: '露天电影',
-  },
   ui: {
     start: 'OK 开始',
     sit: '坐着练',
@@ -91,6 +84,12 @@ export const copy: Copy = {
     minutes: '{n} 分钟',
     more: '再动一会',
     enough: '今天到这里',
+    dance: '广场舞',
+    health: '养生操',
+    cinema: '露天电影',
+    coachSet: '跟着领操练',
+    canSit: '可以坐着',
+    countFilms: '{n} 部',
     change: '换一套',
     restart: '从头放',
     fetching: '正在取片',
@@ -98,6 +97,7 @@ export const copy: Copy = {
     coach: '领操',
     real: '真人',
     leftAt: '上次看到 {n} 分',
+    leftSeconds: '上次看到 {n} 秒',
     short: '不到 1 分钟',
     thinking: '让我想想',
     offline: '我现在说不上话，先动一动，等会再聊',
@@ -105,7 +105,7 @@ export const copy: Copy = {
   },
   routines: {
     jiamusi: {
-      name: '第五套',
+      name: '佳木斯快乐舞步',
       moves: {
         'arm-circle': { name: '直臂回环', cue: '两臂画大圆，先左后右' },
         'reach-swing': { name: '伸展下摆', cue: '两臂向前，向上，再后摆' },
@@ -134,7 +134,7 @@ export const copy: Copy = {
       },
     },
     taichi: {
-      name: '简易八式',
+      name: '太极',
       moves: {
         commence: { name: '起势', cue: '两臂缓缓抬起，再按下' },
         'horse-mane': { name: '野马分鬃', cue: '两手抱球，迈步，上下分开' },

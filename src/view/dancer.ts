@@ -1,8 +1,8 @@
+import type { StopId } from '../app/model.ts'
 import type { Joints, Point } from '../core/body.ts'
 import { seatHeight } from '../core/seat.ts'
 import type { Side } from '../core/types.ts'
 import { blossom, type Canvas, capsule, clamp, dot, mix, ramp, sheet, tube, turn } from './cut.ts'
-import type { Vat } from './dye.ts'
 import { hot, sky, white, yolk } from './dye.ts'
 import { hand, held, large } from './hand.ts'
 import { drawHead, type Head, head, outline, skin } from './head.ts'
@@ -117,7 +117,7 @@ function foldingFan(scale: number) {
 const dresses: Record<string, Dress> = {}
 
 /** Bitmaps are kept in steps of size, so a dancer who walks nearer does not repaint them each frame. */
-export function dress(who: Vat, wanted: number): Dress {
+export function dress(who: StopId | 'talk', wanted: number): Dress {
   const scale = 2 ** (Math.ceil(Math.log2(wanted) * 2) / 2)
   const key = `${who}${Math.round(scale)}`
   const known = dresses[key]

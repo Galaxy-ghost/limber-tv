@@ -1,5 +1,5 @@
-import type { RoutineId, StopId } from '../core/types.ts'
-import { routineIds, stopIds } from './programmes.ts'
+import type { RoutineId } from '../core/types.ts'
+import { routineIds, type StopId, stopIds } from './programmes.ts'
 
 export const speeds = { slow: 0.8, normal: 1, lively: 1.1 }
 export type Pace = keyof typeof speeds

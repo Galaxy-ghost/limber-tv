@@ -61,10 +61,9 @@ function run(root: HTMLElement) {
     ) {
       cancel = ask(screen, records, send)
     }
-    if ((event.type === 'tick' || event.type === 'position') && records.flowers !== before.records.flowers) {
-      remember(records.flowers.slice(before.records.flowers.length))
-    }
     if (event.type === 'tick' || event.type === 'position') {
+      if (records.flowers !== before.records.flowers)
+        remember(records.flowers.slice(before.records.flowers.length))
       if (
         records.flowers !== before.records.flowers ||
         records.pending !== before.records.pending ||

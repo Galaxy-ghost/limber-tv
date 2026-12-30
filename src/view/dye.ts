@@ -1,4 +1,4 @@
-import type { RoutineId, StopId } from '../core/types.ts'
+import type { StopId } from '../app/model.ts'
 
 /** `deep` is the same dye twice over: unprinted petals and, in care mode, the cloth itself. */
 export interface Dye {
@@ -15,7 +15,7 @@ export const sky = '#8ed6ff'
 export const red = '#e8203a'
 export const ink = '#24103a'
 
-export type Vat = StopId | RoutineId | 'talk'
+export type Vat = StopId | 'talk'
 
 const vats: Readonly<Record<Vat, Dye>> = {
   jiamusi: { base: '#1b2f8f', deep: '#101c5e' },

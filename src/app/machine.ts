@@ -43,7 +43,6 @@ export interface Talk {
 }
 interface List {
   at: 'list'
-  items: readonly Programme[]
   preview: Dance | null
   focus: number
   failed: boolean
@@ -123,9 +122,10 @@ function options(state: State) {
   const choices: Option[] = []
   const stand = here(state)
   if (stand.items.length > 1) choices.push('change')
-  const item = chosen(state)
-  if (item.kind === 'set' && item.routine.posture === 'stand')
-    choices.push(seated(state, item.routine) ? 'stand' : 'sit')
+  if (stand.set?.posture === 'stand') {
+    const sitting = chosen(state).kind === 'set' && seated(state, stand.set)
+    choices.push(sitting ? 'stand' : 'sit')
+  }
   choices.push(care ? 'careOff' : 'care')
   if (state.companion) choices.push('talk')
   return choices
@@ -162,7 +162,7 @@ function wrap(index: number, length: number) {
 }
 
 function start(state: State, item: Programme, sit?: boolean): State {
-  const last = item.kind === 'set' ? item.routine.stop : here(state).id
+  const last = item.kind === 'set' ? item.routine.id : here(state).id
   const records = {
     ...state.records,
     last,
@@ -203,10 +203,7 @@ function nextRoutine(state: State, previous: Routine) {
   const { stands, center } = state
   let first: Routine | undefined
   for (let step = 1; step < stands.length; step++) {
-    const stand = stands[wrap(center + step, stands.length)]
-    if (!stand?.sets.length) continue
-    const preferred = chosen(state, stand)
-    const routine = preferred.kind === 'set' ? preferred.routine : stand.sets[0]
+    const routine = stands[wrap(center + step, stands.length)]?.set
     if (!routine) continue
     if (previous.bpm < 90 || routine.bpm < 90) return routine
     first ??= routine
@@ -216,16 +213,11 @@ function nextRoutine(state: State, previous: Routine) {
 
 function list(state: State, failed: boolean): State {
   const stand = here(state)
-  const items = stand.items
-  const focus = Math.max(
-    0,
-    items.findIndex((item) => programmeId(item) === state.records.selected[stand.id]),
-  )
-  return highlight(state, items, focus, failed)
+  return highlight(state, stand.items.indexOf(chosen(state)), failed)
 }
 
-function highlight(state: State, items: readonly Programme[], focus: number, failed: boolean): State {
-  const item = items[focus]
+function highlight(state: State, focus: number, failed: boolean): State {
+  const item = here(state).items[focus]
   const preview =
     item?.kind === 'set'
       ? begin(
@@ -235,7 +227,7 @@ function highlight(state: State, items: readonly Programme[], focus: number, fai
           state.records.care ? 'slow' : (state.records.pace[item.routine.id] ?? 'normal'),
         )
       : null
-  return { ...state, screen: { at: 'list', items, focus, failed, preview } }
+  return { ...state, screen: { at: 'list', focus, failed, preview } }
 }
 
 function toggleSeat(state: State, routine: Routine) {
@@ -244,10 +236,9 @@ function toggleSeat(state: State, routine: Routine) {
 
 function enterSquare(state: State, screen: Square): State {
   const { records } = state
-  const item = chosen(state)
   switch (screen.option) {
     case null:
-      return start(state, item)
+      return start(state, chosen(state))
     case 'change':
       return list(state, false)
     case 'care':
@@ -258,14 +249,20 @@ function enterSquare(state: State, screen: Square): State {
         screen: { ...screen, option: records.care ? 'care' : 'careOff' },
       }
     case 'sit':
-    case 'stand':
-      return item.kind === 'set'
-        ? {
-            ...state,
-            records: toggleSeat(state, item.routine),
-            screen: { ...screen, option: screen.option === 'sit' ? 'stand' : 'sit' },
-          }
-        : state
+    case 'stand': {
+      const { set } = here(state)
+      if (!set) return state
+      const id = set.id
+      return {
+        ...state,
+        records: {
+          ...records,
+          seated: { ...records.seated, [id]: screen.option === 'sit' },
+          selected: { ...records.selected, [id]: programmeId({ kind: 'set', routine: set }) },
+        },
+        screen: { ...screen, option: screen.option === 'sit' ? 'stand' : 'sit' },
+      }
+    }
     case 'talk':
       return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
   }
@@ -275,8 +272,7 @@ function respond(state: State, talk: Talk): State {
   const { answer, focus } = talk
   if (answer === 'waiting') return state
   if (!answer) {
-    const item = chosen(state)
-    const routine = item.kind === 'set' ? item.routine : (here(state).sets[0] ?? routines.jiamusi)
+    const routine = here(state).set ?? routines.jiamusi
     if (focus === 2) return { ...state, screen: square() }
     if (focus === 1) return start(state, { kind: 'set', routine }, true)
     return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
@@ -346,7 +342,7 @@ function select(state: State): State {
     case 'talk':
       return respond(state, screen)
     case 'list': {
-      const item = screen.items[screen.focus]
+      const item = here(state).items[screen.focus]
       return item ? start(state, item) : state
     }
     case 'film':
@@ -397,9 +393,9 @@ function choose(state: State, index: number): State {
     const option = options(state)[index]
     return option ? { ...state, screen: { ...screen, option, restore: false } } : state
   }
-  const length = screen.at === 'list' ? screen.items.length : actions(state).length
+  const length = screen.at === 'list' ? here(state).items.length : actions(state).length
   if (screen.focus < 0 || index < 0 || index >= length) return state
-  if (screen.at === 'list') return highlight(state, screen.items, index, false)
+  if (screen.at === 'list') return highlight(state, index, false)
   return { ...state, screen: { ...screen, focus: index } }
 }
 
@@ -455,7 +451,7 @@ function press(state: State, key: Key, held: number, now: number): State {
     const time = Math.max(0, Math.min(screen.length || Infinity, screen.time + step * jump))
     return { ...state, screen: { ...screen, time, seek: screen.seek + 1 } }
   }
-  const size = screen.at === 'list' ? screen.items.length : actions(state).length
+  const size = screen.at === 'list' ? here(state).items.length : actions(state).length
   return choose(state, wrap(screen.focus + step, size))
 }
 

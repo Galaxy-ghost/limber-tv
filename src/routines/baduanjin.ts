@@ -716,7 +716,6 @@ const closing: Move = {
 
 export const baduanjin: Routine = {
   id: 'baduanjin',
-  stop: 'baduanjin',
   bpm: 50,
   posture: 'stand',
   prop: 'none',

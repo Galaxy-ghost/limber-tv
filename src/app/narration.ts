@@ -59,19 +59,18 @@ function remark(before: State | null, state: State): Line | Line[] | null {
   if (
     before &&
     previous?.at === screen.at &&
-    before.center === state.center &&
+    here(before).id === here(state).id &&
     focus(before) === index &&
     before.records.care &&
     actions(before)[index] === actions(state)[index]
   )
     return null
   if (screen.at === 'square' && index === -1) {
-    const { id, name, sets } = here(state)
-    const standClip = !sets.length || id === 'jiamusi' || id === 'taichi'
-    return clip(standClip ? `ui-${id}` : `r-${id}`, name)
+    const { id, name, set } = here(state)
+    return clip(set ? `r-${id}` : `ui-${id}`, name)
   }
   if (screen.at === 'list') {
-    const item = screen.items[index]
+    const item = here(state).items[index]
     if (!item) return null
     const text = title(item)
     if (item.kind === 'film' && (item.film.voice || !item.film.cover)) return { text, url: item.film.voice }

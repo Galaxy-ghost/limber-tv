@@ -616,7 +616,6 @@ const bowOut: Move = {
 
 export const yangko: Routine = {
   id: 'yangko',
-  stop: 'yangko',
   bpm: 100,
   posture: 'stand',
   prop: 'fan',
