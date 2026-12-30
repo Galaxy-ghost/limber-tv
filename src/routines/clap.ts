@@ -1,5 +1,6 @@
 import { joints, solve } from '../core/body.ts'
 import { blend, mirror, pose, stand } from '../core/pose.ts'
+import { seat } from '../core/seat.ts'
 import type { Arm, Key, Move, Pose, Reach, Routine } from '../core/types.ts'
 import { add, chestSpot, palmAt, type Spot, type Strike, strike } from './touch.ts'
 
@@ -129,16 +130,16 @@ function striking(phrase: (left: boolean, beat: number) => Struck, change: Pose)
   })
 }
 
-// The top hand lies palm down with its thumb toward the body, the lower one shows the viewer its back
-// with the thumb up, so the two open webs hook into each other at a right angle.
+// The top hand lies palm down and the lower one palm up, both slanting forward, so the two open
+// webs knock into each other and the pale palm tells them apart.
 function web(apart: number) {
   const over: Patted = {
-    ...palmAt([0.035 + apart, -0.27 + apart * 0.5, 0.345], [-0.9, -0.2, 0.25], [0, -0.85, -0.5]),
-    elbow: 66,
+    ...palmAt([0.04 + apart, -0.26 + apart * 0.45, 0.34], [-0.72, -0.2, 0.66], [0, -0.88, -0.48]),
+    elbow: 64,
   }
   const under: Patted = {
-    ...palmAt([0.035 + apart, -0.28 - apart * 0.5, 0.285], [-0.85, -0.35, 0.2], [0, -0.1, -1]),
-    elbow: 42,
+    ...palmAt([0.04 + apart, -0.29 - apart * 0.45, 0.3], [-0.72, -0.15, 0.68], [0, 0.88, 0.48]),
+    elbow: 34,
   }
   return { over, under }
 }
@@ -306,8 +307,8 @@ function shoulderPat(left: boolean, beat: number): Struck {
   const x = left ? 1 : -1
   const pat = (lift: number): Patted => ({
     ...palmAt(
-      [-0.155 + lift * 0.3, 0.08 + lift, 0.065 + lift * 0.5],
-      [-0.7, lift * 5, -0.7],
+      [-0.165 - lift * 0.15, 0.075 + lift * 0.65, 0.07 + lift * 1.1],
+      [-0.68, -0.15 + lift * 1.5, -0.72],
       [-0.1, -1, 0.2],
     ),
     elbow: 30,
@@ -326,7 +327,7 @@ function shoulderPat(left: boolean, beat: number): Struck {
       head: [4, 0, 14 * x],
       arms: pair(left, supported(pat(lift)), pat(lift)),
     })
-  return { hit: at(0, -0.022), open: at(0.08, -0.013) }
+  return { hit: at(0, -0.022), open: at(0.065, -0.013) }
 }
 
 const shoulderPatting: Move = {
@@ -381,7 +382,7 @@ const thighs = [
   { along: 0.32, outer: false, lean: 12 },
 ] as const
 
-function thighPat(beat: number): Struck {
+function thighPat(beat: number, seated: boolean): Struck {
   const { along, outer, lean } = thighs[(beat % 8) as (typeof beats)[number]]
   const stance = pose(base, {
     rise: -0.03,
@@ -389,14 +390,18 @@ function thighPat(beat: number): Struck {
     bend: [lean, 0],
     head: [2, 0, 0],
   })
-  const body = solve(stance, joints())
+  const body = solve(seated ? seat(stance) : stance, joints())
   const hip = chestSpot(body, body.R.hip, 1),
     knee = chestSpot(body, body.R.knee, 1)
-  const spot = add(hip, [knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]], along)
-  const away: Reach = outer ? [1, 0, 0.1] : [-0.15, 0.25, 0.95]
+  const thigh: Reach = [knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]]
+  // The lap hides the upper half of a level thigh.
+  const spot = add(hip, thigh, seated ? 0.3 + 0.6 * along : along)
+  const top: Reach = seated ? [0, 0.98, 0.2] : [-0.15, 0.25, 0.95]
+  const away: Reach = outer ? [1, 0, 0.1] : top
   // Rising a little as it leaves keeps the elbow soft.
-  const leave: Reach = outer ? [0.75, 0.65, 0.1] : [0, 0.6, 0.8]
-  const point: Reach = outer ? [0, -0.97, 0.25] : [-0.1, -0.97, 0.22]
+  const leave: Reach = outer ? [0.75, 0.65, 0.1] : seated ? top : [0, 0.6, 0.8]
+  const down: Reach = outer ? [0, -0.97, 0.25] : [-0.1, -0.97, 0.22]
+  const point = seated ? thigh : down
   const at = (lift: number, rise: number) =>
     pose(stance, {
       rise,
@@ -412,16 +417,21 @@ function thighPat(beat: number): Struck {
   return { hit: at(0, -0.03), open: at(0.1, -0.022) }
 }
 
+function thighPats(seated: boolean) {
+  return expand(beats, (beat) => {
+    const now = thighPat(beat, seated)
+    const next = thighPat(beat + 1, seated)
+    return strike(beat, [now.hit, blend(now.open, next.open, 0.5), next.hit], gentle)
+  })
+}
+
 const thighPatting: Move = {
   id: 'thigh-pat',
   beats: 8,
   cycles: 4,
   alternate: false,
-  keys: expand(beats, (beat) => {
-    const now = thighPat(beat)
-    const next = thighPat(beat + 1)
-    return strike(beat, [now.hit, blend(now.open, next.open, 0.5), next.hit], gentle)
-  }),
+  keys: thighPats(false),
+  seated: thighPats(true),
 }
 
 const shakes = Array.from({ length: 32 }, (_, quarter): Key => {

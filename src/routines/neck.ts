@@ -16,17 +16,17 @@ const inward: Reach = [-1, 0, 0]
 const planted = { to: [0.075, 0] as const, turn: 9 }
 const base = pose(stand, { rise: -0.008, legs: { L: planted, R: planted } })
 
-// Fingertips rest in front of the shoulders, palms down, while the elbows draw the circle:
+// Fingertips rest on the shoulders while the elbows draw a wide circle beside the trunk:
 // ahead, up, back, down. The shoulders rise with the elbows and sink with them.
 const circle = [
-  { to: [-0.02, 0.1, 0.24], elbow: 74, shrug: 0.008, round: 4 },
-  { to: [-0.03, 0.085, 0.28], elbow: 98, shrug: 0.03, round: 2 },
-  { to: [0, 0.075, 0.27], elbow: 106, shrug: 0.042, round: -1 },
-  { to: [0.04, 0.06, 0.21], elbow: 106, shrug: 0.032, round: -5 },
-  { to: [0.08, 0.03, 0.17], elbow: 97, shrug: 0.01, round: -7 },
-  { to: [0.092, 0.04, 0.14], elbow: 75, shrug: -0.006, round: -5 },
-  { to: [0.076, 0.075, 0.15], elbow: 60, shrug: -0.012, round: -1 },
-  { to: [0.03, 0.09, 0.2], elbow: 58, shrug: -0.004, round: 2 },
+  { to: [-0.08, 0.14, 0.06], elbow: 20, shrug: 0.008, round: 5 },
+  { to: [-0.04, 0.14, 0.1], elbow: 110, shrug: 0.032, round: 2 },
+  { to: [0.02, 0.07, 0.11], elbow: 158, shrug: 0.05, round: -1 },
+  { to: [0.08, 0.03, 0.07], elbow: 132, shrug: 0.035, round: -5 },
+  { to: [0.11, 0.02, 0.04], elbow: 88, shrug: 0.01, round: -8 },
+  { to: [0.09, 0.02, 0.04], elbow: 40, shrug: -0.008, round: -5 },
+  { to: [0.03, 0.05, 0.07], elbow: 12, shrug: -0.014, round: -1 },
+  { to: [-0.04, 0.1, 0.07], elbow: 12, shrug: -0.004, round: 3 },
 ] as const
 
 const shoulderRoll: Move = {
@@ -42,7 +42,7 @@ const shoulderRoll: Move = {
         ease: 'flow',
         pose: pose(base, {
           round,
-          arms: same({ to, elbow, shrug, point: [-0.85, -0.45, -0.1], palm: [-0.2, -0.75, -0.6] }),
+          arms: same({ to, elbow, shrug, point: [-0.15, -0.45, -0.88], palm: [0, -0.9, -0.4] }),
         }),
       }),
     ),

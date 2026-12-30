@@ -1,4 +1,5 @@
 import { blend, stand } from '../core/pose.ts'
+import { seatedRoutine } from '../core/seat.ts'
 import { timeline } from '../core/timeline.ts'
 import type { Pose, Routine } from '../core/types.ts'
 import { type Pace, speeds } from './records.ts'
@@ -18,13 +19,21 @@ export interface Dance {
   jump: { pose: Pose; beat: number } | null
 }
 
-export function begin(routine: Routine, care: boolean, pace: Pace): Dance {
-  const track = timeline(routine, care ? 8 : 0)
+function trackOf(routine: Routine, sit: boolean, care: boolean) {
+  return timeline(sit ? seatedRoutine(routine) : routine, care ? 8 : 0)
+}
+
+/** Goes on from the same beat, seated or standing. */
+export function changeSeat(dance: Dance, sit: boolean, care: boolean): Dance {
+  return { ...dance, track: trackOf(dance.routine, sit, care) }
+}
+
+export function begin(routine: Routine, sit: boolean, care: boolean, pace: Pace): Dance {
   const required = routine.moves.reduce((sum, m) => sum + m.beats * m.cycles, 0) / 2
   return {
     at: 'play',
     routine,
-    track,
+    track: trackOf(routine, sit, care),
     pace: care ? 'slow' : pace,
     beat: -countIn,
     moved: 0,

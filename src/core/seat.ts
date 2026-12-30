@@ -1,6 +1,6 @@
 import { hipHeight, legLength } from './body.ts'
 import { poseBuffer } from './pose.ts'
-import type { Pose } from './types.ts'
+import type { Pose, Routine } from './types.ts'
 
 export const seatHeight = 0.43
 const hip = seatHeight + 0.085
@@ -11,6 +11,11 @@ const axes = [0, 1, 2] as const
 function ramp(t: number) {
   const x = Math.max(0, Math.min(1, t))
   return x * x * (3 - 2 * x)
+}
+
+export function seatedRoutine(routine: Routine): Routine {
+  const moves = routine.moves.map((move) => (move.seated ? { ...move, keys: move.seated } : move))
+  return { ...routine, moves }
 }
 
 export function seat(p: Pose, out = poseBuffer()) {

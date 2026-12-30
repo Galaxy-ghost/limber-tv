@@ -34,8 +34,8 @@ const beats = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const tall = pose(sit, {
   round: -7,
   arms: same({
-    to: [0.5, 0.74, 0.14],
-    elbow: 66,
+    to: [0.42, 0.86, 0.12],
+    elbow: 40,
     shrug: 0.018,
     point: [0.25, 0.95, 0.1],
     palm: [-0.9, 0, 0.3],
@@ -43,11 +43,11 @@ const tall = pose(sit, {
 })
 const outAndUp = pose(sit, {
   round: -4,
-  arms: same({ to: [0.86, -0.1, 0.24], elbow: 50, point: [0.95, 0.05, 0.25], palm: [0, 0.9, 0.4] }),
+  arms: same({ to: [0.94, -0.08, 0.2], elbow: 32, point: [0.95, 0.05, 0.25], palm: [0, 0.9, 0.4] }),
 })
 const outAndDown = pose(sit, {
   round: -2,
-  arms: same({ to: [0.86, -0.14, 0.28], elbow: 56, point: [0.93, 0.25, 0.25], palm: [0.2, -0.9, 0.3] }),
+  arms: same({ to: [0.94, -0.12, 0.22], elbow: 36, point: [0.93, 0.25, 0.25], palm: [0.2, -0.9, 0.3] }),
 })
 
 const sitTall: Move = {
@@ -97,16 +97,16 @@ const ankleFlex: Move = {
 }
 
 // Elbows bent like a walker's, thumbs up, swinging from the shoulder.
-const pumpAhead: Arm = { to: [-0.04, -0.26, 0.56], elbow: 16, hand: 'fist', palm: inward }
+const pumpAhead: Arm = { to: [0.06, -0.26, 0.56], elbow: 16, hand: 'fist', palm: inward }
 const pumpBack: Arm = { to: [0.12, -0.7, -0.06], elbow: 18, hand: 'fist', palm: inward }
 
 function sided(side: Side, own: Arm, other: Arm) {
   return side === 'L' ? { L: own, R: other } : { L: other, R: own }
 }
 
-/** One seated step: this foot lands on the beat, then the other knee lifts. */
+/** One seated step: this foot lands on the beat, then the other knee lifts, the left one first. */
 function step(beat: number, land: Pose, lift: Pose): Key[] {
-  const lands: Side = beat % 2 === 0 ? 'L' : 'R'
+  const lands: Side = beat % 2 === 0 ? 'R' : 'L'
   const lifts: Side = lands === 'L' ? 'R' : 'L'
   const x = lands === 'L' ? -1 : 1
   const knee: Partial<Leg> = { up: 0.5, to: [0.04, 0.05], pitch: 20 }
@@ -117,7 +117,7 @@ function step(beat: number, land: Pose, lift: Pose): Key[] {
 }
 
 function pump(beat: number): Key[] {
-  const left = beat % 2 === 0
+  const left = beat % 2 === 1
   const passing = same({ to: [0.08, -0.58, 0.26], elbow: 16, hand: 'fist', palm: inward })
   // After L lands the R knee lifts, and the opposite arm, L, swings ahead with it.
   const lift = pose(stand, {
@@ -139,21 +139,21 @@ const seatedMarch: Move = {
 const ribs: Arm = { to: [0.1, -0.42, 0.14], elbow: 12, hand: 'fist', palm: [0, 1, 0.2] }
 const loaded: Arm = { to: [0.05, -0.32, 0.36], elbow: 16, hand: 'fist', palm: inward }
 const jab: Arm = { to: [-0.12, -0.06, 0.88], elbow: 26, hand: 'fist', palm: [0, -1, 0] }
-const raised: Arm = { to: [0.08, 0.88, 0.14], elbow: 46, hand: 'fist', palm: inward }
+const raised: Arm = { to: [0.08, 0.88, 0.14], elbow: 46, hand: 'fist', palm: [0, 0, 1] }
 const readyUp: Arm = { to: [0.14, 0.12, 0.34], elbow: 20, hand: 'fist', palm: inward }
 
 function punch(beat: number): Key[] {
   // The fist opposite to the landing foot punches.
-  const fist: Side = beat % 2 === 0 ? 'R' : 'L'
+  const fist: Side = beat % 2 === 0 ? 'L' : 'R'
   const x = fist === 'R' ? 1 : -1
   const up = beat >= 4
-  const nextUp = beat >= 3
+  // The guard stays high from the first upward punch until the last fist is down again.
+  const guard = beat >= 3 ? readyUp : loaded
   const land = pose(stand, {
     twist: up ? 3 * x : 11 * x,
-    arms: sided(fist, up ? raised : jab, ribs),
+    arms: sided(fist, up ? raised : jab, up ? readyUp : ribs),
   })
-  const between = nextUp ? readyUp : loaded
-  return step(beat, land, pose(stand, { arms: { L: between, R: between } }))
+  return step(beat, land, pose(stand, { arms: { L: guard, R: guard } }))
 }
 
 const punchMarch: Move = {
@@ -260,8 +260,8 @@ const sideReaching: Move = {
 // Each palm lies on the front of the opposite shoulder, the left forearm crossing over the right.
 const hug = pose(sit, {
   arms: {
-    L: { ...palmAt([-0.16, 0.045, 0.145], [-0.75, 0.6, -0.25], [-0.1, -0.35, -1]), elbow: 44 },
-    R: { ...palmAt([-0.16, 0.04, 0.115], [-0.8, 0.5, -0.15], [-0.1, -0.35, -1]), elbow: 30 },
+    L: { ...palmAt([-0.135, -0.025, 0.125], [-0.62, 0.15, -0.77], [-0.15, -0.2, -0.97]), elbow: 36 },
+    R: { ...palmAt([-0.135, -0.03, 0.105], [-0.65, 0.12, -0.75], [-0.15, -0.2, -0.97]), elbow: 24 },
   },
 })
 

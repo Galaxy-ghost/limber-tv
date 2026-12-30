@@ -99,6 +99,8 @@ export interface Move {
   /** The work is in the neck, shoulders or hands, so the coach is shown from the hips up and larger. */
   near?: boolean
   keys: readonly Key[]
+  /** Keys for a seated body, where the hands of the standing ones would miss the level thighs. */
+  seated?: readonly Key[]
 }
 
 export type RoutineId = 'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair'

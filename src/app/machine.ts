@@ -1,7 +1,7 @@
 import type { Routine, RoutineId } from '../core/types.ts'
 import type { UiCopy } from '../i18n/types.ts'
 import type { Answer, Turn, Video } from './companion.ts'
-import { advance, begin, type Dance, seek } from './dance.ts'
+import { advance, begin, changeSeat, type Dance, seek } from './dance.ts'
 import type { StopId, Tap } from './model.ts'
 import { languages, order, type Records, recordDay } from './records.ts'
 import type { Key } from './remote.ts'
@@ -133,16 +133,17 @@ function wrap(index: number, length: number) {
 
 function start(state: State, routine: Routine, sit: boolean): State {
   const id = routine.id
+  const seat = sit || routine.posture === 'chair'
   const records = {
     ...state.records,
     last: id,
-    seated: { ...state.records.seated, [id]: sit || routine.posture === 'chair' },
+    seated: { ...state.records.seated, [id]: seat },
   }
   return {
     ...state,
     center: state.stops.indexOf(id),
     records,
-    screen: begin(routine, records.care, records.pace[id] ?? 'normal'),
+    screen: begin(routine, seat, records.care, records.pace[id] ?? 'normal'),
   }
 }
 
@@ -234,10 +235,14 @@ function select(state: State): State {
       if (screen.focus < 0) return { ...state, screen: { ...screen, focus: 0 } }
       if (action === 'again') return { ...state, screen: seek(screen, 0) }
       if (action === 'home') return { ...state, screen: square() }
+      if (action === 'resume') return { ...state, screen: { ...screen, focus: -1 } }
       return {
         ...state,
-        records: action === 'resume' ? state.records : toggleSeat(state, screen.routine),
-        screen: { ...screen, focus: -1 },
+        records: toggleSeat(state, screen.routine),
+        screen: {
+          ...changeSeat(screen, !seated(state, screen.routine), state.records.care),
+          focus: -1,
+        },
       }
     case 'done': {
       if (action === 'home') return { ...state, screen: square() }

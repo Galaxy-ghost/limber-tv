@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 import { buildSync } from 'esbuild'
 import { joints, legLength, project, solve } from '../src/core/body.ts'
 import { sampleMove } from '../src/core/sample.ts'
-import { seat } from '../src/core/seat.ts'
+import { seat, seatedRoutine } from '../src/core/seat.ts'
 import { timeline } from '../src/core/timeline.ts'
 import { routines } from '../src/routines/index.ts'
 
@@ -40,9 +40,10 @@ async function loadRoutine() {
   return module.default ?? Object.values(module).find((r) => Array.isArray(r?.moves))
 }
 
-const routine = await loadRoutine()
-if (!routine?.moves?.length) throw new Error(`No moves found in ${name}`)
-const seated = values.seated || routine.posture === 'chair'
+const standing = await loadRoutine()
+if (!standing?.moves?.length) throw new Error(`No moves found in ${name}`)
+const seated = values.seated || standing.posture === 'chair'
+const routine = seated ? seatedRoutine(standing) : standing
 const moves = routine.moves.filter((move) => !filter || move.id === filter)
 if (!moves.length) throw new Error(`Unknown move ${filter}`)
 const sides = ['L', 'R']
