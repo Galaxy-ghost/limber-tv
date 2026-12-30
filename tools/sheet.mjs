@@ -21,11 +21,14 @@ const {
     side: { type: 'boolean' },
     seated: { type: 'boolean' },
     out: { type: 'string' },
+    // Metres a second. Free arm swings are safe above the default, loaded or balancing moves are not.
+    speed: { type: 'string', default: '2.5' },
   },
 })
+const fastest = Number(values.speed)
 if (!name)
   throw new Error(
-    'Usage: node tools/sheet.mjs <routine> [move] [--half] [--side] [--seated] [--out path.png]',
+    'Usage: node tools/sheet.mjs <routine> [move] [--half] [--side] [--seated] [--speed 2.5] [--out path.png]',
   )
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -109,7 +112,7 @@ function check(move, start, end, sample, phase) {
     if (prev) {
       for (const [k, v] of Object.entries(all)) {
         const speed = (distance(v, prev.points[k]) * routine.bpm) / (60 * (beat - prev.beat))
-        if (!Number.isFinite(speed) || speed > 2.5) report(beat, `${k} speed`, `${speed.toFixed(2)} m/s`)
+        if (!Number.isFinite(speed) || speed > fastest) report(beat, `${k} speed`, `${speed.toFixed(2)} m/s`)
       }
     }
     prev = { pose: p, body: b, points: all, beat }

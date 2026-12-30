@@ -42,7 +42,6 @@ export const copy: Copy = {
         'side-swing': { name: '直臂側擺', cue: '兩臂輪流過頭，左右側彎' },
         penguin: { name: '企鵝步', cue: '兩臂往後伸，左右搖' },
         'trunk-turn': { name: '平曲體轉', cue: '前臂端平，用腰左右轉' },
-        'waist-push': { name: '前曲後擺', cue: '兩臂前後擺，腰胯送兩下' },
         'front-kick': { name: '側曲前踢腿', cue: '左腳起步，三步一踢' },
         'hip-sway': { name: '掐腰擺髖', cue: '兩手叉腰，左右各擺兩下' },
       },

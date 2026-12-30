@@ -42,7 +42,6 @@ export const copy: Copy = {
         'side-swing': { name: '体側ゆらし', cue: '片腕を上へ、体を左右に倒す' },
         penguin: { name: 'ペンギン歩き', cue: '腕を後ろへ、左右にゆれる' },
         'trunk-turn': { name: '腰の回転', cue: '腕は水平、腰から左右へ' },
-        'waist-push': { name: '腰の押し出し', cue: '腕を前後に、腰を二回前へ' },
         'front-kick': { name: '三歩で前げり', cue: '左足から、三歩で前へける' },
         'hip-sway': { name: 'ゆれる腰', cue: '手は腰、左へ二回、右へ二回' },
       },
