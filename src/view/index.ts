@@ -24,7 +24,7 @@ const faces: Readonly<Record<Lang, readonly [name: string, file: string]>> = {
 const walkTime = 700,
   dyeTime = 900
 /** Units: the coach's own canvas is only as wide as a coach with a fan can reach. */
-const coachWidth = 1240
+const coachWidth = 1360
 /** Below this the hips are on the stool, not in a squat. */
 const seatedRise = -0.35
 
@@ -108,6 +108,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   const stage: Stage = { x: 0, y: 0, scale: 1, fx: 0, fy: 0, fr: 1, flat: 1, full: 1, crowd: 0 }
   const from: Stage = { ...stage }
   let moveStart = -1e9
+  /** Where the coach was drawn last, which is not `stage` while the cloth is close. */
+  const shown = { x: 0, y: 0, scale: 1 }
   let vat: Vat | null = null,
     dye: Dye = dyeOf('jiamusi', false),
     under: Dye | null = null,
@@ -392,6 +394,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       const first = !scene || resized
       made = compose(next, width, height)
       for (const key of keys) from[key] = first ? made.stage[key] : stage[key]
+      if (!first) Object.assign(from, shown)
       moveStart = first ? -1e9 : now
       scene = next
       lang = model.lang
@@ -429,6 +432,9 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
 
     if (model.at !== 'cinema') who = wanted
     if (model.at === 'square') {
+      shown.x = stage.x
+      shown.y = stage.y
+      shown.scale = stage.scale
       const { stops, position } = model
       const n = stops.length,
         middle = Math.round(position)
@@ -455,7 +461,12 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       neighbours(model, now)
       if (model.at !== 'cinema') pose = model.pose
       yaw = model.at === 'play' ? model.view : 0
-      drawCoach(stage.x, stage.y, stage.scale, made.stage.scale, now)
+      const close = model.at === 'play' ? made.close : null
+      const near = close && model.at === 'play' ? model.near * t : 0
+      shown.x = mix(stage.x, close?.x ?? 0, near)
+      shown.y = mix(stage.y, close?.y ?? 0, near)
+      shown.scale = mix(stage.scale, close?.scale ?? 1, near)
+      drawCoach(shown.x, shown.y, shown.scale, near && close ? close.scale : made.stage.scale, now)
     }
     speak(model)
   }

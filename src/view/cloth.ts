@@ -138,7 +138,7 @@ function ground(ctx: Canvas, p: Picture, colour: string) {
 export function numeral(index: number, r: number, out: { x: number; y: number }) {
   const angle = petalAngle(index)
   const upright = Math.abs(Math.sin(angle)) > 0.7
-  out.x = Math.cos(angle) * r * 0.74 * (upright ? 1.5 : 1.02)
+  out.x = Math.cos(angle) * r * 0.74 * (upright ? 1.58 : 1.02)
   out.y = Math.sin(angle) * r * 0.74 * (upright ? 0.95 : 1)
 }
 

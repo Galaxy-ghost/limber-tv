@@ -5,7 +5,7 @@ import type { Side } from '../core/types.ts'
 import { blossom, type Canvas, capsule, clamp, dot, mix, ramp, sheet, tube, turn } from './cut.ts'
 import { hot, sky, white, yolk } from './dye.ts'
 import { hand, held, large } from './hand.ts'
-import { type Head, head, outline, place, skin } from './head.ts'
+import { drawHead, type Head, head, outline, skin } from './head.ts'
 import { type Outfit, outfits } from './wardrobe.ts'
 
 /** Radii the engine gives its joints, in metres. Dividing by them yields pixels per metre at that depth. */
@@ -461,7 +461,7 @@ function crown(ctx: Canvas, body: Joints, wear: Dress, water: string, gap: numbe
     s = Math.sin(angle)
   const nx = (nose.x - skull.x) / k,
     ny = (nose.y - skull.y) / k
-  const lookX = Math.max(-44, Math.min(44, nx * c + ny * s)),
+  const lookX = Math.max(-50, Math.min(50, nx * c + ny * s)),
     lookY = Math.max(-26, Math.min(26, ny * c - nx * s))
   ctx.save()
   ctx.translate(skull.x, skull.y)
@@ -470,9 +470,7 @@ function crown(ctx: Canvas, body: Joints, wear: Dress, water: string, gap: numbe
   ctx.beginPath()
   outline(ctx, wear.outfit, gap / k)
   fill(ctx, water)
-  place(ctx, wear.head.back, 0, 0, 1)
-  place(ctx, wear.head.features, lookX * 0.8, lookY * 0.8, 1 - Math.abs(lookX) * 0.006)
-  place(ctx, wear.head.front, lookX * 0.16, lookY * 0.1, 1)
+  drawHead(ctx, wear.head, lookX, lookY)
   ctx.restore()
 }
 

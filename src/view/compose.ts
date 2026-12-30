@@ -59,6 +59,8 @@ export type WordId =
 export interface Composition {
   portrait: boolean
   stage: Stage
+  /** Where the coach stands when the work is in the neck or the hands: the cloth has come closer. */
+  close: { x: number; y: number; scale: number } | null
   words: Partial<Record<WordId, Box>>
   list: List | null
   /** The neighbours' floor line, distances and name size. */
@@ -138,6 +140,7 @@ function blank(portrait: boolean, stage: Stage): Composition {
   return {
     portrait,
     stage,
+    close: null,
     words: {},
     list: null,
     row: noRow,
@@ -191,7 +194,7 @@ function square(scene: Scene, w: number, h: number): Composition {
 }
 
 function play(scene: Scene, w: number, h: number): Composition {
-  const { care, phase } = scene
+  const { care, phase, sitting } = scene
   const paused = phase === 'paused',
     resting = phase === 'resting'
   const x = w - 640
@@ -212,6 +215,11 @@ function play(scene: Scene, w: number, h: number): Composition {
   const made = blank(false, stage)
   const width = care ? 640 : 560
   made.numerals = !care && !paused
+  if (!paused && !resting) {
+    // Wide elbows set the size, room over the head sets the floor, and the legs run off the cloth.
+    const near = (w - x) / 0.94
+    made.close = { x: x - 40, y: 24 + (sitting ? 1.82 : 2.1) * near, scale: near }
+  }
   made.words.title = text(90, 88, 'top', care ? 156 : 138, 72, width, 2)
   if (paused) {
     made.words.note = beside('title', text(90, 24, 'top', care ? 72 : 60, 44, width, 2))
@@ -346,6 +354,8 @@ function playTall(scene: Scene, w: number, h: number): Composition {
   }
   const made = blank(true, stage)
   made.numerals = !care && !paused
+  // Words stand under the coach here, so the whole body stays, as large as the elbows allow.
+  if (!paused && phase !== 'resting') made.close = { x: w / 2, y: h * 0.74, scale: 520 }
   made.words.title = text(70, 70, 'top', care ? 150 : 136, 76, 940, 2)
   if (paused) {
     made.words.note = text(70, h * 0.62, 'top', 72, 56, 940, 1)

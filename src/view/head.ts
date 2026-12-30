@@ -8,7 +8,8 @@ import type { Hair, Outfit } from './wardrobe.ts'
  */
 export const skin = '#ffc49c'
 const lip = '#b3123a',
-  cheek = '#ffa08c'
+  cheek = '#ffa08c',
+  earShade = '#ef9c78'
 
 /** The part of a head each bitmap covers. Tight, because every transparent pixel is blended on every frame. */
 export interface Patch {
@@ -65,7 +66,8 @@ function strips(ctx: Canvas, list: readonly Strip[], grow: number) {
 }
 
 export interface Head {
-  back: Patch
+  hair: Patch
+  face: Patch
   features: Patch
   front: Patch
 }
@@ -85,14 +87,16 @@ function patch(
   return { image: ctx.canvas, x, y, width, height }
 }
 
-function drawBack(ctx: Canvas, outfit: Outfit) {
+function drawHair(ctx: Canvas, outfit: Outfit) {
   ctx.fillStyle = outfit.hairColour
   ctx.beginPath()
   strips(ctx, behind[outfit.hair], 0)
   ctx.fill()
+}
+
+function drawFace(ctx: Canvas) {
   ctx.fillStyle = skin
   ctx.beginPath()
-  capsule(ctx, -70, 0, 14, 70, 0, 14)
   strips(ctx, [face], 0)
   ctx.fill()
 }
@@ -162,7 +166,8 @@ function drawFront(ctx: Canvas, outfit: Outfit) {
 
 export function head(outfit: Outfit, scale: number): Head {
   return {
-    back: patch(scale, -124, -164, 248, 290, (ctx) => drawBack(ctx, outfit)),
+    hair: patch(scale, -124, -164, 248, 290, (ctx) => drawHair(ctx, outfit)),
+    face: patch(scale, -74, -94, 148, 180, drawFace),
     features: patch(scale, -58, -44, 116, 104, drawFeatures),
     front: patch(scale, -92, -132, 210, 124, (ctx) => drawFront(ctx, outfit)),
   }
@@ -177,6 +182,38 @@ export function outline(ctx: Canvas, outfit: Outfit, grow: number) {
   capsule(ctx, ax, ay, ar + grow, bx, by, br + grow)
 }
 
-export function place(ctx: Canvas, part: Patch, x: number, y: number, squeeze: number) {
+function place(ctx: Canvas, part: Patch, x: number, y: number, squeeze: number) {
   ctx.drawImage(part.image, x + part.x * squeeze, y + part.y, part.width * squeeze, part.height)
+}
+
+function ear(ctx: Canvas, x: number, y: number) {
+  ctx.fillStyle = skin
+  ctx.beginPath()
+  dot(ctx, x, y, 15)
+  ctx.fill()
+  ctx.fillStyle = earShade
+  ctx.beginPath()
+  dot(ctx, x, y, 6)
+  ctx.fill()
+}
+
+/** Units from the middle of the head to the tip of the nose and to an ear. */
+const noseReach = 66,
+  earReach = 70
+
+/**
+ * The head seen from the front. `x` and `y` say where the nose has gone, in units. What lies in front of the
+ * middle goes with it, what lies behind goes the other way, and the ear on the open side comes round to us.
+ */
+export function drawHead(ctx: Canvas, parts: Head, x: number, y: number) {
+  const sine = Math.max(-1, Math.min(1, x / noseReach))
+  const across = earReach * Math.sqrt(1 - sine * sine)
+  const level = -y * 0.4
+  const open = x < 0 ? 1 : -1
+  place(ctx, parts.hair, -x * 0.2, -y * 0.2, 1)
+  ear(ctx, -open * across, level)
+  place(ctx, parts.face, x * 0.1, y * 0.1, 1)
+  ear(ctx, open * across, level)
+  place(ctx, parts.features, x * 0.74, y * 0.8, 1 - Math.abs(x) * 0.0065)
+  place(ctx, parts.front, x * 0.24, y * 0.3, 1 - Math.abs(x) * 0.001)
 }

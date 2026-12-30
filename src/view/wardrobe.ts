@@ -127,7 +127,7 @@ export const outfits: Readonly<Record<StopId | 'talk', Outfit>> = {
     shoe: white,
     collar: null,
     scarf: red,
-    stool: yolk,
+    stool: leaf,
   },
   chair: { ...plain, ...both(red, white), hair: 'bun', sleeve: yolk, trousers: yolk, shoe: white },
   cinema: { ...plain, cap: sky, top: '#2f62d8', sleeve: sky, trousers: white, stool: yolk },
