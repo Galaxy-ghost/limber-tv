@@ -415,7 +415,7 @@ const thighPatting: Move = {
 
 const shakes = Array.from({ length: 32 }, (_, quarter): Key => {
   const beat = quarter / 4
-  const sink = Math.max(0, beat - 3) / 5
+  const sink = Math.max(0, beat < 6 ? (beat - 3) / 3 : (8 - beat) / 2)
   const flick = quarter % 2 === 0 ? 1 : -1
   // Loose wrists: the hand trails behind the forearm, up when it drops and down when it rises.
   const flop = -0.55 - 0.5 * flick - 0.3 * sink

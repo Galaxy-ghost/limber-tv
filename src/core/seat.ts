@@ -31,16 +31,18 @@ export function seat(p: Pose, out = poseBuffer()) {
     leg.to[0] = 0.025 + 0.09 * Math.tanh(source.to[0] * 4)
     leg.up = 0.3 * Math.tanh(source.up * 3)
     const drop = hip - ankle - leg.up
-    const straight = Math.sqrt(0.95 * legLength * legLength - drop * drop - leg.to[0] * leg.to[0])
+    leg.pitch = source.pitch * 0.4
+    // solveLeg pushes the ankle ahead as the toes point down, so a pointed foot reaches less far.
+    const pointed = 0.165 * (1 - Math.cos((Math.max(0, leg.pitch) * Math.PI) / 180))
+    const straight = Math.sqrt(0.98 * legLength * legLength - drop * drop - leg.to[0] * leg.to[0]) - pointed
     const front = source.to[1]
     // A kick straightens the knee ahead of the chair; a step back only tucks the foot under.
-    leg.to[1] = Math.min(straight, 0.43 + (front > 0 ? 0.43 : 0.13) * Math.tanh(front * (front > 0 ? 2 : 3)))
+    leg.to[1] = Math.min(straight, 0.43 + (front > 0 ? 0.45 : 0.13) * Math.tanh(front * (front > 0 ? 2 : 3)))
     leg.turn = source.turn * 0.6
-    leg.pitch = source.pitch * 0.4
     const arm = out.arms[s],
       a = p.arms[s]
     // Seated thighs fill the space a standing body leaves free: hands rest on them, not in them.
-    const lap = ramp(a.to[2] * 1.6) * ramp((1.0 - a.to[0]) * 1.0)
+    const lap = ramp(a.to[2] * 1.9) * ramp((1.0 - a.to[0]) * 1.0)
     arm.to[0] = a.to[0]
     arm.to[1] = Math.max(a.to[1], 0.38 * lap - 1)
     arm.to[2] = a.to[2]

@@ -108,7 +108,7 @@ const earShoulder: Move = {
   beats: 16,
   cycles: 3,
   alternate: false,
-  keys: eachSide((sign) => [0, 20 * sign, 0]),
+  keys: eachSide((sign) => [0, 30 * sign, 0]),
 }
 
 // The skeleton has no gliding neck, so the chin draws back by the upper spine leaning 3° with the face level.
