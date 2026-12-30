@@ -4,6 +4,13 @@
   "lang": "zh-Hans",
   "start_url": "/",
   "display": "fullscreen",
-  "background_color": "#fff7df",
-  "theme_color": "#fff7df"
+  "background_color": "#1b2f8f",
+  "theme_color": "#1b2f8f",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
 }
