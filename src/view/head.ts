@@ -1,0 +1,171 @@
+import { type Canvas, capsule, dot, flower, sheet } from './cut.ts'
+import { ink } from './dye.ts'
+import type { Hair, Outfit } from './wardrobe.ts'
+
+/**
+ * A head is drawn once in its own units, a face about 140 wide with its middle at the origin, and kept as
+ * three bitmaps, so that hair, face and features can slide over each other when the head turns.
+ */
+export const skin = '#ffc49c'
+const lip = '#b3123a',
+  cheek = '#ffa08c'
+const left = 170,
+  above = 200,
+  width = 340,
+  height = 360
+
+type Strip = readonly [ax: number, ay: number, ar: number, bx: number, by: number, br: number]
+
+function round(x: number, y: number, r: number): Strip {
+  return [x, y, r, x, y, r]
+}
+
+const curls: Strip[] = []
+for (let i = 0; i < 9; i++) {
+  const angle = -0.35 + (i / 8) * (Math.PI + 0.7)
+  curls.push(round(Math.cos(angle) * 68, -18 - Math.sin(angle) * 64, 35))
+}
+
+const behind: Readonly<Record<Hair, readonly Strip[]>> = {
+  perm: curls,
+  short: [round(0, -30, 80)],
+  bun: [round(0, -26, 80), round(0, -122, 38)],
+  bob: [round(0, -26, 82), [-48, -20, 34, -62, 44, 28], [48, -20, 34, 62, 44, 28]],
+  tails: [round(0, -26, 80), [-84, 10, 24, -100, 104, 17], [84, 10, 24, 100, 104, 17]],
+}
+const infront: Readonly<Record<Hair, readonly Strip[]>> = {
+  perm: [
+    [-40, -66, 26, -10, -76, 26],
+    [10, -76, 26, 42, -64, 26],
+  ],
+  short: [
+    [-50, -66, 18, 20, -78, 18],
+    [20, -78, 18, 54, -60, 18],
+  ],
+  bun: [],
+  bob: [
+    [-50, -54, 26, 0, -72, 30],
+    [0, -72, 30, 50, -54, 26],
+  ],
+  tails: [],
+}
+const cap: readonly Strip[] = [
+  [-46, -78, 38, 44, -86, 42],
+  [0, -84, 46, 20, -92, 44],
+]
+const face: Strip = [0, -22, 70, 0, 34, 50]
+
+function strips(ctx: Canvas, list: readonly Strip[], grow: number) {
+  for (const [ax, ay, ar, bx, by, br] of list) capsule(ctx, ax, ay, ar + grow, bx, by, br + grow)
+}
+
+export interface Head {
+  back: HTMLCanvasElement
+  features: HTMLCanvasElement
+  front: HTMLCanvasElement
+}
+
+function blank(scale: number) {
+  const ctx = sheet(width * scale, height * scale)
+  ctx.scale(scale, scale)
+  ctx.translate(left, above)
+  return ctx
+}
+
+function drawBack(ctx: Canvas, outfit: Outfit) {
+  ctx.fillStyle = outfit.hairColour
+  ctx.beginPath()
+  strips(ctx, behind[outfit.hair], 0)
+  ctx.fill()
+  ctx.fillStyle = skin
+  ctx.beginPath()
+  capsule(ctx, -70, 0, 14, 70, 0, 14)
+  strips(ctx, [face], 0)
+  ctx.fill()
+}
+
+function drawFeatures(ctx: Canvas) {
+  ctx.fillStyle = cheek
+  ctx.beginPath()
+  dot(ctx, -42, 24, 13)
+  dot(ctx, 42, 24, 13)
+  ctx.fill()
+  // Brow and nose are one cut, as Matisse drew them.
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 8
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-46, -24)
+  ctx.quadraticCurveTo(-28, -38, -9, -24)
+  ctx.quadraticCurveTo(-4, -4, -13, 20)
+  ctx.lineTo(5, 22)
+  ctx.moveTo(14, -26)
+  ctx.quadraticCurveTo(30, -38, 46, -24)
+  ctx.stroke()
+  ctx.fillStyle = ink
+  ctx.beginPath()
+  for (const x of [-29, 30]) {
+    ctx.moveTo(x - 17, -2)
+    ctx.quadraticCurveTo(x, -20, x + 17, -2)
+    ctx.quadraticCurveTo(x, -9, x - 17, -2)
+  }
+  ctx.fill()
+  ctx.fillStyle = lip
+  ctx.beginPath()
+  ctx.moveTo(-24, 38)
+  ctx.quadraticCurveTo(-8, 34, 0, 39)
+  ctx.quadraticCurveTo(8, 34, 24, 38)
+  ctx.quadraticCurveTo(2, 70, -24, 38)
+  ctx.fill()
+}
+
+function drawFront(ctx: Canvas, outfit: Outfit) {
+  ctx.fillStyle = outfit.hairColour
+  ctx.beginPath()
+  strips(ctx, infront[outfit.hair], 0)
+  if (!infront[outfit.hair].length) {
+    ctx.moveTo(-74, -22)
+    ctx.quadraticCurveTo(-34, -34, 0, -82)
+    ctx.quadraticCurveTo(34, -34, 74, -22)
+    ctx.quadraticCurveTo(66, -92, 0, -92)
+    ctx.quadraticCurveTo(-66, -92, -74, -22)
+  }
+  ctx.fill()
+  if (outfit.cap) {
+    ctx.fillStyle = outfit.cap
+    ctx.beginPath()
+    strips(ctx, cap, 0)
+    ctx.fill()
+    ctx.fillStyle = '#dcd8ec'
+    ctx.beginPath()
+    capsule(ctx, -62, -48, 9, 62, -48, 9)
+    ctx.fill()
+  }
+  if (!outfit.bloom) return
+  ctx.translate(62, -76)
+  flower(ctx, 50, outfit.bloom)
+}
+
+export function head(outfit: Outfit, scale: number): Head {
+  const back = blank(scale),
+    features = blank(scale),
+    front = blank(scale)
+  drawBack(back, outfit)
+  drawFeatures(features)
+  drawFront(front, outfit)
+  return { back: back.canvas, features: features.canvas, front: front.canvas }
+}
+
+/** The bare cloth left round the head. */
+export function outline(ctx: Canvas, outfit: Outfit, grow: number) {
+  strips(ctx, behind[outfit.hair], grow)
+  if (outfit.cap) strips(ctx, cap, grow)
+  if (outfit.bloom) dot(ctx, 62, -76, 50 + grow)
+  const [ax, ay, ar, bx, by, br] = face
+  capsule(ctx, ax, ay, ar + grow, bx, by, br + grow)
+}
+
+export function place(ctx: Canvas, image: HTMLCanvasElement, x: number, y: number, squeeze: number) {
+  ctx.drawImage(image, x - left * squeeze, y - above, width * squeeze, height)
+}

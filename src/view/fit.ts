@@ -1,0 +1,91 @@
+import type { Lang } from '../i18n/types.ts'
+import { sheet } from './cut.ts'
+
+/** Sizes and breaks words by measuring them on a canvas, so that the page is never asked for its layout. */
+export const families: Readonly<Record<Lang, string>> = {
+  'zh-Hans':
+    '"Limber Cut","Source Han Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif',
+  'zh-Hant':
+    '"Limber Cut TC","Source Han Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif',
+  en: '"Limber Cut","Source Han Sans SC","Noto Sans",Roboto,Arial,sans-serif',
+  ja: '"Limber Cut JA","Source Han Sans","Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif',
+}
+
+const pen = sheet(1, 1)
+const probe = 100
+
+export function widthOf(text: string, lang: Lang, size: number) {
+  pen.font = `900 ${probe}px ${families[lang]}`
+  return (pen.measureText(text).width * size) / probe
+}
+
+const closers = '、。，．！？：；」』）》”’…—ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ'
+const openers = '「『（《“‘'
+const wide = '\\u2e80-\\uffef'
+// A Latin word with its space, or one wide character with the marks that may not start or end a line.
+const unit = new RegExp(
+  `[^\\s${wide}]+[${closers}]*\\s*|[${openers}]*[${wide}][${closers}]*\\s*|\\s+|[${openers}]+`,
+  'g',
+)
+/** The caesura of a seven-character line, 4 + 3, which every Chinese ear puts there. The town keeps its name. */
+const caesura = /^(佳木斯|[\u4e00-\u9fff]{4})([\u4e00-\u9fff]{3,4})$/
+
+function wrap(units: readonly string[], widths: readonly number[], room: number) {
+  const lines: string[] = []
+  let line = '',
+    used = 0
+  units.forEach((text, i) => {
+    const width = widths[i] ?? 0
+    if (line && used + width > room) {
+      lines.push(line.trim())
+      line = ''
+      used = 0
+    }
+    line += text
+    used += width
+  })
+  if (line) lines.push(line.trim())
+  return lines
+}
+
+export interface Room {
+  width: number
+  lines: number
+  /** Largest and smallest size. Below the smallest the words may run past the last line. */
+  max: number
+  min: number
+}
+
+export interface Fitted {
+  text: string
+  size: number
+  width: number
+  lines: number
+}
+
+/** The largest size at which the words fill the room, with lines of about equal length when `even`. */
+export function fit(text: string, lang: Lang, room: Room, even: boolean): Fitted {
+  const verse = even && room.lines > 1 && caesura.exec(text)
+  const units = verse ? [verse[1] ?? '', verse[2] ?? ''] : (text.match(unit) ?? [])
+  const widths = units.map((part) => widthOf(part, lang, probe))
+  const longest = Math.max(...widths, 1)
+  let size = Math.max(room.min, Math.min(room.max, (room.width / longest) * probe))
+  let space = (room.width / size) * probe
+  let lines = wrap(units, widths, space)
+  while (size > room.min && lines.length > room.lines) {
+    size = Math.max(room.min, size * 0.96)
+    space = (room.width / size) * probe
+    lines = wrap(units, widths, space)
+  }
+  if (even && lines.length > 1) {
+    let low = longest
+    while (space - low > 4) {
+      const middle = (low + space) / 2
+      if (wrap(units, widths, middle).length > lines.length) low = middle
+      else space = middle
+    }
+    lines = wrap(units, widths, space)
+  }
+  const width = Math.max(...lines.map((line) => widthOf(line, lang, size)), 0)
+  return { text: lines.join('\n'), size, width, lines: lines.length }
+}
