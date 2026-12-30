@@ -1,8 +1,18 @@
 import { mirror, pose, stand } from '../core/pose.ts'
 import type { Arm, Ease, Key, Move, Pose, Reach, Routine } from '../core/types.ts'
 
-function open(to: Reach): Arm {
-  return { to, elbow: 90, hand: 'open' }
+const inward: Reach = [-1, 0, 0]
+const outward: Reach = [1, 0, 0]
+const ceiling: Reach = [0, 1, 0]
+const floor: Reach = [0, -1, 0]
+const forward: Reach = [0, 0, 1]
+
+function open(to: Reach, palm: Reach, point: Reach = to): Arm {
+  return { to, elbow: 90, hand: 'open', point, palm }
+}
+
+function fists(to: Reach, elbow: number, point: Reach, palm: Reach) {
+  return both({ to, elbow, hand: 'fist', point, palm })
 }
 
 function both(arm: Arm) {
@@ -20,13 +30,13 @@ function paired(id: string, beats: number, cycles: number, half: Key[]): Move {
 }
 
 const foot = { to: [-0.018, 0] as const, turn: 3 }
-const land = pose(stand, { rise: -0.003, legs: { L: foot, R: foot } })
+const land = pose(stand, { rise: -0.013, legs: { L: foot, R: foot } })
 const leftStep = pose(land, { shift: [-0.03, 0] })
 const rightStep = mirror(leftStep)
 const liftRight = pose(land, {
   shift: [-0.083, 0],
   rise: 0.006,
-  legs: { R: { to: [-0.018, 0.164], up: 0.077, pitch: 8 } },
+  legs: { R: { to: [-0.018, 0.13], up: 0.064, pitch: 8 } },
 })
 
 const liftLeft = mirror(liftRight)
@@ -43,24 +53,36 @@ function step(at: number, onBeat: Pose, between: Pose, ease: Ease): Key[] {
   ]
 }
 
-const up = both(open([0, 1, 0]))
+const up = both(open(ceiling, inward))
 const sweep = pose(stand, {
-  arms: { L: open([0.93, -0.28, 0.19]), R: open([-0.71, -0.31, 0.61]) },
+  arms: {
+    L: open([0.93, -0.28, 0.19], [0.29, 0.95, 0]),
+    R: open([-0.71, -0.31, 0.61], [0.33, -0.92, -0.2]),
+  },
 })
 const low = pose(stand, {
-  arms: { L: open([-0.16, -0.9, 0.37]), R: open([0.35, -0.89, 0.26]) },
-  head: [0, 0, -25],
+  arms: {
+    L: open([-0.16, -0.9, 0.37], [0.96, -0.18, -0.2]),
+    R: open([0.35, -0.89, 0.26], [-0.91, -0.4, -0.1]),
+  },
+  head: [0, 0, -30],
 })
 const bow = pose(stand, {
-  arms: { L: open([-0.055, 0, 0.22]), R: open([1, 0, 0]) },
+  arms: { L: open([-0.055, 0, 0.22], floor, inward), R: open(outward, floor) },
   head: [0, 0, -50],
 })
 const drawUp = pose(stand, {
-  arms: { L: open([-0.02, 0.56, 0.34]), R: open([0.68, 0.73, 0.06]) },
+  arms: {
+    L: open([-0.02, 0.56, 0.34], [-0.7, -0.7, 0], [-0.68, 0.72, 0.12]),
+    R: open([0.68, 0.73, 0.06], [0.45, -0.42, 0.78]),
+  },
   head: [0, 0, -20],
 })
 const startSweep = pose(stand, {
-  arms: { L: open([0.55, 0.83, 0.08]), R: open([-0.46, 0.8, 0.38]) },
+  arms: {
+    L: open([0.55, 0.83, 0.08], [-0.83, 0.55, 0]),
+    R: open([-0.46, 0.8, 0.38], [-0.86, -0.5, 0]),
+  },
 })
 
 const circle = paired('arm-circle', 5, 4, [
@@ -71,34 +93,38 @@ const circle = paired('arm-circle', 5, 4, [
   ...step(4, up, mirror(startSweep), 'settle'),
 ])
 
-const front = both(open([0, 0, 1]))
-const high = both(open([0, 0.75, 0.66]))
-const down = both(open([0.125, -0.82, 0.52]))
-const back = both(open([0.12, -0.85, -0.495]))
+const front = both(open(forward, floor))
+const high = both(open([0, 0.75, 0.66], [0, -0.66, 0.75]))
+const down = both(open([0.125, -0.82, 0.52], [0, -0.53, -0.84]))
+const back = both(open([0.12, -0.85, -0.495], [0, 0.5, -0.866]))
 const reach = move('reach-swing', 4, 12, [
   ...step(0, front, high, 'snap'),
-  ...step(1, up, high, 'snap'),
+  ...step(1, both(open(ceiling, forward)), high, 'snap'),
   ...step(2, front, down, 'snap'),
   ...step(3, back, down, 'snap'),
 ])
 
-const liftedShoulders = both({ ...front.arms.L, shrug: 0.06 })
+const palmsFacing = open(forward, inward)
+const palmTurn = pose(stand, { arms: { L: palmsFacing, R: open(forward, ceiling) } })
+const liftedShoulders = both({ ...palmsFacing, shrug: 0.06 })
 const shrug: Move = {
-  ...paired('front-shrug', 1, 20, step(0, front, liftedShoulders, 'snap')),
+  ...paired('front-shrug', 1, 20, step(0, palmTurn, liftedShoulders, 'snap')),
   view: 32,
 }
 
-const bar = both({ to: [-0.21, 0, 0.4], elbow: 90, hand: 'fist' })
-const spread = both({ to: [0.02, 0, 0.21], elbow: 90, hand: 'fist' })
-const raised = both({ to: [-0.21, 0.5, 0.45], elbow: 0, hand: 'fist' })
-const wide = both({ to: [0.5, 0.5, 0], elbow: 45, hand: 'fist' })
-const opening = both({ to: [-0.08, 0, 0.32], elbow: 90, hand: 'fist' })
-const unfolding = both({ to: [0.23, 0.5, 0.44], elbow: 16, hand: 'fist' })
-const changing = both({ to: [0.04, 0.29, 0.43], elbow: 50, hand: 'fist' })
+// Let the fist follow the forearm as the elbow opens.
+const uprightFist: Reach = [0, 0.3, 0]
+// The inward component keeps the turn from palm-up smooth. At the stop the fist faces straight down.
+const bar = fists([-0.21, 0, 0.4], 90, inward, [-0.48, -0.875, 0])
+const spread = fists([0.02, 0, 0.21], 90, [-0.96, 0, 0.28], floor)
+const raised = fists([-0.21, 0.5, 0.45], 0, uprightFist, inward)
+const wide = fists([0.5, 0.5, 0], 45, uprightFist, forward)
+const unfolding = fists([0.23, 0.5, 0.44], 16, uprightFist, [-0.7, 0, 0.7])
+const changing = fists([0.04, 0.29, 0.43], 50, [-0.65, 0.75, 0.1], [-0.7, -0.65, 0.28])
 const chest = move('chest-open', 8, 6, [
-  ...step(0, bar, opening, 'snap'),
-  ...step(1, spread, opening, 'snap'),
-  ...step(2, bar, opening, 'snap'),
+  ...step(0, bar, bar, 'snap'),
+  ...step(1, spread, spread, 'snap'),
+  ...step(2, bar, bar, 'snap'),
   ...step(3, spread, changing, 'snap'),
   ...step(4, raised, unfolding, 'snap'),
   ...step(5, wide, unfolding, 'snap'),
@@ -106,12 +132,19 @@ const chest = move('chest-open', 8, 6, [
   ...step(7, wide, changing, 'snap'),
 ])
 
-const trailing = both(open([0.245, -0.843, -0.477]))
-const overhead = pose(trailing, { bend: [0, 10], arms: { R: open([-0.31, 0.95, 0.03]) } })
-const side = both(open([0.973, 0.2, -0.11]))
+const trailing = both(open([0.245, -0.843, -0.477], [-0.96, 0.24, 0.13], [0.05, -0.26, -0.14]))
+const overhead = pose(trailing, { bend: [0, 10], arms: { R: open([-0.31, 0.95, 0.03], [-0.95, -0.31, 0]) } })
+const sideLine: Reach = [0.973, 0.2, -0.11]
+const side = pose(stand, { arms: { L: open(sideLine, ceiling), R: open(sideLine, floor) } })
 const arc = pose(stand, {
   bend: [0, 7],
-  arms: { L: open([0.73, -0.58, -0.36]), R: open([0.426, 0.904, 0.02]) },
+  arms: {
+    L: open([0.73, -0.58, -0.36], [-0.25, 0.22, -0.94]),
+    R: open([0.426, 0.904, 0.02], [0.4, -0.2, 0.89]),
+  },
+})
+const returning = pose(mirror(arc), {
+  arms: { L: { palm: [-0.9, 0.43, 0] }, R: { palm: [-0.64, -0.76, 0] } },
 })
 const transfer = pose(land, {
   shift: [-0.055, 0],
@@ -122,12 +155,12 @@ const swing = paired('side-swing', 1, 20, [
   key(0, overhead, leftStep, 'flow'),
   key(0.25, arc, transfer, 'flow'),
   key(0.5, side, liftRight, 'flow'),
-  key(0.75, mirror(arc), transfer, 'flow'),
+  key(0.75, returning, transfer, 'flow'),
 ])
 const penguin = paired('penguin', 1, 16, step(0, pose(trailing, { bend: [0, 14] }), trailing, 'flow'))
 const turn = paired('trunk-turn', 1, 20, step(0, pose(bar, { yaw: 20, twist: 25 }), bar, 'settle'))
 
-const tips = both(open([0, 0.08, 0.11]))
+const tips = both(open([0.06, 0.13, 0.15], [0.4, -0.88, -0.23], [-0.895, -0.4, -0.2]))
 const support = pose(land, { shift: liftRight.shift })
 const kick = pose(liftRight, { legs: { R: { to: [-0.018, 0.422], up: 0.11, pitch: 20 } } })
 const kneeUp = pose(liftRight, { legs: { R: { to: [-0.018, 0.19], up: 0.08, pitch: 18 } } })
@@ -145,7 +178,7 @@ const kicks: Move = {
   view: 36,
 }
 
-const waist = both({ to: [-0.045, -0.5, 0.13], elbow: 80, hand: 'open' })
+const waist = both({ ...open([0.02, -0.5, 0.11], [-0.63, 0, -0.77], [-0.73, -0.29, 0.61]), elbow: 80 })
 const counterlean = pose(waist, { bend: [0, -4] })
 const hip = pose(land, {
   shift: [-0.056, 0],
