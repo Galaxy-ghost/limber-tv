@@ -8,22 +8,26 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
 type Movie struct {
-	Links              []string
-	Size               int64
-	Tag                string
-	Moov, MoovEnd      int64
-	Front              bool
-	referer, validator string
+	Links                      []string
+	Size                       int64
+	Tag                        string
+	Moov, MoovEnd              int64
+	Front                      bool
+	object, referer, validator string
 }
 
 var client = http.Client{
 	Timeout: 12 * time.Second,
 	CheckRedirect: func(r *http.Request, via []*http.Request) error {
-		if len(via) > 3 || r.URL.Scheme != "https" || r.URL.Host != via[0].URL.Host || r.URL.User != nil {
+		from, to := via[0].URL, r.URL
+		cdn := strings.HasSuffix(from.Host, ".bilivideo.com") && from.Path == to.Path &&
+			(strings.HasSuffix(to.Host, ".bilivideo.com") || strings.HasSuffix(to.Host, ".yirujs.com") || strings.HasSuffix(to.Host, ".nexitech.cn"))
+		if len(via) > 3 || to.Scheme != "https" || to.User != nil || (from.Host != to.Host && !cdn) {
 			return errors.New("unsafe redirect")
 		}
 		return nil
@@ -71,15 +75,19 @@ func (m *Movie) Read(ctx context.Context, mirror int, p []byte, off int64) error
 		first != off || last != end || size <= end || (m.Size != 0 && size != m.Size) {
 		return errors.New("wrong media range or size")
 	}
+	validator := res.Header.Get("ETag")
+	if validator == "" || strings.HasPrefix(validator, "W/") {
+		validator = res.Header.Get("Last-Modified")
+	}
+	if m.validator != "" && validator != m.validator {
+		return errors.New("media validator changed")
+	}
 	if _, err = io.ReadFull(res.Body, p); err != nil {
 		return err
 	}
 	if m.Size == 0 {
 		m.Size = size
-		m.validator = res.Header.Get("ETag")
-		if m.validator == "" {
-			m.validator = res.Header.Get("Last-Modified")
-		}
+		m.validator = validator
 	}
 	return nil
 }
@@ -98,7 +106,14 @@ func Open(ctx context.Context, s Source) (*Movie, error) {
 	}
 	head := make([]byte, 4096)
 	for i := range m.Links {
-		if err = m.Read(ctx, i, head, 0); err == nil {
+		timeout := 12 * time.Second
+		if i+1 < len(m.Links) {
+			timeout = 2 * time.Second
+		}
+		probe, cancel := context.WithTimeout(ctx, timeout)
+		err = m.Read(probe, i, head, 0)
+		cancel()
+		if err == nil {
 			m.Links[0], m.Links[i] = m.Links[i], m.Links[0]
 			break
 		}
@@ -110,7 +125,8 @@ func Open(ctx context.Context, s Source) (*Movie, error) {
 		return nil, errors.New("expected MP4")
 	}
 	// Signed query parameters change on renewal. The rendition and file identity must not.
-	m.Tag = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(head, "%v:%d:%s", s, m.Size, m.validator)))
+	s.HTML5 = false
+	m.Tag = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(head, "%v:%d:%s:%s", s, m.Size, m.object, m.validator)))
 	if err = m.index(ctx, head); err != nil {
 		return nil, err
 	}

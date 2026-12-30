@@ -72,11 +72,46 @@ func bilibili(ctx context.Context, s Source) (*Movie, error) {
 	if page > len(view.Data.Pages) {
 		return nil, errors.New("Bilibili page unavailable")
 	}
-	format := "fnval=1&qn=64"
-	if s.HTML5 {
-		format = "platform=html5&high_quality=1&qn=80"
+	query := fmt.Sprintf("player/playurl?bvid=%s&cid=%d&", id, view.Data.Pages[page-1].CID)
+	var standard *Movie
+	if !s.HTML5 {
+		standard, _ = biliFile(ctx, query+"fnval=1&qn=64")
 	}
-	query := fmt.Sprintf("player/playurl?bvid=%s&cid=%d&%s", id, view.Data.Pages[page-1].CID, format)
+	html, err := biliFile(ctx, query+"platform=html5&high_quality=1&qn=80")
+	if standard == nil {
+		return html, err
+	}
+	// The HTML5 link may name another encode. Bilibili uses the same object
+	// path on each CDN for a given encode, even when the signatures differ.
+	if html != nil && standard.Size == html.Size && standard.object == html.object {
+		for _, link := range html.Links {
+			standard.add(link)
+		}
+	}
+	return standard, nil
+}
+
+func (m *Movie) add(link string) {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || !strings.HasSuffix(u.Host, ".bilivideo.com") || u.User != nil {
+		return
+	}
+	if m.object == "" {
+		m.object = u.Path
+	}
+	if m.object != u.Path {
+		return
+	}
+	for _, prev := range m.Links {
+		v, _ := url.Parse(prev)
+		if v.Host == u.Host {
+			return
+		}
+	}
+	m.Links = append(m.Links, link)
+}
+
+func biliFile(ctx context.Context, query string) (*Movie, error) {
 	var play struct {
 		Data struct {
 			DURL []struct {
@@ -89,16 +124,16 @@ func bilibili(ctx context.Context, s Source) (*Movie, error) {
 	if err := biliAPI(ctx, query, &play); err != nil {
 		return nil, err
 	}
-	if len(play.Data.DURL) != 1 {
+	if len(play.Data.DURL) != 1 || play.Data.DURL[0].Size <= 0 {
 		return nil, errors.New("no single Bilibili MP4")
 	}
 	part := play.Data.DURL[0]
 	m := &Movie{Size: part.Size, referer: "https://www.bilibili.com/"}
 	for _, link := range append([]string{part.URL}, part.Backup...) {
-		u, err := url.Parse(link)
-		if err == nil && strings.HasSuffix(u.Hostname(), ".bilivideo.com") && u.Scheme == "https" {
-			m.Links = append(m.Links, link)
-		}
+		m.add(link)
+	}
+	if len(m.Links) == 0 {
+		return nil, errors.New("no Bilibili CDN")
 	}
 	return m, nil
 }
