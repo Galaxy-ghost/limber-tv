@@ -284,7 +284,7 @@ const pressing = pose(soft, { arms: both([0.24, -0.77, 0.34], 42, front, down) }
 const lookedBack = pose(tall, {
   round: -3,
   head: [1.5, 0, 55],
-  arms: both([0.79, -0.56, -0.11], 36, [0.83, -0.55, -0.06], [0.44, 0.72, -0.54]),
+  arms: both([0.79, -0.56, -0.08], 34, [0.83, -0.55, -0.04], [0.36, 0.55, 0.75]),
 })
 const lookBack: Move = {
   id: 'look-back',
@@ -303,7 +303,7 @@ const lookBack: Move = {
       2.57,
       pose(tall, {
         head: [1, 0, 31],
-        arms: both([0.76, -0.61, -0.085], 30, [0.78, -0.62, 0], [0.62, 0.78, 0]),
+        arms: both([0.76, -0.61, -0.07], 30, [0.78, -0.62, 0], [0.32, 0.42, 0.85]),
       }),
     ),
     flow(3.6, lookedBack),
@@ -312,21 +312,21 @@ const lookBack: Move = {
       5.5,
       pose(tall, {
         head: [1, 0, 41],
-        arms: both([0.78, -0.56, 0.09], 35, [0.84, -0.54, 0], [0.44, 0.68, 0.58]),
+        arms: both([0.72, -0.63, 0.05], 33, [0.79, -0.6, 0.1], [0.15, 0.3, 0.94]),
       }),
     ),
     flow(
       6.14,
       pose(shoulderWidth, {
         head: [0, 0, 18],
-        arms: both([0.67, -0.49, 0.4], 39, [0.69, -0.29, 0.66], [-0.67, -0.01, 0.74]),
+        arms: both([0.56, -0.7, 0.22], 36, [0.5, -0.6, 0.62], [-0.6, -0.72, -0.2]),
       }),
     ),
     flow(
       6.86,
       pose(soft, {
         head: [0, 0, 4],
-        arms: both([0.39, -0.61, 0.44], 42, [0.19, -0.07, 0.98], [-0.51, -0.86, 0.04]),
+        arms: both([0.36, -0.74, 0.33], 40, [0.17, -0.2, 0.96], [-0.25, -0.95, -0.15]),
       }),
     ),
     flow(7.68, pressing),
@@ -338,7 +338,7 @@ const lookBack: Move = {
 const rightHorse = mirror(horse)
 
 function thigh(out: number, height: number, depth: number) {
-  return arm([out, height, depth], 64, [0.14, -0.96, 0.24], [-0.15, -0.26, -0.95])
+  return arm([out + 0.27, height + 0.13, depth + 0.11], 85, [-0.88, -0.35, 0.32], [0, -0.68, -0.73])
 }
 
 function swayPose(
@@ -596,19 +596,19 @@ function thrust(to: Reach, point: Reach, palm: Reach, hand: Hand, twist: number,
 
 const punch = [
   flow(0, fistStance),
-  flow(0.82, thrust([0, -0.28, 0.56], front, inward, 'fist', 0, 12, 10)),
-  flow(1.69, thrust([-0.04, -0.03, 0.92], front, inward, 'fist', -3, 16, 11)),
-  flow(2.24, thrust([-0.025, 0, 0.955], front, inward, 'fist', -5, 17, 10)),
-  flow(2.63, thrust([0.035, 0.025, 0.978], front, down, 'open', -10, 18, 9)),
-  flow(2.99, thrust([0.075, 0.015, 0.975], [0, -0.6, 0.8], [0.75, -0.53, -0.4], 'open', -12, 20, 10)),
-  flow(3.34, thrust([0.065, -0.035, 0.969], [0, -0.91, 0.41], outward, 'open', -12, 20, 13)),
-  flow(3.74, thrust([0.025, -0.02, 0.963], [-0.94, 0, 0.34], [0.34, 0, 0.94], 'open', -11, 16, 11)),
-  flow(4.14, thrust([0.055, 0.02, 0.957], [0, 0.94, 0.34], [0, -0.34, 0.94], 'open', -10, 19, 8)),
-  flow(4.54, thrust([0.095, 0, 0.956], [0.94, 0, 0.34], [-0.34, 0, 0.94], 'open', -9, 22, 10)),
-  flow(4.94, thrust([0.072, -0.046, 0.96], [0, -0.91, 0.41], [0, 0.41, 0.91], 'open', -8, 20, 13)),
-  flow(5.32, thrust([0.055, -0.012, 0.949], front, up, 'fist', -7, 19, 10)),
-  flow(5.66, thrust([0.045, 0, 0.926], front, up, 'fist', -5, 17, 9)),
-  flow(6.32, thrust([0, -0.26, 0.54], front, [-0.74, 0.67, 0], 'fist', -2, 9, 6)),
+  flow(0.82, thrust([0, -0.28, 0.56], front, inward, 'fist', 0, 12, 4)),
+  flow(1.69, thrust([-0.04, -0.03, 0.92], front, inward, 'fist', -3, 16, 4)),
+  flow(2.24, thrust([-0.025, 0, 0.955], front, inward, 'fist', -5, 17, 4)),
+  flow(2.63, thrust([0.035, 0.025, 0.978], front, down, 'open', -10, 18, 4)),
+  flow(2.99, thrust([0.075, 0.015, 0.975], [0, -0.6, 0.8], [0.75, -0.53, -0.4], 'open', -12, 20, 4)),
+  flow(3.34, thrust([0.065, -0.035, 0.969], [0, -0.91, 0.41], outward, 'open', -12, 20, 5)),
+  flow(3.74, thrust([0.025, -0.02, 0.963], [-0.94, 0, 0.34], [0.34, 0, 0.94], 'open', -11, 16, 4)),
+  flow(4.14, thrust([0.055, 0.02, 0.957], [0, 0.94, 0.34], [0, -0.34, 0.94], 'open', -10, 19, 3)),
+  flow(4.54, thrust([0.095, 0, 0.956], [0.94, 0, 0.34], [-0.34, 0, 0.94], 'open', -9, 22, 4)),
+  flow(4.94, thrust([0.072, -0.046, 0.96], [0, -0.91, 0.41], [0, 0.41, 0.91], 'open', -8, 20, 5)),
+  flow(5.32, thrust([0.055, -0.012, 0.949], front, up, 'fist', -7, 19, 4)),
+  flow(5.66, thrust([0.045, 0, 0.926], front, up, 'fist', -5, 17, 4)),
+  flow(6.32, thrust([0, -0.26, 0.54], front, [-0.74, 0.67, 0], 'fist', -2, 9, 2)),
 ]
 
 function punchAt(start: number, side: Side) {
