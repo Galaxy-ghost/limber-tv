@@ -1,7 +1,8 @@
 services:
   limber:
     build: .
-    network_mode: host
+    ports:
+      - "${PORT:-8080}:8080"
     volumes:
       - type: bind
         source: ${VIDEOS_DIR:-./videos}
@@ -9,7 +10,6 @@ services:
         read_only: true
     environment:
       VIDEOS_DIR: /videos
-      PORT: ${PORT:-8080}
       ARK_API_KEY: ${ARK_API_KEY:-}
       ARK_MODEL: ${ARK_MODEL:-}
       ARK_BASE_URL: ${ARK_BASE_URL:-}
