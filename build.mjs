@@ -48,7 +48,7 @@ async function release() {
     if (!path.isFile()) continue
     const file = join(path.parentPath, path.name)
     const url = `/${relative('dist', file).split(sep).map(encodeURIComponent).join('/')}`
-    files[url] = `sha256-${createHash('sha256').update(readFileSync(file)).digest('base64')}`
+    files[url] = createHash('sha256').update(readFileSync(file)).digest('base64')
   }
   const worker = await build({
     ...options,

@@ -6,12 +6,26 @@ const worker = self as unknown as ServiceWorkerGlobalScope
 const prefix = 'limber-'
 const cacheName = prefix + version
 
-worker.addEventListener('install', (event) => {
-  // A failed download or mixed release must leave the active cache intact.
-  const requests = Object.keys(files).map(
-    (url) => new Request(url, { cache: 'reload', integrity: files[url] }),
+// Chromium 53 crashes the page when a worker's request carries `integrity`, so the hash is checked here.
+function store(cache: Cache, url: string) {
+  return fetch(url, { cache: 'reload' }).then((response) =>
+    response
+      .clone()
+      .arrayBuffer()
+      .then((body) => crypto.subtle.digest('SHA-256', body))
+      .then((digest) => {
+        const hash = btoa(String.fromCharCode(...new Uint8Array(digest)))
+        if (!response.ok || hash !== files[url]) throw new Error(`Mixed release: ${url}`)
+        return cache.put(url, response)
+      }),
   )
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(requests)))
+}
+
+// A failed download or mixed release rejects the install, which leaves the active worker and its cache in place.
+worker.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(cacheName).then((cache) => Promise.all(Object.keys(files).map((url) => store(cache, url)))),
+  )
 })
 
 // Wait for pages using the old bundle to close before retiring it.
