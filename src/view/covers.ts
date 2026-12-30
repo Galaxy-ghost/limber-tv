@@ -9,7 +9,8 @@ function cut(image: HTMLImageElement) {
   ctx.translate(r, r)
   ctx.beginPath()
   corolla(ctx, r, 0, 1, 1)
-  dot(ctx, 0, 0, r * 0.34)
+  // Wide enough that no gap between two petals falls on a face.
+  dot(ctx, 0, 0, r * 0.7)
   ctx.clip()
   ctx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
   return ctx.canvas
