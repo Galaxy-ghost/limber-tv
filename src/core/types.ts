@@ -68,6 +68,12 @@ export interface Move {
   cycles: number
   /** Odd cycles are played mirrored. */
   alternate: boolean
+  /**
+   * Degrees the viewer walks round the coach, 0 when absent. From straight ahead a leg or
+   * fist that comes forward hides behind itself. Positive turns the coach toward the right
+   * of the screen. Stay within 40, or left and right stop being a mirror.
+   */
+  view?: number
   keys: readonly Key[]
 }
 

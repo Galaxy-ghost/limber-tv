@@ -1,0 +1,9 @@
+{
+  "name": "舒活",
+  "short_name": "舒活",
+  "lang": "zh-Hans",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#fff7df",
+  "theme_color": "#fff7df"
+}

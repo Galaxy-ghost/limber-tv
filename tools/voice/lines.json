@@ -1,0 +1,547 @@
+{
+  "r-jiamusi": {
+    "zh": "佳木斯快乐舞步",
+    "en": "Jah moo suh, Happy Steps",
+    "ja": "ジャムス快楽舞歩"
+  },
+  "m-jiamusi-arm-circle": {
+    "zh": "两臂画大圆，先左后右",
+    "en": "Both arms circle wide, left, then right",
+    "ja": "りょううでで、おおきなえん、ひだりから"
+  },
+  "m-jiamusi-reach-swing": {
+    "zh": "两臂向前，向上，再后摆",
+    "en": "Arms forward, up, then down and back",
+    "ja": "腕を前、上、そして後ろへ"
+  },
+  "m-jiamusi-front-shrug": {
+    "zh": "两臂前伸，一步一耸肩",
+    "en": "Arms ahead, one shrug to every step",
+    "ja": "腕は前、一歩ごとに肩を上へ"
+  },
+  "m-jiamusi-chest-open": {
+    "zh": "前臂横开两下，竖开两下",
+    "en": "Elbows wide twice, forearms up, twice more",
+    "ja": "ひじを横へ二回、腕を立てて二回"
+  },
+  "m-jiamusi-side-swing": {
+    "zh": "两臂轮流过头，左右侧弯",
+    "en": "One arm over, bend left, then right",
+    "ja": "片腕を上へ、体を左右に倒す"
+  },
+  "m-jiamusi-penguin": {
+    "zh": "两臂往后伸，左右摇",
+    "en": "Arms back, rock left, rock right",
+    "ja": "腕を後ろへ、左右にゆれる"
+  },
+  "m-jiamusi-trunk-turn": {
+    "zh": "前臂端平，用腰左右转",
+    "en": "Forearms level, turn from the waist",
+    "ja": "腕は水平、腰から左右へ"
+  },
+  "m-jiamusi-waist-push": {
+    "zh": "两臂前后摆，腰胯送两下",
+    "en": "Arms trade places, hips push twice",
+    "ja": "腕を前後に、腰を二回前へ"
+  },
+  "m-jiamusi-front-kick": {
+    "zh": "左脚起步，三步一踢",
+    "en": "Left foot leads, three steps and kick",
+    "ja": "左足から、三歩で前へける"
+  },
+  "m-jiamusi-hip-sway": {
+    "zh": "两手叉腰，左右各摆两下",
+    "en": "Hands on hips, twice left, twice right",
+    "ja": "手は腰、左へ二回、右へ二回"
+  },
+  "r-baduanjin": {
+    "zh": "八段锦",
+    "en": "Bah dwahn jin",
+    "ja": "はちだんきん"
+  },
+  "m-baduanjin-opening": {
+    "zh": "左脚开步，两手抱球",
+    "en": "Left foot out, arms round a ball",
+    "ja": "左足を横へ、腕はまるく前に"
+  },
+  "m-baduanjin-hold-sky": {
+    "zh": "十指交叉，翻掌托天",
+    "en": "Fingers laced, palms turn and press up",
+    "ja": "ゆびをくみ、てのひらを、てんへ"
+  },
+  "m-baduanjin-archer": {
+    "zh": "一脚跨开，拉个满弓",
+    "en": "One foot wide, draw the bow",
+    "ja": "かたあしをひろく、ゆみをひく"
+  },
+  "m-baduanjin-single-lift": {
+    "zh": "一手上托，一手下按",
+    "en": "One palm lifts, the other pushes down",
+    "ja": "かたてはうえへ、かたてはしたへ"
+  },
+  "m-baduanjin-look-back": {
+    "zh": "两臂打开，慢慢回头看",
+    "en": "Arms open, turn your head and look back",
+    "ja": "腕を開き、ゆっくり後ろを見る"
+  },
+  "m-baduanjin-sway": {
+    "zh": "两手扶腿，身体慢慢摇",
+    "en": "Hands on thighs, sway over each knee",
+    "ja": "手はももに、体を大きくゆらす"
+  },
+  "m-baduanjin-slide-down": {
+    "zh": "两手上举，沿腰腿滑到膝",
+    "en": "Hands up, then slide down to your knees",
+    "ja": "手を上げ、腰からひざへすべらせる"
+  },
+  "m-baduanjin-slow-fist": {
+    "zh": "拳头慢慢推，眼睛瞪圆",
+    "en": "Fist forward slowly, eyes wide",
+    "ja": "こぶしをゆっくり前へ、目は大きく"
+  },
+  "m-baduanjin-heel-drop": {
+    "zh": "脚跟提起，轻轻落，共七次",
+    "en": "Heels up, then gently down, seven times",
+    "ja": "かかとをあげ、そっとおろす、ななかい"
+  },
+  "m-baduanjin-closing": {
+    "zh": "两手叠在腹前，慢慢呼气",
+    "en": "Hands on your belly, breathe out",
+    "ja": "りょうてをおなかに、ゆっくり、はく"
+  },
+  "r-taichi": {
+    "zh": "太极",
+    "en": "Tie chee",
+    "ja": "たいきょくけん"
+  },
+  "m-taichi-commence": {
+    "zh": "两臂缓缓抬起，再按下",
+    "en": "Arms float up, then press down",
+    "ja": "りょううでを、ふわりとあげ、したへおす"
+  },
+  "m-taichi-horse-mane": {
+    "zh": "两手抱球，迈步，上下分开",
+    "en": "Hands hold a ball, step, then part",
+    "ja": "両手で抱え、踏み出して分ける"
+  },
+  "m-taichi-brush-knee": {
+    "zh": "一手搂膝，一手前推",
+    "en": "One hand brushes the knee, one pushes",
+    "ja": "かたてでひざをはらい、かたてでおす"
+  },
+  "m-taichi-repulse-monkey": {
+    "zh": "手往后绕，退步，向前推",
+    "en": "Hand back, foot back, then push",
+    "ja": "手を引き、足も引いて、前へ押す"
+  },
+  "m-taichi-birds-tail": {
+    "zh": "两手前撑，后带，再推两次",
+    "en": "Arms out, draw back, then push twice",
+    "ja": "手を前へ、引いて、二回押す"
+  },
+  "m-taichi-cloud-hands": {
+    "zh": "腰左右转，手随腰走",
+    "en": "Waist turns, hands drift along",
+    "ja": "腰を左右に、手はあとから"
+  },
+  "m-taichi-cross-hands": {
+    "zh": "两手画圆，胸前交叉",
+    "en": "Arms open, circle down, cross in front",
+    "ja": "りょうてで、えんをえがき、むねで、こうさ"
+  },
+  "m-taichi-close": {
+    "zh": "两手分开，慢慢落下",
+    "en": "Hands part and float down",
+    "ja": "両手をほどき、ゆっくり下ろす"
+  },
+  "r-yangko": {
+    "zh": "秧歌",
+    "en": "Yahng koh",
+    "ja": "ヤンコおどり"
+  },
+  "m-yangko-walk-sway": {
+    "zh": "膝盖放松，一步一扭",
+    "en": "Knees loose, sway with every step",
+    "ja": "ひざをゆるめ、一歩ごとにゆれる"
+  },
+  "m-yangko-cross-step": {
+    "zh": "左脚交叉向前，踩四角",
+    "en": "Left foot across, then trace a square",
+    "ja": "左足を右前へ、四角を踏む"
+  },
+  "m-yangko-cross-fan": {
+    "zh": "右手扬扇子，左手扬手绢",
+    "en": "Right, fan up. Left, wave the cloth.",
+    "ja": "みぎてでおうぎ、ひだりてで、ぬのをふる"
+  },
+  "m-yangko-three-one": {
+    "zh": "往前三步，退步回头",
+    "en": "Forward three, step back, look round",
+    "ja": "前へ三歩、下がって振り向く"
+  },
+  "m-yangko-wrist-flower": {
+    "zh": "手腕向里，一拍一圈",
+    "en": "Wrists roll inward, one turn a beat",
+    "ja": "てくびをうちへ、いっぱくに、くるり"
+  },
+  "m-yangko-butterfly": {
+    "zh": "两臂交叉，向外展开",
+    "en": "Arms cross, then fly open",
+    "ja": "うでをこうさして、ぱっとひらく"
+  },
+  "m-yangko-big-open": {
+    "zh": "两臂举过头，飘落两旁",
+    "en": "Arms meet overhead, then flutter down",
+    "ja": "腕を頭の上へ、ひらひら下ろす"
+  },
+  "m-yangko-bow-out": {
+    "zh": "两手打开，鞠个躬",
+    "en": "Arms open, bow from the hips",
+    "ja": "腕を広げて、おじぎ"
+  },
+  "r-animals": {
+    "zh": "五禽戏",
+    "en": "Five Animals",
+    "ja": "ごきんぎ"
+  },
+  "m-animals-tiger-lift": {
+    "zh": "两手握拳提起，张爪上撑",
+    "en": "Fists rise, claws open overhead",
+    "ja": "こぶしをあげ、うえで、つめをひらく"
+  },
+  "m-animals-tiger-pounce": {
+    "zh": "两臂前伸，虎爪扑下",
+    "en": "Arms reach out, claws come down",
+    "ja": "うでをのばし、つめを、ふりおろす"
+  },
+  "m-animals-deer-antlers": {
+    "zh": "一脚上步，鹿角随腰转",
+    "en": "One foot out, turn, antlers follow",
+    "ja": "かたあしをだし、つのとこしを、まわす"
+  },
+  "m-animals-deer-run": {
+    "zh": "一脚上步，往后坐，背拱起",
+    "en": "One foot out, sit back, curl forward",
+    "ja": "かたあしをだし、こしをひいて、せをまるく"
+  },
+  "m-animals-bear-turn": {
+    "zh": "腰慢慢画圈，手贴着肚子",
+    "en": "Waist circles, paws on your belly",
+    "ja": "こしで、えんをえがき、てはおなかに"
+  },
+  "m-animals-bear-sway": {
+    "zh": "胯提脚落，肩膀前后晃",
+    "en": "Hip up, foot down, shoulders swing",
+    "ja": "片足を上げ、踏んで、肩をゆらす"
+  },
+  "m-animals-monkey-lift": {
+    "zh": "两手勾起，耸肩，转头看",
+    "en": "Hands and shoulders up, then look round",
+    "ja": "手をすぼめ、肩も上げて、横を見る"
+  },
+  "m-animals-monkey-pick": {
+    "zh": "眼望桃子，上步去摘",
+    "en": "Eyes on the peach, step and pick",
+    "ja": "もものみをみつけ、いっぽでて、つむ"
+  },
+  "m-animals-crane-stretch": {
+    "zh": "两手叠起，下按，再向后展",
+    "en": "Hands rise, press down, wings back",
+    "ja": "手を上げ、下ろし、後ろへ広げる"
+  },
+  "m-animals-crane-fly": {
+    "zh": "两臂像翅膀，起起落落",
+    "en": "Arms like wings, rise and fall",
+    "ja": "りょううではつばさ、ふわりと、あげさげ"
+  },
+  "r-clap": {
+    "zh": "拍手操",
+    "en": "Clapping",
+    "ja": "てびょうしたいそう"
+  },
+  "m-clap-rub-hands": {
+    "zh": "两手合十，一上一下搓",
+    "en": "Palms together, rub up and down",
+    "ja": "てをあわせ、じょうげにこする"
+  },
+  "m-clap-palm-clap": {
+    "zh": "两掌相对，一拍一响",
+    "en": "Palms meet on every beat",
+    "ja": "てのひらを、いっぱくごとに、パン"
+  },
+  "m-clap-thumb-web": {
+    "zh": "虎口张开，两手对着碰",
+    "en": "Thumbs wide, knock your hands together",
+    "ja": "親指を開き、付け根を合わせる"
+  },
+  "m-clap-hand-backs": {
+    "zh": "右手拍左手背，再换手",
+    "en": "Left hand still, pat its back, then change",
+    "ja": "みぎてで、ひだりのこうを、つぎははんたい"
+  },
+  "m-clap-finger-lace": {
+    "zh": "十指张开，交叉着拍",
+    "en": "Fingers wide, clap and lace",
+    "ja": "ゆびをひらき、くむように、うつ"
+  },
+  "m-clap-arm-pat": {
+    "zh": "内侧拍下去，外侧拍上来",
+    "en": "Inner arm down, outer arm up",
+    "ja": "うでのうちがわをしたへ、そとがわをうえへ"
+  },
+  "m-clap-shoulder-pat": {
+    "zh": "右手拍左肩，四下换边",
+    "en": "Right hand to left shoulder, then change",
+    "ja": "みぎてで、ひだりかた、よんかいで、こうたい"
+  },
+  "m-clap-front-back": {
+    "zh": "前拍一下，后拍一下",
+    "en": "Arms forward, clap. Arms back, clap.",
+    "ja": "前で一回、後ろで一回"
+  },
+  "m-clap-thigh-pat": {
+    "zh": "身体微弯，两手拍大腿",
+    "en": "Lean a little, pat both thighs",
+    "ja": "少しかがみ、ももをたたく"
+  },
+  "m-clap-shake-out": {
+    "zh": "两手放松，轻轻抖",
+    "en": "Hands loose, shake them out",
+    "ja": "両手の力を抜き、軽くふる"
+  },
+  "r-neck": {
+    "zh": "肩颈操",
+    "en": "Neck and Shoulders",
+    "ja": "首と肩の体操"
+  },
+  "m-neck-shoulder-roll": {
+    "zh": "指尖搭肩，手肘向后绕",
+    "en": "Fingertips on shoulders, roll elbows back",
+    "ja": "指を肩に、ひじを後ろへ回す"
+  },
+  "m-neck-shrug-drop": {
+    "zh": "两肩提起，停住，再放下",
+    "en": "Shoulders up, hold, let them drop",
+    "ja": "肩を上げ、止めて、すとんと落とす"
+  },
+  "m-neck-head-turn": {
+    "zh": "头慢慢向左转，再向右",
+    "en": "Head turns left, hold, then right",
+    "ja": "顔をゆっくり左へ、次に右へ"
+  },
+  "m-neck-ear-shoulder": {
+    "zh": "左耳靠左肩，再换右边",
+    "en": "Left ear toward the shoulder, then right",
+    "ja": "左耳を左肩へ、次は右"
+  },
+  "m-neck-chin-nod": {
+    "zh": "下巴后收，慢慢点头",
+    "en": "Chin glides back, then gently nod",
+    "ja": "あごを引き、ゆっくりうなずく"
+  },
+  "m-neck-head-press": {
+    "zh": "头手轻轻对推，照常呼吸",
+    "en": "Hands behind head, press gently, breathe",
+    "ja": "頭と手で軽く押し合い、息は自然に"
+  },
+  "m-neck-open-chest": {
+    "zh": "两臂展开，再向前抱圆",
+    "en": "Arms open wide, then round in front",
+    "ja": "腕を開き、前でまるく抱える"
+  },
+  "m-neck-elbow-back": {
+    "zh": "两肘向下往后，夹紧背",
+    "en": "Elbows down and back, gently squeeze",
+    "ja": "ひじを引き下げ、背中を寄せる"
+  },
+  "m-neck-let-go": {
+    "zh": "两臂轻轻抬，落下呼气",
+    "en": "Arms float up, breathe out, let go",
+    "ja": "うでをうかせ、はきながら、おろす"
+  },
+  "r-chair": {
+    "zh": "椅上操",
+    "en": "Chair Exercise",
+    "ja": "いす体操"
+  },
+  "m-chair-sit-tall": {
+    "zh": "两臂抬起，坐直吸气",
+    "en": "Arms lift, grow tall, breathe in",
+    "ja": "うでをあげ、せをのばして、すう"
+  },
+  "m-chair-ankle-flex": {
+    "zh": "一脚前伸，绷直再勾起",
+    "en": "One foot out, point, then pull back",
+    "ja": "片足を前へ、つま先を伸ばし、引く"
+  },
+  "m-chair-seated-march": {
+    "zh": "左脚先抬，原地踏步",
+    "en": "Left knee leads, and march",
+    "ja": "左ひざから、足ぶみ"
+  },
+  "m-chair-punch-march": {
+    "zh": "拳头向前四下，向上四下",
+    "en": "Fists punch four ahead, four up",
+    "ja": "こぶしをまえへよんかい、うえへよんかい"
+  },
+  "m-chair-leg-extend": {
+    "zh": "一腿伸直，停住，慢慢放",
+    "en": "One leg out, hold, then gently down",
+    "ja": "かたあしをのばし、とめて、おろす"
+  },
+  "m-chair-chest-stretch": {
+    "zh": "两臂向外开，挺起胸",
+    "en": "Arms low and wide, lift your chest",
+    "ja": "腕を低く開き、胸を張る"
+  },
+  "m-chair-side-reach": {
+    "zh": "一手扶椅，一臂伸过头",
+    "en": "One hand holds on, one reaches over",
+    "ja": "片手はいすに、片手を頭の上へ"
+  },
+  "m-chair-hug-turn": {
+    "zh": "两手抱肩，转左再转右",
+    "en": "Arms crossed, turn left, then right",
+    "ja": "肩を抱き、体を左へ、右へ"
+  },
+  "m-chair-heel-raise": {
+    "zh": "脚跟起落，脚尖起落",
+    "en": "Heels up and down, toes up and down",
+    "ja": "かかとをじょうげ、つまさきをじょうげ"
+  },
+  "m-chair-settle": {
+    "zh": "两手浮起，再落到腿上",
+    "en": "Hands float up, then rest on your lap",
+    "ja": "両手を浮かせ、ひざへ下ろす"
+  },
+  "ui-ready": {
+    "zh": "预备，跟我来。",
+    "en": "Ready. Follow me.",
+    "ja": "さあ、いっしょに。"
+  },
+  "ui-safety": {
+    "zh": "椅子放稳在手边，不舒服就停。",
+    "en": "Keep a firm chair close. If anything feels wrong, stop.",
+    "ja": "じょうぶないすを、そばに。つらくなったら、休みましょう。"
+  },
+  "ui-rest-1": {
+    "zh": "歇一歇，喘口气。",
+    "en": "Rest here, and breathe.",
+    "ja": "ひと休み。楽に息をして。"
+  },
+  "ui-rest-2": {
+    "zh": "两臂放下，抖抖手。",
+    "en": "Arms down. Loosen your hands.",
+    "ja": "腕をおろして、手をぶらぶら。"
+  },
+  "ui-rest-3": {
+    "zh": "慢慢吸气，慢慢呼气。",
+    "en": "Breathe in, and slowly out.",
+    "ja": "ゆっくり吸って、ゆっくり、はいて。"
+  },
+  "ui-done-1": {
+    "zh": "动了就好。",
+    "en": "Good to move with you.",
+    "ja": "おつかれさまでした。"
+  },
+  "ui-done-2": {
+    "zh": "喝口水，慢慢来。",
+    "en": "Have a little water.",
+    "ja": "お水を一口、どうぞ。"
+  },
+  "ui-done-3": {
+    "zh": "歇口气，不着急。",
+    "en": "Catch your breath. There’s no hurry.",
+    "ja": "ひと息ついて、ごゆっくり。"
+  },
+  "ui-done-4": {
+    "zh": "想动了，我就在这里。",
+    "en": "Whenever you feel like moving, I’m here.",
+    "ja": "またいつでも、ここにいます。"
+  },
+  "ui-offline": {
+    "zh": "我现在说不上话。先动一动，等会再聊。",
+    "en": "I can’t talk just now. Let’s move, and chat later.",
+    "ja": "いまは、うまく話せません。少し動いて、またあとで。"
+  },
+  "ui-start": {
+    "zh": "按 OK，开始。",
+    "en": "Press OK to begin.",
+    "ja": "オーケーで、はじめます。"
+  },
+  "ui-language": {
+    "zh": "中文",
+    "en": "English",
+    "ja": "日本語"
+  },
+  "ui-sit": {
+    "zh": "坐着练",
+    "en": "Sit down",
+    "ja": "座ってする"
+  },
+  "ui-stand": {
+    "zh": "站着练",
+    "en": "Stand up",
+    "ja": "立ってする"
+  },
+  "ui-care": {
+    "zh": "关怀模式",
+    "en": "Bigger, slower",
+    "ja": "おおきく、ゆっくり"
+  },
+  "ui-careOff": {
+    "zh": "标准模式",
+    "en": "As before",
+    "ja": "もとに戻す"
+  },
+  "ui-talk": {
+    "zh": "找小舒聊聊",
+    "en": "Talk, in Chinese",
+    "ja": "中国語で話す"
+  },
+  "ui-resume": {
+    "zh": "继续",
+    "en": "Carry on",
+    "ja": "続ける"
+  },
+  "ui-again": {
+    "zh": "再来一次",
+    "en": "Once more",
+    "ja": "もういちど"
+  },
+  "ui-home": {
+    "zh": "回广场",
+    "en": "To the square",
+    "ja": "広場へ戻る"
+  },
+  "ui-slow": {
+    "zh": "慢慢来",
+    "en": "Slow",
+    "ja": "ゆっくり"
+  },
+  "ui-normal": {
+    "zh": "不快不慢",
+    "en": "Steady",
+    "ja": "ほどよく"
+  },
+  "ui-lively": {
+    "zh": "轻快些",
+    "en": "Lively",
+    "ja": "かろやかに"
+  },
+  "ui-more": {
+    "zh": "再动一会",
+    "en": "A little more",
+    "ja": "もう少し"
+  },
+  "ui-enough": {
+    "zh": "今天到这里",
+    "en": "Enough for today",
+    "ja": "今日はここまで"
+  },
+  "ui-cinema": {
+    "zh": "露天电影",
+    "en": "Open-air film",
+    "ja": "あおぞらえいがかん"
+  }
+}
