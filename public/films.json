@@ -1,0 +1,1285 @@
+{
+  "shelves": [
+    {
+      "id": "jiamusi",
+      "films": [
+        {
+          "id": "jiamusi-5-full",
+          "title": "第五套 完整示范",
+          "seconds": 1849,
+          "at": 740,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Ys411Q7bb",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1YW4y1J7ck",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1fZ4y1g7pU",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-6-full",
+          "title": "第六套 广场跟练",
+          "seconds": 3227,
+          "at": 2258,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1qZ4y1M7RA",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-7-full",
+          "title": "第七套 完整示范",
+          "seconds": 2674,
+          "at": 1603,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV12v411L78o",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-2-full",
+          "title": "第二套 半小时",
+          "seconds": 1830,
+          "at": 185,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Za4y1E7s9",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1k7411j7ub",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1YY4y1m7Sa",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-walk-12",
+          "title": "行进有氧 十二节",
+          "seconds": 3747,
+          "at": 1125,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1if4y1p7FY",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-8-full",
+          "title": "第八套 完整示范",
+          "seconds": 2665,
+          "at": 1598,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1mB4y1c76Z",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-1-full",
+          "title": "第一套 完整示范",
+          "seconds": 2087,
+          "at": 1250,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1eX4y157uk",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-6-first",
+          "title": "第六套 第一节",
+          "seconds": 248,
+          "at": 150,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1tf4y1U7UD",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-five-min",
+          "title": "新五分钟操",
+          "seconds": 307,
+          "at": 215,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV13x4y1h71y",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-5-breakdown",
+          "title": "第五套 正背面分解",
+          "seconds": 2842,
+          "at": 2559,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV19y4y1t7Ht",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-1-breakdown",
+          "title": "第一套 分解教学",
+          "seconds": 1786,
+          "at": 1430,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Hf4y1y7KT",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-4-full",
+          "title": "第四套 体育馆版",
+          "seconds": 4809,
+          "at": 1925,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1oz4y1S7Dm",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "jiamusi-3-full",
+          "title": "第三套 示范和分解",
+          "seconds": 4283,
+          "at": 2140,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV18v4y1f7vE",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "taichi",
+      "films": [
+        {
+          "id": "taichi-24-back",
+          "title": "二十四式 背面口令",
+          "seconds": 373,
+          "at": 185,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1iE411c7Ni",
+              "page": 2
+            }
+          ]
+        },
+        {
+          "id": "taichi-24-front",
+          "title": "二十四式 正面口令",
+          "seconds": 363,
+          "at": 75,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1iE411c7Ni",
+              "page": 4
+            }
+          ]
+        },
+        {
+          "id": "taichi-24-both",
+          "title": "二十四式 正背对照",
+          "seconds": 362,
+          "at": 180,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1iE411c7Ni",
+              "page": 5
+            }
+          ]
+        },
+        {
+          "id": "taichi-24-slow",
+          "title": "二十四式 慢练呼吸",
+          "seconds": 529,
+          "at": 475,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1hV411F7Z2",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-24-learn",
+          "title": "二十四式 分解慢练",
+          "seconds": 852,
+          "at": 340,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Uh4y1Y7MC",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1Nr4y167w3",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1xfUaYYEa3",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-8-front",
+          "title": "八式 入门跟练",
+          "seconds": 173,
+          "at": 50,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1s8Hz6kEgb",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1c4411H7vi",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-bafa-back",
+          "title": "八法五步 背面口令",
+          "seconds": 205,
+          "at": 54,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1qP4y137AP",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV11C4y137xZ",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-bafa-both",
+          "title": "八法五步 正背对照",
+          "seconds": 199,
+          "at": 172,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV172421N7un",
+              "page": 1
+            },
+            {
+              "site": "bilibili",
+              "id": "BV16a4y1P7ts",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-fan-front",
+          "title": "功夫扇第一套 正面",
+          "seconds": 236,
+          "at": 215,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1kkDnYaErb",
+              "page": 8
+            }
+          ]
+        },
+        {
+          "id": "taichi-fan-back",
+          "title": "功夫扇第一套 背面",
+          "seconds": 226,
+          "at": 25,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1o2421P7Ue",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-fan-both",
+          "title": "功夫扇第一套 正背面",
+          "seconds": 236,
+          "at": 165,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1bwSJB4ER8",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-32-sword",
+          "title": "三十二式剑 背面口令",
+          "seconds": 284,
+          "at": 200,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV14P4y1y7cW",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-42-back",
+          "title": "四十二式 背面跟练",
+          "seconds": 494,
+          "at": 295,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1nF411i7Cw",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-yang-85",
+          "title": "杨式八十五式 正背面",
+          "seconds": 1409,
+          "at": 1270,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1ME421A7wu",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-chen-74",
+          "title": "陈式老架一路",
+          "seconds": 839,
+          "at": 85,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1m71vBoEHx",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "taichi-24-basics",
+          "title": "二十四式 入门教学",
+          "seconds": 686,
+          "at": 135,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1k4411U7vw",
+              "page": 10
+            }
+          ]
+        },
+        {
+          "id": "taichi-yangshengzhang",
+          "title": "太极养生杖",
+          "seconds": 968,
+          "at": 276,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://jianzhantong.oss-cn-beijing.aliyuncs.com/5640/video/20240313/15654f5e5a0981f905547357b4338f48.mp4"
+            },
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/2e5d7b7ed09d47af9c5eb6114f0a62b6/d09f49820ae44766aa5491b7962c5d62-5f1b2fa60139f7830beeff6b64fbe335-ld.mp4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dance",
+      "films": [
+        {
+          "id": "dance-hudie",
+          "title": "酒醉的蝴蝶",
+          "seconds": 187,
+          "at": 84,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1cE41157Qz"
+            }
+          ]
+        },
+        {
+          "id": "dance-xiaopingguo",
+          "title": "小苹果",
+          "seconds": 206,
+          "at": 61,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1NW4y1x7Cn"
+            }
+          ]
+        },
+        {
+          "id": "dance-nimozou",
+          "title": "你莫走",
+          "seconds": 294,
+          "at": 223,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Ku4y1B78e"
+            }
+          ]
+        },
+        {
+          "id": "dance-yibahuo",
+          "title": "冬天里的一把火",
+          "seconds": 139,
+          "at": 105,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1sp4y1v7tA"
+            }
+          ]
+        },
+        {
+          "id": "dance-half",
+          "title": "健身操 半小时",
+          "seconds": 1794,
+          "at": 1632,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1rd4y1q7xQ"
+            }
+          ]
+        },
+        {
+          "id": "dance-talang",
+          "title": "踏浪",
+          "seconds": 218,
+          "at": 98,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1CY4y137pu"
+            }
+          ]
+        },
+        {
+          "id": "dance-caoyuan",
+          "title": "站在草原望北京",
+          "seconds": 159,
+          "at": 95,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1mT4y1S7t3"
+            }
+          ]
+        },
+        {
+          "id": "dance-jilu",
+          "title": "三大纪律八项注意",
+          "seconds": 187,
+          "at": 142,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV18t411U7px"
+            }
+          ]
+        },
+        {
+          "id": "dance-xiaocheng",
+          "title": "小城故事",
+          "seconds": 196,
+          "at": 58,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV17b4y1q7dt"
+            }
+          ]
+        },
+        {
+          "id": "dance-muyangren",
+          "title": "可可托海的牧羊人",
+          "seconds": 247,
+          "at": 74,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV12M4y1M7zc"
+            }
+          ]
+        },
+        {
+          "id": "dance-pingguoxiang",
+          "title": "苹果香",
+          "seconds": 180,
+          "at": 54,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1UM4m1y7nW"
+            }
+          ]
+        },
+        {
+          "id": "dance-forty",
+          "title": "健身操 四十分钟",
+          "seconds": 2357,
+          "at": 1060,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1MY411s7zS"
+            }
+          ]
+        },
+        {
+          "id": "dance-zuguo",
+          "title": "歌唱祖国",
+          "seconds": 174,
+          "at": 104,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1mp4y1c7sc"
+            }
+          ]
+        },
+        {
+          "id": "dance-yingshanhong",
+          "title": "映山红",
+          "seconds": 150,
+          "at": 67,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1vg411G7fv"
+            }
+          ]
+        },
+        {
+          "id": "dance-fengweizhu",
+          "title": "月光下的凤尾竹",
+          "seconds": 208,
+          "at": 62,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1hH4y1A7AK"
+            }
+          ]
+        },
+        {
+          "id": "dance-hour",
+          "title": "健身操 一小时",
+          "seconds": 3592,
+          "at": 1077,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1gY41157c2"
+            }
+          ]
+        },
+        {
+          "id": "dance-zhufu",
+          "title": "祝福祖国",
+          "seconds": 294,
+          "at": 82,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014415538"
+            }
+          ]
+        },
+        {
+          "id": "dance-ama",
+          "title": "阿妈的眼睛",
+          "seconds": 487,
+          "at": 82,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014556291"
+            }
+          ]
+        },
+        {
+          "id": "dance-ganyang",
+          "title": "赶羊踏雪过山梁",
+          "seconds": 595,
+          "at": 106,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014594041"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baduanjin",
+      "films": [
+        {
+          "id": "baduanjin-official",
+          "title": "国家版 口令跟练",
+          "seconds": 729,
+          "at": 204,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1gT4y1m7ec"
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1H4411u7HJ"
+            }
+          ]
+        },
+        {
+          "id": "baduanjin-mirror",
+          "title": "镜面示范 带呼吸",
+          "seconds": 726,
+          "at": 203,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1jG411c7yo"
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1Ra4y1T7HQ"
+            }
+          ]
+        },
+        {
+          "id": "baduanjin-both",
+          "title": "正背对照 海边",
+          "seconds": 719,
+          "at": 402,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1VsDpYXEqD"
+            }
+          ]
+        },
+        {
+          "id": "baduanjin-six",
+          "title": "六分钟 正侧对照",
+          "seconds": 392,
+          "at": 109,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV135411G7pc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yangko",
+      "films": [
+        {
+          "id": "yangko-guonian",
+          "title": "过年啦",
+          "seconds": 188,
+          "at": 30,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV15C4y1s75n"
+            }
+          ]
+        },
+        {
+          "id": "yangko-dahuajiao",
+          "title": "大花轿",
+          "seconds": 202,
+          "at": 121,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1w6kaBeEPi"
+            }
+          ]
+        },
+        {
+          "id": "yangko-errenzhuan",
+          "title": "东北二人转",
+          "seconds": 383,
+          "at": 61,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1aW4y1772B"
+            }
+          ]
+        },
+        {
+          "id": "yangko-kaimenhong",
+          "title": "开门红",
+          "seconds": 360,
+          "at": 162,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1T3411o7BW"
+            }
+          ]
+        },
+        {
+          "id": "yangko-xiaoliangkou",
+          "title": "小两口",
+          "seconds": 187,
+          "at": 56,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1emMezoEMk"
+            }
+          ]
+        },
+        {
+          "id": "yangko-shange",
+          "title": "山歌唱给月亮听",
+          "seconds": 499,
+          "at": 87,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014523503"
+            }
+          ]
+        },
+        {
+          "id": "yangko-xiqu",
+          "title": "戏曲新篇章",
+          "seconds": 412,
+          "at": 116,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014536837"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "films": [
+        {
+          "id": "walk-half",
+          "title": "健步走 半小时",
+          "seconds": 1892,
+          "at": 567,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1UM411z7uA"
+            }
+          ]
+        },
+        {
+          "id": "walk-five-thousand",
+          "title": "走满五千步",
+          "seconds": 2661,
+          "at": 425,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Ub421J7yt"
+            }
+          ]
+        },
+        {
+          "id": "walk-nine",
+          "title": "走步舞 九首歌",
+          "seconds": 1859,
+          "at": 297,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1fk4y1c7eC"
+            }
+          ]
+        },
+        {
+          "id": "walk-eight",
+          "title": "走步舞 八首歌",
+          "seconds": 1650,
+          "at": 495,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Cw411q7MQ"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "films": [
+        {
+          "id": "health-paida",
+          "title": "穴位拍打 半小时",
+          "seconds": 1922,
+          "at": 307,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1nV411v7E6"
+            }
+          ]
+        },
+        {
+          "id": "health-baxu",
+          "title": "拍八虚",
+          "seconds": 255,
+          "at": 40,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1L1421q7Sa"
+            }
+          ]
+        },
+        {
+          "id": "health-huichun",
+          "title": "回春操 六十六节",
+          "seconds": 2672,
+          "at": 1603,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1sB4y1m7HW"
+            }
+          ]
+        },
+        {
+          "id": "health-jingluo",
+          "title": "经络拍打 八分钟",
+          "seconds": 483,
+          "at": 289,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Ne4y1G779"
+            }
+          ]
+        },
+        {
+          "id": "health-yijinjing",
+          "title": "易筋经 国家版",
+          "seconds": 766,
+          "at": 122,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1sF411F7Tg"
+            }
+          ]
+        },
+        {
+          "id": "health-liuzijue",
+          "title": "六字诀 国家版",
+          "seconds": 927,
+          "at": 556,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1mS411w72r"
+            }
+          ]
+        },
+        {
+          "id": "health-shierfa",
+          "title": "十二法 七分钟",
+          "seconds": 462,
+          "at": 138,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1rp4y1s7Ag"
+            }
+          ]
+        },
+        {
+          "id": "health-finger",
+          "title": "手指健脑操",
+          "seconds": 146,
+          "at": 87,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1mV411n7Rv"
+            }
+          ]
+        },
+        {
+          "id": "health-huashan",
+          "title": "华山医院手指操",
+          "seconds": 149,
+          "at": 113,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1U7411F737"
+            }
+          ]
+        },
+        {
+          "id": "health-liping",
+          "title": "丽萍第九套",
+          "seconds": 1588,
+          "at": 457,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014555209"
+            }
+          ]
+        },
+        {
+          "id": "health-zhenxi",
+          "title": "珍惜今天",
+          "seconds": 492,
+          "at": 145,
+          "sources": [
+            {
+              "site": "tangdou",
+              "id": "20000014579589"
+            }
+          ]
+        },
+        {
+          "id": "health-daoyin",
+          "title": "导引养生功十二法",
+          "seconds": 891,
+          "at": 149,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/5e2ae9ed0fd4482f9f5bfe18c7f5f647/45ad74193f734a8db6aba950c0cbada5-abd02adf8e45fde1550b254d8e2f9665-sd.mp4"
+            },
+            {
+              "site": "url",
+              "url": "https://jianzhantong.oss-cn-beijing.aliyuncs.com/5640/video/20240311/7ebbf48f8e5e028aca9d32a7e85dc8ba.mp4"
+            }
+          ]
+        },
+        {
+          "id": "health-mawangdui",
+          "title": "马王堆导引术",
+          "seconds": 1163,
+          "at": 333,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/134d8e8f9fa642ccafba27bb08bc39e4/ed559e9f25ec4d9c9daf8eac9c877f1f-b9c60ec8b2f4cb9f28e9c04303afcbee-sd.mp4"
+            },
+            {
+              "site": "url",
+              "url": "https://jianzhantong.oss-cn-beijing.aliyuncs.com/5640/video/20240311/87f12f80d08040731ed42f5b7ae6e932.mp4"
+            }
+          ]
+        },
+        {
+          "id": "health-mingmu",
+          "title": "明目功",
+          "seconds": 776,
+          "at": 337,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/996cb28e86644abd8d1bc6b76508e89e/397bdd2bcef54c0da1e0eceb9ba39c3c-158d2946392e40c50cdc81c09666a26d-ld.mp4"
+            }
+          ]
+        },
+        {
+          "id": "health-jinji",
+          "title": "金鸡报晓",
+          "seconds": 211,
+          "at": 61,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/01e0ef468d6d4f4b8209bb0d1be7a12f/3b539a51632f466daef1b6dd0f82722d-bfe148105df6daef643646c4f8695409-sd.mp4"
+            },
+            {
+              "site": "url",
+              "url": "https://jianzhantong.oss-cn-beijing.aliyuncs.com/5640/video/20240311/c974dc1a31d6aab7801fbcf370a39d52.mp4"
+            }
+          ]
+        },
+        {
+          "id": "health-fenghuang",
+          "title": "凤凰来仪",
+          "seconds": 234,
+          "at": 73,
+          "sources": [
+            {
+              "site": "url",
+              "url": "https://jianzhantong.oss-cn-beijing.aliyuncs.com/5640/video/20240311/ae19da4f42121b39cab4839293948fa7.mp4"
+            },
+            {
+              "site": "url",
+              "url": "https://gdvideo.southcn.com/d78624bcf51a4d3b82b57ff04b377324/b3210c7750574ffda3e9551a1e60c4b4-518bd86d248e3ae7513d85b592d001af-ld.mp4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clap",
+      "films": [
+        {
+          "id": "clap-huohuo",
+          "title": "火火的姑娘",
+          "seconds": 270,
+          "at": 43,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1aM411C7Tr"
+            }
+          ]
+        },
+        {
+          "id": "clap-jiankang",
+          "title": "健康拍手操",
+          "seconds": 274,
+          "at": 82,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1KB4y1M7P6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "animals",
+      "films": [
+        {
+          "id": "animals-official",
+          "title": "国家版 口令跟练",
+          "seconds": 823,
+          "at": 230,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1J3411s7Ph"
+            }
+          ]
+        },
+        {
+          "id": "animals-tiantan",
+          "title": "天坛实拍",
+          "seconds": 823,
+          "at": 246,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV17e411G7uA"
+            }
+          ]
+        },
+        {
+          "id": "animals-six",
+          "title": "六分钟 正侧对照",
+          "seconds": 396,
+          "at": 324,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1cz4y1D76v"
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1qe411Z75o"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neck",
+      "films": [
+        {
+          "id": "neck-shanlihong",
+          "title": "又见山里红",
+          "seconds": 243,
+          "at": 72,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV18i4y1M7ey"
+            },
+            {
+              "site": "bilibili",
+              "id": "BV1iU4y147v4"
+            }
+          ]
+        },
+        {
+          "id": "neck-half",
+          "title": "颈椎操 半小时",
+          "seconds": 1876,
+          "at": 300,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV18d4y1F7uS"
+            }
+          ]
+        },
+        {
+          "id": "neck-thirteen",
+          "title": "颈椎操 十三节",
+          "seconds": 613,
+          "at": 275,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1FG411u7ya"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chair",
+      "films": [
+        {
+          "id": "chair-eight-min",
+          "title": "椅子操 八分钟",
+          "seconds": 461,
+          "at": 73,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1QR4y1C7r3"
+            }
+          ]
+        },
+        {
+          "id": "chair-xiaopingguo",
+          "title": "坐着跳 小苹果",
+          "seconds": 216,
+          "at": 129,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1FJyCBvEZx"
+            }
+          ]
+        },
+        {
+          "id": "chair-zuguo",
+          "title": "坐着跳 歌唱祖国",
+          "seconds": 190,
+          "at": 57,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1LmykB4E1P"
+            }
+          ]
+        },
+        {
+          "id": "chair-stretch",
+          "title": "坐着拉伸",
+          "seconds": 1085,
+          "at": 651,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV17G4y1G7jW"
+            }
+          ]
+        },
+        {
+          "id": "chair-fingers",
+          "title": "坐着练手指",
+          "seconds": 1375,
+          "at": 412,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1NNpvzjEKw"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

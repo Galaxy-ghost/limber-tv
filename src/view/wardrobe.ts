@@ -144,6 +144,18 @@ export const outfits: Readonly<Record<Vat, Outfit>> = {
     hem: 0.13,
     flare: 0.2,
   },
+  walk: {
+    ...plain,
+    ...both('#0b6fd0', white),
+    hair: 'tails',
+    cap: yolk,
+    top: yolk,
+    sleeve: white,
+    trousers: hot,
+    trouserPrint: [white, yolk],
+    stripe: white,
+    shoe: white,
+  },
   health: {
     ...plain,
     ...both('#107f69', white),

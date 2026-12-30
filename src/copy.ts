@@ -36,6 +36,7 @@ export interface UiCopy {
   more: string
   enough: string
   dance: string
+  walk: string
   health: string
   cinema: string
   coachSet: string
@@ -85,6 +86,7 @@ export const copy: Copy = {
     more: '再动一会',
     enough: '今天到这里',
     dance: '广场舞',
+    walk: '健步走',
     health: '养生操',
     cinema: '露天电影',
     coachSet: '跟着领操练',
