@@ -104,7 +104,35 @@ To give Xiaoshu its own voice, also enable the lines `COMPOSE_PROFILES` and `VOI
 
 ## Put it on a TV
 
-Android TVs and boxes can install Limber as an app. It plays the online films without the server, and the drawn routines without a network. See [android/README.md](android/README.md). The browser version has to reach the server each time it opens.
+Android TVs and boxes can install Limber as an app. It plays the online films without the server, and the drawn routines without a network. Download `limber-tv.apk` from the [latest release](../../releases/latest), put it on a USB stick outside any folder, and follow the steps below. A newer version installs over the old one and keeps the records.
+
+For other ways to install it, and to build it yourself, see [android/README.md](android/README.md). The browser version needs no installation, but it has to reach the server at home each time it opens.
+
+### Huawei Vision
+
+The system version in the TV's settings decides whether the app can be installed.
+
+| System version                                     | Can it be installed?                          | What to do                                                                                                                                                                                                    |
+| -------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HarmonyOS 4.3 and earlier                          | Yes, from a USB stick                         | Plug in the stick, open **全部应用 (All apps) → 媒体中心 (Media center) → U 盘 (USB) → 文件 (Files)**, and choose `limber-tv.apk`. On some models the media center is under **全部应用 → 本机 (This device)** |
+| HarmonyOS 5.1 and later, such as the MateTV series | Huawei lists no way to install a package file | Open the server at home in the TV's browser, or connect an Android box                                                                                                                                        |
+
+- If it does not install, check that the package is not in a folder with a Chinese name. Then try another stick, or restart the TV.
+- The TV's manager app, 智慧屏管家, scans what you install. If it reports a risk, read the reason under **智慧屏管家 → 病毒查杀 (Virus scan)** before you decide whether to keep the app.
+
+This follows Huawei's pages on [installing apps](https://consumer.huawei.com/cn/support/content/zh-cn01089258/), [failed installations](https://consumer.huawei.com/cn/support/content/zh-cn15773624/), and [the MateTV series](https://consumer.huawei.com/cn/support/content/zh-cn16064480/), all in Chinese.
+
+### Xiaomi and Redmi TVs
+
+1. Open **设置 (Settings) → 账号与安全 (Account and security)** and allow apps from unknown sources. Newer systems ask for this app by app. Allow the one that opens the USB stick, usually the file manager.
+2. Plug in the stick, open `limber-tv.apk` in the file manager or in 高清播放器 (the HD player), and follow the prompts.
+3. If the TV refuses, turn on ADB debugging under **账号与安全** and install from a computer on the same network. The commands are in [android/README.md](android/README.md). Choose "allow" when the TV asks. Turn ADB debugging off afterwards.
+
+Menu names change between system versions, and some newer systems do not show these switches. In that case use the browser version, or connect an Android box.
+
+This follows Xiaomi's [guide for TV app developers](https://dev.mi.com/docs/mitv/user_guide/), which is rather old. The permission for each app comes from [a news report of December 2026](https://www.sina.cn/news/article/comos_nkcnfra5842881.html). Both pages are in Chinese.
+
+The steps for both brands come from these pages. They have not been tried on a real TV.
 
 ## What I tested, and what I did not
 
