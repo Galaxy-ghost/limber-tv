@@ -748,6 +748,7 @@ const closing: Move = {
 
 export const taichi: Routine = {
   id: 'taichi',
+  stop: 'taichi',
   bpm: 50,
   posture: 'stand',
   prop: 'none',

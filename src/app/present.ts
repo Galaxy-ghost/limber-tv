@@ -3,29 +3,55 @@ import { stand } from '../core/pose.ts'
 import { sampleMove } from '../core/sample.ts'
 import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
-import { body, countIn, current } from './dance.ts'
-import { actions, focus, position, type State, seated } from './machine.ts'
+import { body, countIn, current, tempo } from './dance.ts'
+import { actions, chosen, focus, here, position, type State, seated } from './machine.ts'
 import type { Menu, Model, Stop } from './model.ts'
+import { type Programme, programmeId, resumeAt, title } from './programmes.ts'
 
 function posture(pose: Pose, sit: boolean) {
   return sit ? seat(pose) : pose
 }
 
 function dancers(state: State, now: number): Stop[] {
-  const stops: Stop[] = state.routines.map((r, index) => {
-    const move = r.moves[1] ?? r.moves[0]
-    const pose = move ? sampleMove(move, (now * r.bpm) / 60000 + index) : stand
-    return { id: r.id, name: copy.routines[r.id].name, pose: posture(pose, seated(state, r)) }
+  return state.stands.map((standInfo, index) => {
+    const { id, name, dancer, items } = standInfo
+    const item = chosen(state, standInfo)
+    const sit = item.kind === 'set' && seated(state, item.routine)
+    const pose = dancer ? sampleMove(dancer.move, (now * dancer.bpm) / 60000 + index) : stand
+    const start = items.length > 1 ? title(item) : copy.ui.start
+    return { id, name, start, pose: posture(pose, sit) }
   })
-  if (state.videos.length) stops.push({ id: 'cinema', name: copy.ui.cinema, pose: stand })
-  return stops
+}
+
+function description(state: State, item: Programme) {
+  const { ui } = copy
+  if (item.kind === 'set') {
+    const { moves, bpm } = item.routine
+    const minutes = moves.reduce((n, m) => n + m.cycles * m.beats, 0) / bpm
+    return `${ui.coach} ${ui.minutes.replace('{n}', String(Math.round(minutes)))}`
+  }
+  const { seconds, url } = item.film
+  const time = resumeAt(state.records.films[url] ?? 0, seconds)
+  const duration = seconds
+    ? [ui.real, seconds < 60 ? ui.short : ui.minutes.replace('{n}', String(Math.round(seconds / 60)))].join(
+        ' ',
+      )
+    : ''
+  const left = time >= 60 ? ui.leftAt.replace('{n}', String(Math.floor(time / 60))) : ''
+  return [duration, left].filter(Boolean).join(' · ')
 }
 
 function menu(state: State): Menu {
   const { screen } = state
   const at = focus(state)
-  if (screen.at === 'list')
-    return { focus: at, choices: state.videos.map((v) => ({ id: v.url, text: v.title })) }
+  if (screen.at === 'list') {
+    const item = screen.items[at]
+    return {
+      focus: at,
+      choices: screen.items.map((row) => ({ id: programmeId(row), text: title(row) })),
+      detail: item && description(state, item),
+    }
+  }
   if (screen.at === 'talk' && screen.answer) {
     const choices =
       screen.answer === 'waiting'
@@ -39,8 +65,8 @@ function menu(state: State): Menu {
 export function present(state: State, now: number): Model {
   const { screen, records } = state
   const { care } = records
-  const routine = state.routines[state.center]
-  const sit = routine ? seated(state, routine) : false
+  const item = chosen(state)
+  const sit = item.kind === 'set' && seated(state, item.routine)
   const look = { care, seated: sit }
   const { ui } = copy
   switch (screen.at) {
@@ -51,7 +77,6 @@ export function present(state: State, now: number): Model {
         at: 'square',
         stops: dancers(state, now),
         position: position(state, now),
-        start: ui.start,
         menu: menu(state),
         days,
         daysText: days ? ui.days.replace('{n}', String(days)) : ui.noDays,
@@ -98,7 +123,7 @@ export function present(state: State, now: number): Model {
         ...look,
         seated: sitting,
         at: 'done',
-        routine: screen.routine.id,
+        routine: screen.programme.kind === 'set' ? screen.programme.routine.id : here(state).id,
         pose: posture(stand, sitting),
         title: ui.done,
         detail: screen.rest ? ui.enough : time,
@@ -118,22 +143,49 @@ export function present(state: State, now: number): Model {
         menu: menu(state),
       }
     }
-    case 'list':
+    case 'list': {
+      const { items, focus, preview } = screen
+      const nearby: string[] = []
+      for (const offset of [-1, 1]) {
+        const other = items[(focus + offset + items.length) % items.length]
+        if (other?.kind === 'film' && other.film.cover) nearby.push(other.film.cover)
+      }
+      const row = items[focus]
+      const sitting = preview ? seated(state, preview.routine) : false
+      const frame = preview?.track.at(
+        (((now - state.lastInput) * tempo(preview)) / 60000 + (preview.track.starts[1] ?? 0)) %
+          preview.track.totalBeats,
+      )
       return {
-        ...look,
         at: 'cinema',
-        title: ui.cinema,
-        playing: false,
+        care,
+        seated: sitting,
+        stand: here(state).id,
+        page: 'list',
+        title: here(state).name,
+        preview:
+          preview && frame
+            ? { id: preview.routine.id, pose: posture(frame.pose, sitting), view: frame.view }
+            : null,
+        cover: row?.kind === 'film' ? row.film.cover : undefined,
+        nearby,
+        note: screen.failed ? ui.unavailable : null,
         time: 0,
         length: 0,
         menu: menu(state),
       }
+    }
     case 'film':
       return {
         ...look,
         at: 'cinema',
+        stand: here(state).id,
         title: screen.video.title,
-        playing: screen.focus < 0,
+        page: screen.focus >= 0 ? 'paused' : screen.ready ? 'playing' : 'loading',
+        preview: null,
+        cover: screen.ready ? undefined : screen.video.cover,
+        nearby: [],
+        note: screen.waiting && screen.focus < 0 ? ui.fetching : null,
         time: screen.time,
         length: screen.length,
         menu: screen.focus < 0 ? null : menu(state),

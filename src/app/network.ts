@@ -1,5 +1,6 @@
-import { answer, videos } from './companion.ts'
+import { answer, clip } from './companion.ts'
 import type { Event, Talk } from './machine.ts'
+import { type Film, type Shelves, stopIds } from './programmes.ts'
 import { fields, type Records } from './records.ts'
 
 // XMLHttpRequest supports cancellation and a deadline even on Chrome 53.
@@ -18,13 +19,45 @@ function request(url: string, body: string | null, receive: (data: unknown) => v
   return () => xhr.abort()
 }
 
+function catalogue(data: unknown): Shelves | null {
+  const shelves = fields(data).shelves
+  if (!Array.isArray(shelves)) return null
+  const result: Shelves = {}
+  const seen = new Set<string>()
+  for (const shelf of shelves) {
+    const row = fields(shelf)
+    const stop = stopIds.find((id) => id === row.id)
+    if (!stop || !Array.isArray(row.films)) continue
+    const films: Film[] = []
+    for (const item of row.films) {
+      const { id, title, url, cover, seconds, voice } = fields(item)
+      if (typeof id !== 'string' || !id.trim() || seen.has(id) || typeof title !== 'string' || !title.trim())
+        continue
+      if (typeof url !== 'string') continue
+      const sound = clip(voice)
+      if (stop === 'cinema') {
+        if (!/^\/videos\/[^/\\?#\s]+$/.test(url)) continue
+        films.push({ id, title: title.trim(), url, seconds: 0, voice: sound })
+      } else {
+        if (!/^[a-zA-Z0-9_-]+$/.test(id) || url !== `/films/${id}` || cover !== `/covers/${id}.webp`) continue
+        if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) continue
+        films.push({ id, title: title.trim(), url, seconds, cover, voice: sound })
+      }
+      seen.add(id)
+    }
+    if (films.length) result[stop] = films
+  }
+  return result
+}
+
 /** What the server offers may change while the TV stays on. A server that does not answer changes nothing. */
 export function discover(send: (event: Event) => void) {
   request('/api/companion', null, (data) => {
     if (data) send({ type: 'companion', on: fields(data).on === true })
   })
-  request('/api/videos', null, (data) => {
-    if (data) send({ type: 'videos', videos: videos(data) })
+  request('/api/films', null, (data) => {
+    const shelves = catalogue(data)
+    if (shelves) send({ type: 'catalogue', shelves })
   })
 }
 

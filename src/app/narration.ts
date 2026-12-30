@@ -1,6 +1,8 @@
+import { copy } from '../copy.ts'
 import type { Answer } from './companion.ts'
 import { cue } from './dance.ts'
-import { actions, focus, type State } from './machine.ts'
+import { actions, focus, here, type State } from './machine.ts'
+import { programmeId, title } from './programmes.ts'
 
 /** A clip, words for the TV's own voice, or a clip with the words to fall back on. */
 export interface Line {
@@ -27,7 +29,7 @@ export function narration(before: State | null, state: State): Line[] | null {
 function remark(before: State | null, state: State): Line | Line[] | null {
   const { screen, records } = state
   const previous = before?.screen
-  const clip = (id: string) => ({ url: `/voice/${id}.mp3` })
+  const clip = (id: string, text?: string) => ({ text, url: `/voice/${id}.mp3` })
   if (screen.at === 'play' && screen.focus === -1) {
     if (previous?.at !== 'play') return clip('ui-safety')
     const move = cue(screen, previous)
@@ -64,19 +66,23 @@ function remark(before: State | null, state: State): Line | Line[] | null {
   )
     return null
   if (screen.at === 'square' && index === -1) {
-    const id = state.stops[state.center]
-    return (id && clip(id === 'cinema' ? 'ui-cinema' : `r-${id}`)) || null
+    const { id, name, sets } = here(state)
+    const standClip = !sets.length || id === 'jiamusi' || id === 'taichi'
+    return clip(standClip ? `ui-${id}` : `r-${id}`, name)
   }
   if (screen.at === 'list') {
-    const video = state.videos[index]
-    return video ? aloud({ text: video.title, voice: video.voice }) : null
+    const item = screen.items[index]
+    if (!item) return null
+    const text = title(item)
+    if (item.kind === 'film' && (item.film.voice || !item.film.cover)) return { text, url: item.film.voice }
+    return clip(programmeId(item), text)
   }
   if (screen.at === 'talk' && screen.answer && screen.answer !== 'waiting') {
     const choice = screen.answer.choices[index]
     return choice ? aloud(choice) : null
   }
   const action = actions(state)[index]
-  return action ? clip(`ui-${action}`) : null
+  return action ? clip(`ui-${action}`, copy.ui[action]) : null
 }
 
 // Finish the current line. During a long key hold only the final selection still matters.

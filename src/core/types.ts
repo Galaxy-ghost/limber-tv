@@ -105,10 +105,24 @@ export interface Move {
 
 export type RoutineId = 'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair'
 
+export type StopId =
+  | 'jiamusi'
+  | 'taichi'
+  | 'dance'
+  | 'baduanjin'
+  | 'yangko'
+  | 'health'
+  | 'clap'
+  | 'animals'
+  | 'neck'
+  | 'chair'
+  | 'cinema'
+
 export type Prop = 'none' | 'fan' | 'kerchief'
 
 export interface Routine {
   id: RoutineId
+  stop: StopId
   /** Beats per minute at normal pace. */
   bpm: number
   /** 'chair' routines are always seated; the others can be done either way. */

@@ -1,21 +1,33 @@
 import type { UiCopy } from '../copy.ts'
-import type { Routine, RoutineId } from '../core/types.ts'
-import type { Answer, Turn, Video } from './companion.ts'
+import type { Routine } from '../core/types.ts'
+import { routines } from '../routines/index.ts'
+import type { Answer, Turn } from './companion.ts'
 import { advance, begin, changeSeat, type Dance, seek } from './dance.ts'
-import type { StopId, Tap } from './model.ts'
-import { order, type Records, recordDay } from './records.ts'
+import type { Tap } from './model.ts'
+import {
+  type Film,
+  type Programme,
+  programmeId,
+  resumeAt,
+  type Shelves,
+  type Stand,
+  selected,
+  squareStands,
+} from './programmes.ts'
+import { type Records, recordDay } from './records.ts'
 import type { Key } from './remote.ts'
 
-type Option = 'sit' | 'stand' | 'care' | 'careOff' | 'talk'
+type Option = 'change' | 'sit' | 'stand' | 'care' | 'careOff' | 'talk'
 interface Square {
   at: 'square'
   option: Option | null
   offset: number
   since: number
+  restore?: boolean
 }
 interface Done {
   at: 'done'
-  routine: Routine
+  programme: Programme
   seconds: number
   since: number
   focus: number
@@ -31,26 +43,31 @@ export interface Talk {
 }
 interface List {
   at: 'list'
+  items: readonly Programme[]
+  preview: Dance | null
   focus: number
+  failed: boolean
 }
-export interface Film {
+export interface Playback {
   at: 'film'
-  video: Video
+  video: Film
+  retry: number
+  ready: boolean
+  waiting: boolean
+  seconds: number
   time: number
   length: number
   focus: number
   seek: number
 }
-type Screen = Square | Dance | Done | Talk | List | Film
+type Screen = Square | Dance | Done | Talk | List | Playback
 
 export interface State {
   screen: Screen
   records: Records
-  routines: readonly Routine[]
-  stops: readonly StopId[]
+  stands: readonly Stand[]
   center: number
   companion: boolean
-  videos: readonly Video[]
   activity: number
   lastInput: number
   lastMove: number
@@ -61,31 +78,40 @@ export type Event =
   | { type: 'tick'; beat: number; day: string }
   | { type: 'sleep' }
   | { type: 'flowers'; days: readonly string[] }
-  | { type: 'videos'; videos: readonly Video[] }
+  | { type: 'catalogue'; shelves: Shelves }
   | { type: 'companion'; on: boolean }
   | { type: 'answer'; turns: readonly Turn[]; answer: Answer | null }
-  | { type: 'position'; time: number; length: number }
+  | { type: 'position'; time: number; length: number; played: number; day: string }
+  | { type: 'playing' | 'waiting' }
   | { type: 'ended' | 'failed' }
 
 function square(): Square {
   return { at: 'square', option: null, offset: 0, since: 0 }
 }
 
-export function initial(registry: Partial<Record<RoutineId, Routine>>, records: Records, now: number): State {
-  const routines = order.map((id) => registry[id]).filter((r): r is Routine => !!r?.moves.length)
-  const stops = routines.map((r) => r.id)
+export function initial(records: Records, now: number): State {
+  const stands = squareStands({})
   return {
-    screen: square(),
-    routines,
-    stops,
-    center: Math.max(0, stops.indexOf(records.last)),
+    screen: { ...square(), restore: true },
+    stands,
+    center: Math.max(
+      0,
+      stands.findIndex((s) => s.id === records.last),
+    ),
     records,
     companion: false,
-    videos: [],
     activity: 0,
     lastInput: now,
     lastMove: now,
   }
+}
+
+export function here(state: State) {
+  return state.stands[state.center] as Stand
+}
+
+export function chosen(state: State, stand = here(state)) {
+  return selected(stand, state.records.selected[stand.id])
 }
 
 export function seated(state: State, routine: Routine) {
@@ -95,8 +121,11 @@ export function seated(state: State, routine: Routine) {
 function options(state: State) {
   const { care } = state.records
   const choices: Option[] = []
-  const routine = state.routines[state.center]
-  if (routine?.posture === 'stand') choices.push(seated(state, routine) ? 'stand' : 'sit')
+  const stand = here(state)
+  if (stand.items.length > 1) choices.push('change')
+  const item = chosen(state)
+  if (item.kind === 'set' && item.routine.posture === 'stand')
+    choices.push(seated(state, item.routine) ? 'stand' : 'sit')
   choices.push(care ? 'careOff' : 'care')
   if (state.companion) choices.push('talk')
   return choices
@@ -114,7 +143,7 @@ export function actions(state: State): readonly (keyof UiCopy)[] {
     case 'done':
       return screen.rest ? ['home', 'more'] : ['more', 'home']
     case 'film':
-      return ['resume', 'cinema']
+      return ['resume', 'restart', 'change', 'home']
     case 'talk':
       return ['talk', 'sit', 'home']
     case 'list':
@@ -132,29 +161,81 @@ function wrap(index: number, length: number) {
   return length ? ((index % length) + length) % length : 0
 }
 
-function start(state: State, routine: Routine, sit: boolean): State {
-  const id = routine.id
-  const seat = sit || routine.posture === 'chair'
+function start(state: State, item: Programme, sit?: boolean): State {
+  const last = item.kind === 'set' ? item.routine.stop : here(state).id
   const records = {
     ...state.records,
-    last: id,
-    seated: { ...state.records.seated, [id]: seat },
+    last,
+    selected: { ...state.records.selected, [last]: programmeId(item) },
   }
+  if (item.kind === 'film') {
+    const video = item.film
+    const time = resumeAt(records.films[video.url] ?? 0, video.seconds)
+    return {
+      ...state,
+      records,
+      screen: {
+        at: 'film',
+        video,
+        time,
+        length: video.seconds,
+        seconds: 0,
+        focus: -1,
+        seek: 0,
+        retry: 0,
+        ready: false,
+        waiting: false,
+      },
+    }
+  }
+  const { routine } = item
+  const seat = routine.posture === 'chair' || (sit ?? seated(state, routine))
+  records.seated = { ...records.seated, [routine.id]: seat }
   return {
     ...state,
-    center: state.stops.indexOf(id),
+    center: state.stands.findIndex((s) => s.id === last),
     records,
-    screen: begin(routine, seat, records.care, records.pace[id] ?? 'normal'),
+    screen: begin(routine, seat, records.care, records.pace[routine.id] ?? 'normal'),
   }
 }
 
 function nextRoutine(state: State, previous: Routine) {
-  const { routines, center } = state
-  for (let step = 1; step < routines.length; step++) {
-    const r = routines[wrap(center + step, routines.length)]
-    if (r && (previous.bpm < 90 || r.bpm < 90)) return r
+  const { stands, center } = state
+  let first: Routine | undefined
+  for (let step = 1; step < stands.length; step++) {
+    const stand = stands[wrap(center + step, stands.length)]
+    if (!stand?.sets.length) continue
+    const preferred = chosen(state, stand)
+    const routine = preferred.kind === 'set' ? preferred.routine : stand.sets[0]
+    if (!routine) continue
+    if (previous.bpm < 90 || routine.bpm < 90) return routine
+    first ??= routine
   }
-  return routines[wrap(center + 1, routines.length)] ?? previous
+  return first ?? previous
+}
+
+function list(state: State, failed: boolean): State {
+  const stand = here(state)
+  const items = stand.items
+  const focus = Math.max(
+    0,
+    items.findIndex((item) => programmeId(item) === state.records.selected[stand.id]),
+  )
+  return highlight(state, items, focus, failed)
+}
+
+function highlight(state: State, items: readonly Programme[], focus: number, failed: boolean): State {
+  const item = items[focus]
+  const preview =
+    item?.kind === 'set'
+      ? begin(
+          item.routine,
+          seated(state, item.routine),
+          false,
+          state.records.care ? 'slow' : (state.records.pace[item.routine.id] ?? 'normal'),
+        )
+      : null
+  return { ...state, screen: { at: 'list', items, focus, failed, preview } }
 }
 
 function toggleSeat(state: State, routine: Routine) {
@@ -163,11 +244,12 @@ function toggleSeat(state: State, routine: Routine) {
 
 function enterSquare(state: State, screen: Square): State {
   const { records } = state
-  const r = state.routines[state.center]
+  const item = chosen(state)
   switch (screen.option) {
     case null:
-      if (r) return start(state, r, seated(state, r))
-      return state.videos.length ? { ...state, screen: { at: 'list', focus: 0 } } : state
+      return start(state, item)
+    case 'change':
+      return list(state, false)
     case 'care':
     case 'careOff':
       return {
@@ -177,10 +259,10 @@ function enterSquare(state: State, screen: Square): State {
       }
     case 'sit':
     case 'stand':
-      return r
+      return item.kind === 'set'
         ? {
             ...state,
-            records: toggleSeat(state, r),
+            records: toggleSeat(state, item.routine),
             screen: { ...screen, option: screen.option === 'sit' ? 'stand' : 'sit' },
           }
         : state
@@ -193,16 +275,16 @@ function respond(state: State, talk: Talk): State {
   const { answer, focus } = talk
   if (answer === 'waiting') return state
   if (!answer) {
-    const routine = state.routines[state.center] ?? state.routines[0]
+    const item = chosen(state)
+    const routine = item.kind === 'set' ? item.routine : (here(state).sets[0] ?? routines.jiamusi)
     if (focus === 2) return { ...state, screen: square() }
-    if (focus === 1 && routine) return start(state, routine, true)
+    if (focus === 1) return start(state, { kind: 'set', routine }, true)
     return { ...state, screen: { at: 'talk', turns: [], answer: 'waiting', urgent: null, focus: -1 } }
   }
   const reply = answer.choices[focus]
   if (!reply) return state
   if (reply.start) {
-    const routine = state.routines.find((r) => r.id === reply.start?.routine)
-    return routine ? start(state, routine, reply.start.seated) : { ...state, screen: square() }
+    return start(state, { kind: 'set', routine: routines[reply.start.routine] }, reply.start.seated)
   }
   const turns: Turn[] = [
     ...talk.turns.slice(-10),
@@ -213,10 +295,22 @@ function respond(state: State, talk: Talk): State {
   return { ...state, screen: { at: 'talk', turns, answer: 'waiting', urgent, focus: -1 } }
 }
 
-function leaveFilm(state: State, film: Film, ended: boolean): State {
-  const focus = state.videos.indexOf(film.video)
-  const films = { ...state.records.films, [film.video.url]: ended ? 0 : film.time }
-  return { ...state, records: { ...state.records, films }, screen: { at: 'list', focus } }
+function leaveFilm(state: State, film: Playback, exit: 'home' | 'list' | 'ended' | 'failed'): State {
+  const films = { ...state.records.films, [film.video.url]: exit === 'ended' ? 0 : film.time }
+  const saved = { ...state, records: { ...state.records, films } }
+  if (exit === 'home') return { ...saved, screen: square() }
+  if (exit === 'ended' && here(state).id !== 'cinema') {
+    return finish(saved, { kind: 'film', film: film.video }, film.seconds, state.lastInput)
+  }
+  return list(saved, exit === 'failed')
+}
+
+function finish(state: State, programme: Programme, seconds: number, now: number): State {
+  return {
+    ...state,
+    lastInput: now,
+    screen: { at: 'done', programme, seconds, since: now, focus: 0, rest: state.activity >= 1800 },
+  }
 }
 
 function select(state: State): State {
@@ -240,19 +334,26 @@ function select(state: State): State {
       }
     case 'done': {
       if (action === 'home') return { ...state, screen: square() }
-      const next = nextRoutine(state, screen.routine)
-      return start(state, next, seated(state, screen.routine) || seated(state, next))
+      const previous = screen.programme
+      if (previous.kind === 'film') {
+        const films = here(state).films
+        const film = films[wrap(films.indexOf(previous.film) + 1, films.length)] ?? previous.film
+        return start(state, { kind: 'film', film })
+      }
+      const routine = nextRoutine(state, previous.routine)
+      return start(state, { kind: 'set', routine }, seated(state, previous.routine) || seated(state, routine))
     }
     case 'talk':
       return respond(state, screen)
     case 'list': {
-      const video = state.videos[screen.focus]
-      if (!video) return state
-      const time = state.records.films[video.url] ?? 0
-      return { ...state, screen: { at: 'film', video, time, length: 0, focus: -1, seek: 0 } }
+      const item = screen.items[screen.focus]
+      return item ? start(state, item) : state
     }
     case 'film':
-      if (action === 'cinema') return leaveFilm(state, screen, false)
+      if (action === 'home' || action === 'change')
+        return leaveFilm(state, screen, action === 'home' ? 'home' : 'list')
+      if (action === 'restart')
+        return { ...state, screen: { ...screen, time: 0, seek: screen.seek + 1, focus: -1 } }
       return { ...state, screen: { ...screen, focus: screen.focus < 0 ? 0 : -1 } }
   }
 }
@@ -267,7 +368,7 @@ function pause(state: State): State {
 function back(state: State): State {
   const { screen } = state
   if (screen.at === 'square') return screen.option ? { ...state, screen: { ...screen, option: null } } : state
-  if (screen.at === 'film') return leaveFilm(state, screen, false)
+  if (screen.at === 'film') return leaveFilm(state, screen, 'list')
   if (screen.at === 'play' && screen.focus < 0) return pause(state)
   return { ...state, screen: square() }
 }
@@ -280,7 +381,7 @@ export function position(state: State, now: number) {
 }
 
 function walk(state: State, step: number, now: number): State {
-  const n = state.stops.length
+  const n = state.stands.length
   if (n < 2) return state
   const offset = position(state, now) - state.center - step
   return {
@@ -294,10 +395,11 @@ function choose(state: State, index: number): State {
   const { screen } = state
   if (screen.at === 'square') {
     const option = options(state)[index]
-    return option ? { ...state, screen: { ...screen, option } } : state
+    return option ? { ...state, screen: { ...screen, option, restore: false } } : state
   }
-  const length = screen.at === 'list' ? state.videos.length : actions(state).length
+  const length = screen.at === 'list' ? screen.items.length : actions(state).length
   if (screen.focus < 0 || index < 0 || index >= length) return state
+  if (screen.at === 'list') return highlight(state, screen.items, index, false)
   return { ...state, screen: { ...screen, focus: index } }
 }
 
@@ -307,9 +409,9 @@ function tap(state: State, hit: Tap, now: number): State {
     return chosen === state ? state : select(chosen)
   }
   if (hit.on === 'stop') {
-    if (state.screen.at !== 'square' || !state.stops[hit.index]) return state
+    if (state.screen.at !== 'square' || !state.stands[hit.index]) return state
     const distance = hit.index - state.center
-    const n = state.stops.length
+    const n = state.stands.length
     if (distance)
       return walk(state, Math.abs(distance) > n / 2 ? distance - Math.sign(distance) * n : distance, now)
     return select({ ...state, screen: square() })
@@ -348,12 +450,12 @@ function press(state: State, key: Key, held: number, now: number): State {
     const records = { ...state.records, pace: { ...state.records.pace, [screen.routine.id]: pace } }
     return { ...state, records, screen: { ...screen, pace, noteUntil: now + 1800 } }
   }
-  if (screen.at === 'film' && horizontal) {
+  if (screen.at === 'film' && screen.focus < 0 && horizontal) {
     const jump = held >= 3000 ? 120 : held >= 1200 ? 45 : 15
     const time = Math.max(0, Math.min(screen.length || Infinity, screen.time + step * jump))
     return { ...state, screen: { ...screen, time, seek: screen.seek + 1 } }
   }
-  const size = screen.at === 'list' ? state.videos.length : actions(state).length
+  const size = screen.at === 'list' ? screen.items.length : actions(state).length
   return choose(state, wrap(screen.focus + step, size))
 }
 
@@ -368,25 +470,20 @@ function tick(state: State, beat: number, day: string, now: number): State {
   if (next === screen) return state
   const earned = screen.moved < screen.required && next.moved >= next.required
   const delta = next.seconds - screen.seconds
+  const updated = credit(state, delta, day, earned, now)
+  if (next.beat >= next.track.totalBeats)
+    return finish(updated, { kind: 'set', routine: next.routine }, next.seconds, now)
+  return { ...updated, screen: next }
+}
+
+function credit(state: State, delta: number, day: string, earned: boolean, now: number) {
   const records = recordDay(state.records, day, earned)
   const activity = (now - state.lastMove > 300000 ? 0 : state.activity) + delta
-  const finished = next.beat >= next.track.totalBeats
   return {
     ...state,
     activity,
     lastMove: delta ? now : state.lastMove,
     records: { ...records, seconds: records.seconds + delta },
-    lastInput: finished ? now : state.lastInput,
-    screen: finished
-      ? {
-          at: 'done',
-          routine: next.routine,
-          seconds: next.seconds,
-          since: now,
-          focus: 0,
-          rest: activity >= 1800,
-        }
-      : next,
   }
 }
 
@@ -409,27 +506,48 @@ export function reduce(state: State, event: Event, now: number): State {
     }
     case 'companion':
       return event.on === state.companion ? state : { ...state, companion: event.on }
-    case 'videos': {
-      const { videos } = event
-      if (screen.at === 'list' || screen.at === 'film') return state
-      if (JSON.stringify(videos) === JSON.stringify(state.videos)) return state
-      const stops: StopId[] = state.routines.map((r) => r.id)
-      if (videos.length) stops.push('cinema')
-      return { ...state, videos, stops, center: Math.min(state.center, stops.length - 1) }
+    case 'catalogue': {
+      if (screen.at !== 'square' || screen.option) return state
+      const stands = squareStands(event.shelves)
+      const target = screen.restore ? state.records.last : here(state).id
+      const center = stands.findIndex((stand) => stand.id === target)
+      return {
+        ...state,
+        screen: { ...screen, restore: false },
+        stands,
+        center: center < 0 ? Math.min(state.center, stands.length - 1) : center,
+      }
     }
     case 'answer': {
       if (screen.at !== 'talk' || screen.turns !== event.turns || screen.answer !== 'waiting') return state
-      const answer = event.answer?.choices.some((c) => c.start && !state.stops.includes(c.start.routine))
-        ? null
-        : event.answer
-      return { ...state, screen: { ...screen, answer: answer ?? screen.urgent, focus: 0 } }
+      return { ...state, screen: { ...screen, answer: event.answer ?? screen.urgent, focus: 0 } }
     }
-    case 'position':
-      return screen.at === 'film'
-        ? { ...state, screen: { ...screen, time: event.time, length: event.length } }
-        : state
+    case 'position': {
+      if (screen.at !== 'film') return state
+      const seconds = screen.seconds + event.played
+      const target = event.length ? Math.min(180, event.length / 2) : 180
+      const updated =
+        event.played > 0 && here(state).id !== 'cinema'
+          ? credit(state, event.played, event.day, screen.seconds < target && seconds >= target, now)
+          : state
+      return { ...updated, screen: { ...screen, seconds, time: event.time, length: event.length } }
+    }
+    case 'playing':
+    case 'waiting':
+      if (screen.at !== 'film') return state
+      return {
+        ...state,
+        screen: {
+          ...screen,
+          ready: screen.ready || event.type === 'playing',
+          waiting: event.type === 'waiting',
+        },
+      }
     case 'failed':
+      if (screen.at !== 'film') return state
+      if (screen.retry >= 3) return leaveFilm(state, screen, 'failed')
+      return { ...state, screen: { ...screen, retry: screen.retry + 1, ready: false } }
     case 'ended':
-      return screen.at === 'film' ? leaveFilm(state, screen, event.type === 'ended') : state
+      return screen.at === 'film' ? leaveFilm({ ...state, lastInput: now }, screen, 'ended') : state
   }
 }

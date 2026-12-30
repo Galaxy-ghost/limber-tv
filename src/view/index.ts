@@ -35,7 +35,7 @@ function sceneOf(model: Model): Scene {
   }
   if (model.at === 'play') scene.phase = model.phase
   if (model.at === 'cinema') {
-    scene.phase = model.playing ? 'film' : 'list'
+    scene.phase = model.page === 'playing' ? 'film' : 'list'
     scene.length = model.length > 0 ? 1 : 0
   }
   if (model.at === 'play' || model.at === 'done') scene.sitting = model.pose.rise < seatedRise
@@ -354,7 +354,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     words.write('next', play && model.next ? model.next.name : null)
     words.write('label', play && model.next ? model.next.label : null)
     words.write('note', play ? model.note : null)
-    words.write('start', square ? model.start : null)
+    words.write('start', middle?.start ?? null)
     words.write('days', square ? model.daysText : null)
     words.write('count', play ? String(model.count) : null)
     words.write('source', model.at === 'talk' ? model.source : null)

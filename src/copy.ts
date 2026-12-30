@@ -1,4 +1,4 @@
-import type { RoutineId } from './core/types.ts'
+import type { RoutineId, StopId } from './core/types.ts'
 
 export interface MoveCopy {
   name: string
@@ -35,18 +35,39 @@ export interface UiCopy {
   minutes: string
   more: string
   enough: string
-  cinema: string
+  change: string
+  restart: string
+  fetching: string
+  unavailable: string
+  coach: string
+  real: string
+  leftAt: string
+  short: string
   thinking: string
   offline: string
   source: string
 }
 
 export interface Copy {
+  stands: Readonly<Record<StopId, string>>
   ui: UiCopy
   routines: Readonly<Record<RoutineId, RoutineCopy>>
 }
 
 export const copy: Copy = {
+  stands: {
+    jiamusi: '佳木斯快乐舞步',
+    taichi: '太极',
+    dance: '广场舞',
+    baduanjin: '八段锦',
+    yangko: '秧歌',
+    health: '养生操',
+    clap: '拍手操',
+    animals: '五禽戏',
+    neck: '肩颈操',
+    chair: '椅上操',
+    cinema: '露天电影',
+  },
   ui: {
     start: 'OK 开始',
     sit: '坐着练',
@@ -70,14 +91,21 @@ export const copy: Copy = {
     minutes: '{n} 分钟',
     more: '再动一会',
     enough: '今天到这里',
-    cinema: '露天电影',
+    change: '换一套',
+    restart: '从头放',
+    fetching: '正在取片',
+    unavailable: '这部暂时放不了，换一部吧',
+    coach: '领操',
+    real: '真人',
+    leftAt: '上次看到 {n} 分',
+    short: '不到 1 分钟',
     thinking: '让我想想',
     offline: '我现在说不上话，先动一动，等会再聊',
     source: '内容由 AI 生成',
   },
   routines: {
     jiamusi: {
-      name: '佳木斯快乐舞步',
+      name: '第五套',
       moves: {
         'arm-circle': { name: '直臂回环', cue: '两臂画大圆，先左后右' },
         'reach-swing': { name: '伸展下摆', cue: '两臂向前，向上，再后摆' },
@@ -106,7 +134,7 @@ export const copy: Copy = {
       },
     },
     taichi: {
-      name: '太极',
+      name: '简易八式',
       moves: {
         commence: { name: '起势', cue: '两臂缓缓抬起，再按下' },
         'horse-mane': { name: '野马分鬃', cue: '两手抱球，迈步，上下分开' },

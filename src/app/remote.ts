@@ -47,7 +47,7 @@ export function keyOf(event: Pick<KeyboardEvent, 'key' | 'keyCode'>) {
   return key && key !== 'Unidentified' ? names.get(key) : codes[event.keyCode]
 }
 
-export function remote(press: (key: Key, held: number) => void) {
+export function remote(press: (key: Key, held: number) => void, browsing: () => boolean) {
   let previous: Key | undefined
   let start = 0
   let last = -Infinity
@@ -56,7 +56,7 @@ export function remote(press: (key: Key, held: number) => void) {
     const single = key !== 'left' && key !== 'right' && key !== 'up' && key !== 'down'
     if (single && (repeat || now - (accepted.get(key) ?? -Infinity) < 250)) return
     if (key !== previous || !repeat) start = now
-    if (repeat && key === previous && now - last < 270) return
+    if (repeat && key === previous && now - last < (browsing() ? 100 : 270)) return
     previous = key
     last = now
     accepted.set(key, now)

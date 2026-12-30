@@ -1,5 +1,5 @@
-import type { StopId } from '../app/model.ts'
 import type { Petals } from './cut.ts'
+import type { Vat } from './dye.ts'
 import { hot, leaf, pink, red, sky, white, yolk } from './dye.ts'
 
 export type Hair = 'perm' | 'short' | 'bun' | 'bob' | 'tails'
@@ -71,7 +71,7 @@ function both(petals: string, heart: string): Pick<Outfit, 'sleevePrint' | 'trou
 }
 
 /** Left of the screen always wears plain cloth, right of the screen always wears print. */
-export const outfits: Readonly<Record<StopId | 'talk', Outfit>> = {
+export const outfits: Readonly<Record<Vat, Outfit>> = {
   // The dress of the official film: red top, white trousers with a red stripe, white gloves.
   jiamusi: {
     ...plain,
@@ -130,6 +130,36 @@ export const outfits: Readonly<Record<StopId | 'talk', Outfit>> = {
     stool: leaf,
   },
   chair: { ...plain, ...both(red, white), hair: 'bun', sleeve: yolk, trousers: yolk, shoe: white },
+  dance: {
+    ...plain,
+    ...both(yolk, red),
+    hair: 'perm',
+    bloom: [yolk, hot, white],
+    top: hot,
+    sleeve: hot,
+    trousers: white,
+    trouserPrint: [hot, yolk],
+    shoe: red,
+    sash: yolk,
+    hem: 0.13,
+    flare: 0.2,
+  },
+  health: {
+    ...plain,
+    ...both('#107f69', white),
+    hair: 'bun',
+    hairColour: silver,
+    bloom: [pink, white, yolk],
+    top: '#ff9635',
+    sleeve: yolk,
+    trousers: yolk,
+    knots: white,
+    collar: white,
+    shoe: white,
+    hem: 0.19,
+    flare: 0.18,
+    cuff: 0.1,
+  },
   cinema: { ...plain, cap: sky, top: '#2f62d8', sleeve: sky, trousers: white, stool: yolk },
   talk: {
     ...plain,
