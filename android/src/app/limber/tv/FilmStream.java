@@ -44,11 +44,17 @@ final class FilmStream extends InputStream {
             try {
                 HttpURLConnection conn = connect(candidate, range, head);
                 int status = conn.getResponseCode();
-                if (status == 416 && line == null) {
+                if (closed) break;
+                if (status == 416) {
+                    // A shorter file reports its size here. Skip it on Chromium's range retries.
+                    String header = conn.getHeaderField("Content-Range");
+                    if (header != null && header.startsWith("bytes */")) {
+                        candidate.size = Long.parseLong(header.substring(8).trim());
+                    }
+                    if (line != null || !playback.matchesSize(candidate)) continue;
                     line = candidate;
                     return conn;
                 }
-                if (status == 416 || closed) continue;
                 if (accept(candidate, conn, status, range, head)) return conn;
             } catch (IOException | NumberFormatException e) {
                 if (!closed) candidate.dead = true;

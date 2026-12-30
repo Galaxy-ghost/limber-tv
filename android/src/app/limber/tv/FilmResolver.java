@@ -92,6 +92,10 @@ final class FilmResolver {
             this.retry = retry;
         }
 
+        boolean matchesSize(Line line) {
+            return total <= 0 || line.size <= 0 || total == line.size;
+        }
+
         synchronized boolean accept(Line line, long length) {
             if (preferred != null && (total != length || (length <= 0 && preferred != line))) {
                 return false;
@@ -147,7 +151,7 @@ final class FilmResolver {
             for (int i = 0; i < count; i++) {
                 Line line = known.get((play.retry % count + i) % count);
                 if (line.dead || tried.contains(line)) continue;
-                if (play.total > 0 && line.size > 0 && play.total != line.size) continue;
+                if (!play.matchesSize(line)) continue;
                 return line;
             }
             return null;
