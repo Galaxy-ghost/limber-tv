@@ -27,6 +27,7 @@ function limb() {
 
 export function joints() {
   return {
+    floor: point(1),
     pelvis: point(0.159),
     chest: point(0.172),
     neck: point(0.062),
@@ -138,8 +139,10 @@ function solveLeg(body: Joints, p: Pose, side: Side, sign: number) {
   const s = Math.sin(pitch * degrees),
     c = Math.cos(pitch * degrees)
   const h = Math.max(up, 0.165 * s, -0.055 * s)
-  const x = sign * (0.1 + to[0]),
-    z = to[1]
+  // Roll around the contacting toe or heel, keeping that point anchored on the floor.
+  const roll = (s > 0 ? 0.165 : -0.055) * (1 - c)
+  const x = sign * (0.1 + to[0]) + roll * dx,
+    z = to[1] + roll * dz
   set(l.ankle, x, 0.075 + h, z)
   set(l.heel, x - 0.055 * c * dx, 0.047 + h + 0.055 * s, z - 0.055 * c * dz)
   set(l.toe, x + 0.165 * c * dx, 0.045 + h - 0.165 * s, z + 0.165 * c * dz)
@@ -166,7 +169,7 @@ export function solve(p: Pose, body = world): Joints {
   return body
 }
 
-const trunk = ['pelvis', 'chest', 'neck', 'head', 'nose'] as const
+const trunk = ['floor', 'pelvis', 'chest', 'neck', 'head', 'nose'] as const
 const extremities = ['shoulder', 'elbow', 'hand', 'hip', 'knee', 'ankle', 'heel', 'toe'] as const
 
 function perspective(p: Point, out: Point, camera: Camera, c: number, s: number) {
