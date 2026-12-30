@@ -31,6 +31,7 @@ const commence: Move = {
   beats: 8,
   cycles: 2,
   alternate: false,
+  view: 28,
   keys: [
     flow(0, shoulderWidth),
     flow(1.4, pose(shoulderWidth, { rise: 0.004, bend: [-1, 0], arms: both([0.07, -0.7, 0.64], 24) })),
@@ -138,6 +139,7 @@ const brushKnee: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 28,
   keys: [
     flow(
       0,
@@ -232,6 +234,7 @@ const repulseMonkey: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 28,
   keys: [
     flow(
       0,
@@ -335,6 +338,7 @@ const birdsTail: Move = {
   beats: 16,
   cycles: 2,
   alternate: true,
+  view: 28,
   keys: [
     flow(
       0,

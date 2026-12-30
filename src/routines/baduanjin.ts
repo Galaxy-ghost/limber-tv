@@ -353,6 +353,7 @@ const slideDown: Move = {
   beats: 16,
   cycles: 2,
   alternate: false,
+  view: 30,
   keys: [
     flow(0, pose(shoulderWidth, { arms: both([0.06, 0.02, 0.96], 20) })),
     settle(1.2, overhead),
@@ -421,6 +422,7 @@ const slowFist: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 30,
   keys: [
     settle(0, fistStance),
     flow(1, thrust([0.04, -0.3, 0.6], 'fist', 2)),
