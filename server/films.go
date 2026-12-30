@@ -38,9 +38,11 @@ type film struct {
 	renewed, resolving, gone bool
 	expires                  time.Time
 	next, lastSwitch         time.Time
-	readers                  map[*playback]int
-	busy                     map[int]bool
-	mirrors                  []mirror
+	// The time a chunk takes, divided among those that arrive together.
+	pace    time.Duration
+	readers map[*playback]int
+	busy    map[int]bool
+	mirrors []mirror
 }
 
 type filmStore struct {
@@ -352,6 +354,7 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 		f.source = i
 		f.busy = map[int]bool{}
 		f.mirrors = make([]mirror, len(m.Links))
+		f.pace = 0
 		if f.reel != nil && f.reel.Tag != m.Tag {
 			f.reel.drop()
 			f.reel = nil
@@ -449,7 +452,8 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 			s.advance(f, len(f.Sources))
 		}
 	}
-	for f.resolving && ctx.Err() == nil {
+	// The saved beginning plays while the server renews the link.
+	for f.resolving && ctx.Err() == nil && (retry > v.retry || f.reel == nil || f.reel.Checked == 0) {
 		s.wait(ctx)
 	}
 	if f.movie != nil && f.reel == nil && s.room(f, f.movie.Size, true) {
@@ -459,7 +463,7 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	// Chromium can reconnect at byte zero after a short body. Only a new
 	// retry number permits it to receive bytes from a different file.
 	changed := retry == v.retry && v.tag != "" && reel != nil && v.tag != reel.Tag
-	unavailable := !reel.complete() && (s.offline || f.movie == nil)
+	unavailable := !reel.complete() && (s.offline || (f.movie == nil && !f.resolving))
 	if ctx.Err() != nil || reel == nil || changed || unavailable || !s.room(f, reel.Size, true) {
 		s.Unlock()
 		http.Error(w, "film unavailable", http.StatusServiceUnavailable)

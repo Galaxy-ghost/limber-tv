@@ -136,16 +136,12 @@ func (f *film) pickMirror(tried []int) int {
 	return best
 }
 
-// Until a chunk arrives fast enough to share the line four ways, spend
-// the available bandwidth on one chunk at a time.
+// One chunk at a time leaves the whole line to a waiting TV. Several share a
+// line that is fast, or whose single connections can hardly keep up with the
+// film, because many sites limit each connection.
 func (f *film) parallel() bool {
-	budget := time.Duration(float64(time.Second) * float64(f.Seconds) * chunk / float64(f.movie.Size) / workers)
-	for _, m := range f.mirrors {
-		if m.elapsed > 0 && m.retryAt.IsZero() && m.elapsed < budget {
-			return true
-		}
-	}
-	return false
+	play := time.Duration(float64(time.Second) * float64(f.Seconds) * chunk / float64(f.movie.Size))
+	return f.pace > 0 && (f.pace < play/workers || f.pace > play*2/3)
 }
 
 func (s *filmStore) nextChunk() (*film, int) {
@@ -286,6 +282,7 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		}
 		if t.err == nil {
 			link.elapsed, link.retryAt = t.elapsed, time.Time{}
+			f.pace = t.elapsed / time.Duration(max(1, len(f.busy)))
 			data = t.data
 			cancel()
 			if t.mirror != tried[0] && time.Since(f.lastSwitch) > 10*time.Second {
@@ -299,7 +296,7 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		}
 		if errors.Is(t.err, media.Limited) || time.Since(start)-time.Duration(lastByte.Load()) >= media.Silence {
 			cancel()
-		} else if len(pending) == 0 && len(tried) < len(links) {
+		} else if len(pending) == 0 && (len(tried) < len(links) || (len(links) == 1 && len(tried) == 1 && !errors.Is(err, media.Expired))) {
 			launch(t.data)
 			timer.Reset(headStart)
 		}
