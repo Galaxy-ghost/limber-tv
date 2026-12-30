@@ -105,7 +105,7 @@ npm run dev
 | `server`       | 影片、陪聊和语音，只用 Go 标准库 |
 | `tools`        | 动作图和检查、字体裁剪、配音     |
 
-`node tools/sheet.mjs taichi --seated --out taichi.png` 画出一套操的每一拍，并列出不安全的动作。提交前运行 `npm run check`。
+`node tools/sheet.mjs taichi --seated --out taichi.png` 画出一套操的每一拍，并列出不安全的动作。佳木斯摆臂快，手速上限要加 `--speed 3.9`。提交前运行 `npm run check`。
 
 ## 许可
 

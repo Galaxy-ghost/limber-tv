@@ -105,7 +105,7 @@ npm run dev
 | `server`       | Films, companion, and speech, with only the Go standard library |
 | `tools`        | Pose sheets and checks, font cutting, and voice clips           |
 
-`node tools/sheet.mjs taichi --seated --out taichi.png` draws every beat of a routine and lists unsafe moves. Run `npm run check` before you commit.
+`node tools/sheet.mjs taichi --seated --out taichi.png` draws every beat of a routine and lists unsafe moves. The Jiamusi dance swings the arms faster, so check it with `--speed 3.9`. Run `npm run check` before you commit.
 
 ## License
 
