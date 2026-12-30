@@ -327,7 +327,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const total = model.at === 'play' ? model.total : 0
     const watched = model.at === 'cinema' && model.length ? Math.floor((model.time / model.length) * 8) : -1
     const days = model.at === 'square' ? model.days : 0
-    const key = `${p.position} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''} ${lang}`
+    const stops = model.at === 'square' ? model.stops : p.stops
+    const key = `${p.position} ${stops.length} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''} ${lang}`
     if (!moving && !spreading && !opening && key === painted) return
     painted = moving || spreading || opening ? '' : key
     p.width = width
@@ -338,10 +339,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     p.dye = dye
     p.under = under
     p.spread = under ? ramp(0, dyeTime, now - dyeStart) : 1
-    if (model.at === 'square') {
-      p.stops = model.stops
-      p.days = model.days
-    }
+    p.stops = stops
+    if (model.at === 'square') p.days = model.days
     p.since = model.at === 'done' ? model.since : -1
     p.progress = progress >= 0 ? { done: progress, total } : watched >= 0 ? { done: watched, total: 8 } : null
     cloth.setTransform(fine, 0, 0, fine, 0, 0)
