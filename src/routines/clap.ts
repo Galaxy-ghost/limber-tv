@@ -61,7 +61,14 @@ function rub(beat: number): Key {
   }
 }
 
-const rubHands: Move = { id: 'rub-hands', beats: 8, cycles: 4, alternate: false, keys: beats.map(rub) }
+const rubHands: Move = {
+  id: 'rub-hands',
+  beats: 8,
+  cycles: 4,
+  alternate: false,
+  near: true,
+  keys: beats.map(rub),
+}
 
 /** One marching step on the beat: the foot is down, the weight follows, then the other knee lifts. */
 function step(beat: number, arms: Strike, closed: number): Key[] {
@@ -97,6 +104,7 @@ const palmClap: Move = {
   beats: 8,
   cycles: 8,
   alternate: false,
+  near: true,
   keys: expand(beats, (beat) => step(beat, [palms(beat).hit, palms(beat).open, palms(beat + 1).hit], crisp)),
 }
 
@@ -140,6 +148,7 @@ const thumbWeb: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: striking(
     (left, beat) => {
       const hit = pose(base, {
@@ -186,6 +195,7 @@ const handBacks: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   // Both hands draw apart to trade roles, so neither one passes through the other.
   keys: striking(
     handBack,
@@ -210,6 +220,7 @@ const fingerLace: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: expand(beats, (beat) => {
     const at = (p: Pose, b: number) => pose(p, { shift: sway(b, 0.03) })
     return strike(beat, [at(laced, beat), at(unlaced, beat), at(laced, beat + 1)], crisp)
@@ -415,7 +426,7 @@ const thighPatting: Move = {
 
 const shakes = Array.from({ length: 32 }, (_, quarter): Key => {
   const beat = quarter / 4
-  const sink = Math.max(0, beat - 3) / 5
+  const sink = Math.max(0, beat < 6 ? (beat - 3) / 3 : (8 - beat) / 2)
   const flick = quarter % 2 === 0 ? 1 : -1
   // Loose wrists: the hand trails behind the forearm, up when it drops and down when it rises.
   const flop = -0.55 - 0.5 * flick - 0.3 * sink

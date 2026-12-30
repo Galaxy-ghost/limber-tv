@@ -34,6 +34,7 @@ const shoulderRoll: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: expand([0, 4], (start) =>
     circle.map(
       ({ to, elbow, shrug, round }, i): Key => ({
@@ -62,6 +63,7 @@ const shrugDrop: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: level, ease: 'settle' },
     { at: 1.6, pose: shrugged, ease: 'settle' },
@@ -100,6 +102,7 @@ const headTurn: Move = {
   beats: 16,
   cycles: 3,
   alternate: false,
+  near: true,
   keys: eachSide((sign) => [0, 0, 50 * sign]),
 }
 
@@ -108,7 +111,8 @@ const earShoulder: Move = {
   beats: 16,
   cycles: 3,
   alternate: false,
-  keys: eachSide((sign) => [0, 20 * sign, 0]),
+  near: true,
+  keys: eachSide((sign) => [0, 30 * sign, 0]),
 }
 
 // The skeleton has no gliding neck, so the chin draws back by the upper spine leaning 3° with the face level.
@@ -122,6 +126,7 @@ const chinNod: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: level, ease: 'settle' },
     { at: 1.2, pose: chinBack, ease: 'settle' },
@@ -147,6 +152,7 @@ const headPress: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: resting, ease: 'settle' },
     { at: 1.7, pose: elbowsOpen, ease: 'settle' },
@@ -184,6 +190,7 @@ const openChest: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: opening, ease: 'flow' },
     { at: 2, pose: opened, ease: 'settle' },
@@ -207,6 +214,7 @@ const elbowBack: Move = {
   beats: 8,
   cycles: 4,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: goal, ease: 'settle' },
     { at: 1, pose: goal, ease: 'settle' },
@@ -233,6 +241,7 @@ const letGo: Move = {
   beats: 8,
   cycles: 2,
   alternate: false,
+  near: true,
   keys: [
     { at: 0, pose: level, ease: 'settle' },
     { at: 3.4, pose: floating, ease: 'settle' },
