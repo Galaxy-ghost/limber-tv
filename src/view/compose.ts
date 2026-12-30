@@ -90,7 +90,7 @@ function stepOf({ sitting }: Scene) {
 }
 
 function reachOf({ sitting, wide }: Scene) {
-  return (sitting ? 1.9 : 2.27) + (wide ? 0.28 : 0)
+  return (sitting ? 2.02 : 2.42) + (wide ? 0.28 : 0)
 }
 
 function text(
@@ -328,7 +328,7 @@ function playTall(scene: Scene, w: number, h: number): Composition {
   const fy = h * (paused ? 0.4 : 0.465),
     fr = paused ? 400 : Math.min(600, h * 0.245)
   const reach = reachOf(scene)
-  const scale = paused ? 330 : Math.min(scene.wide ? 405 : 452, (h * 0.48) / reach)
+  const scale = paused ? 330 : Math.min(scene.wide ? 385 : 420, (h * 0.48) / reach)
   const stage = {
     x: w / 2,
     y: fy + scale * reach * 0.5,

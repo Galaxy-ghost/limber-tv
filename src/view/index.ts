@@ -24,7 +24,7 @@ const faces: Readonly<Record<Lang, readonly [name: string, file: string]>> = {
 const walkTime = 700,
   dyeTime = 900
 /** Units: the coach's own canvas is only as wide as a coach with a fan can reach. */
-const coachWidth = 1080
+const coachWidth = 1240
 /** Below this the hips are on the stool, not in a squat. */
 const seatedRise = -0.35
 
