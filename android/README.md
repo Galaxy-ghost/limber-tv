@@ -10,10 +10,10 @@
 
 安装包在 `android/build/limber-tv.apk`，不联网也能用。首次运行会在仓库外生成签名密钥，请备份：换了密钥，旧版本要先卸载才能装新版。
 
-| 变量 | 作用 |
-|---|---|
+| 变量                                 | 作用                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
 | `LIMBER_URL=http://192.168.1.5:8080` | 先打开家里的服务器，3 秒没有回应就用内置的离线版。露天电影和小舒陪聊需要服务器 |
-| `LIMBER_AUTOSTART=1` | 开机自动打开。Android 10 起，系统默认会拦截，只有部分电视盒子放行 |
+| `LIMBER_AUTOSTART=1`                 | 开机自动打开。Android 10 起，系统默认会拦截，只有部分电视盒子放行              |
 
 **用 U 盘安装**
 
@@ -40,10 +40,10 @@ Run `npm run build` in the repository root, then:
 
 The package is `android/build/limber-tv.apk` and works without a network. The first run creates a signing key outside the repository. Back it up: with a new key, the old version has to be removed before the new one installs.
 
-| Variable | Effect |
-|---|---|
+| Variable                             | Effect                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `LIMBER_URL=http://192.168.1.5:8080` | Opens the home server first, and the built-in offline copy if it does not answer within 3 seconds. Films and the companion need the server |
-| `LIMBER_AUTOSTART=1` | Opens at boot. Android 10 and later block this by default, and only some TV boxes allow it |
+| `LIMBER_AUTOSTART=1`                 | Opens at boot. Android 10 and later block this by default, and only some TV boxes allow it                                                 |
 
 To install, open the package from a FAT32 USB stick in the TV's file manager, or turn on ADB debugging and run:
 
