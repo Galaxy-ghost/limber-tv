@@ -28,8 +28,8 @@ export function recovery() {
   return report
 }
 
-export function controls(press: (key: Key, held: number) => void) {
-  const down = remote(press)
+export function controls(press: (key: Key, held: number) => void, browsing: () => boolean) {
+  const down = remote(press, browsing)
   let held: Key | null = null
   let timer = 0
   function release() {
@@ -39,7 +39,7 @@ export function controls(press: (key: Key, held: number) => void) {
   function repeat() {
     if (!held) return
     down(held, true, performance.now())
-    timer = window.setTimeout(repeat, 320)
+    timer = window.setTimeout(repeat, browsing() ? 130 : 320)
   }
   window.addEventListener('keyup', (e) => {
     if (keyOf(e) === held) release()
@@ -55,7 +55,10 @@ export function controls(press: (key: Key, held: number) => void) {
     release()
     down(key, event.repeat, performance.now())
     // Legacy WebViews sometimes deliver a bare keyCode with no matching keyup.
-    if ((key === 'left' || key === 'right') && event.key?.startsWith('Arrow')) {
+    if (
+      (key === 'left' || key === 'right' || (browsing() && (key === 'up' || key === 'down'))) &&
+      event.key?.startsWith('Arrow')
+    ) {
       held = key
       timer = window.setTimeout(repeat, 520)
     }

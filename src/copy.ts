@@ -35,7 +35,21 @@ export interface UiCopy {
   minutes: string
   more: string
   enough: string
+  dance: string
+  health: string
   cinema: string
+  coachSet: string
+  canSit: string
+  countFilms: string
+  change: string
+  restart: string
+  fetching: string
+  unavailable: string
+  coach: string
+  real: string
+  leftAt: string
+  leftSeconds: string
+  short: string
   thinking: string
   offline: string
   source: string
@@ -70,7 +84,21 @@ export const copy: Copy = {
     minutes: '{n} 分钟',
     more: '再动一会',
     enough: '今天到这里',
+    dance: '广场舞',
+    health: '养生操',
     cinema: '露天电影',
+    coachSet: '跟着领操练',
+    canSit: '可以坐着',
+    countFilms: '{n} 部',
+    change: '换一套',
+    restart: '从头放',
+    fetching: '正在取片',
+    unavailable: '这部暂时放不了，换一部吧',
+    coach: '领操',
+    real: '真人',
+    leftAt: '上次看到 {n} 分',
+    leftSeconds: '上次看到 {n} 秒',
+    short: '不到 1 分钟',
     thinking: '让我想想',
     offline: '我现在说不上话，先动一动，等会再聊',
     source: '内容由 AI 生成',

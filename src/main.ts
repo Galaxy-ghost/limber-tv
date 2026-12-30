@@ -3,11 +3,11 @@ import { cinema } from './app/film.ts'
 import { type Event, initial, reduce } from './app/machine.ts'
 import { ask, discover } from './app/network.ts'
 import { present } from './app/present.ts'
+import { resumeAt } from './app/programmes.ts'
 import { localDay, parseRecords, recordDay } from './app/records.ts'
 import { music } from './app/sound.ts'
 import { flowerBook, restore, save } from './app/storage.ts'
 import { createBand } from './audio/band.ts'
-import { routines } from './routines/index.ts'
 import { createView } from './view/index.ts'
 
 const report = recovery()
@@ -18,7 +18,7 @@ function run(root: HTMLElement) {
   const now = performance.now()
   let day = localDay(new Date())
   const stored = restore() ?? parseRecords({})
-  let state = initial(routines, recordDay(stored, day, false), now)
+  let state = initial(recordDay(stored, day, false), now)
   const view = createView(root, (tap) => input({ type: 'tap', tap }))
   const band = createBand('/samples')
   const sound = music(band)
@@ -34,7 +34,10 @@ function run(root: HTMLElement) {
   function persist(time: number) {
     const { records, screen } = state
     if (screen.at === 'film')
-      save({ ...records, films: { ...records.films, [screen.video.url]: screen.time } })
+      save({
+        ...records,
+        films: { ...records.films, [screen.video.url]: resumeAt(screen.time, screen.length) },
+      })
     else save(records)
     savedAt = time
   }
@@ -62,10 +65,9 @@ function run(root: HTMLElement) {
     ) {
       cancel = ask(screen, records, send)
     }
-    if (event.type === 'tick' && records.flowers !== before.records.flowers) {
-      remember(records.flowers.slice(before.records.flowers.length))
-    }
     if (event.type === 'tick' || event.type === 'position') {
+      if (records.flowers !== before.records.flowers)
+        remember(records.flowers.slice(before.records.flowers.length))
       if (
         records.flowers !== before.records.flowers ||
         records.pending !== before.records.pending ||
@@ -90,7 +92,11 @@ function run(root: HTMLElement) {
 
   function draw(time: number) {
     const idle = state.screen.at === 'square' && time - state.lastInput >= 300000
-    if (!dirty && ((state.screen.at === 'film' && state.screen.focus < 0) || (idle && time - rendered < 500)))
+    if (
+      !dirty &&
+      ((state.screen.at === 'film' && state.screen.ready && state.screen.focus < 0) ||
+        (idle && time - rendered < 500))
+    )
       return
     const shift = idle
       ? `translate(${0.35 * Math.sin(time / 16000)}%,${0.35 * Math.cos(time / 22000)}%) scale(1.01)`
@@ -134,7 +140,10 @@ function run(root: HTMLElement) {
   }
 
   window.limberAtHome = true
-  controls((key, held) => input({ type: 'key', key, held }))
+  controls(
+    (key, held) => input({ type: 'key', key, held }),
+    () => state.screen.at === 'list',
+  )
   standby(() => send({ type: 'sleep' }))
   frame()
   const remember = flowerBook(state.records.flowers, (days) => send({ type: 'flowers', days }))

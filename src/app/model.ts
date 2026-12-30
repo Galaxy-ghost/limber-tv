@@ -1,4 +1,7 @@
 import type { Pose, RoutineId } from '../core/types.ts'
+import type { StopId } from './programmes.ts'
+
+export type { StopId }
 
 /**
  * The whole screen as plain data. The app turns key presses, music and time
@@ -19,16 +22,15 @@ export interface Choice {
 
 export interface Menu {
   choices: readonly Choice[]
+  detail?: string
   /** Index of the lit choice, or -1 while the focus is elsewhere. */
   focus: number
 }
 
-/** 'cinema' is the open-air film screen that plays the household's own videos. */
-export type StopId = RoutineId | 'cinema'
-
 export interface Stop {
   id: StopId
   name: string
+  start: string
   pose: Pose
 }
 
@@ -37,7 +39,6 @@ export interface SquareModel extends Look {
   stops: readonly Stop[]
   /** Index of the person in the middle. Fractional while walking. The square is a ring. */
   position: number
-  start: string
   menu: Menu
   days: number
   daysText: string
@@ -80,7 +81,7 @@ export interface TalkModel extends Look {
 
 export interface DoneModel extends Look {
   at: 'done'
-  routine: RoutineId
+  routine: StopId
   pose: Pose
   title: string
   detail: string
@@ -92,7 +93,13 @@ export interface DoneModel extends Look {
 export interface CinemaModel extends Look {
   at: 'cinema'
   title: string
-  playing: boolean
+  stand: StopId
+  ready: boolean
+  page: 'list' | 'loading' | 'paused' | 'playing'
+  preview: { id: RoutineId; pose: Pose; view: number } | null
+  cover?: string
+  nearby: readonly string[]
+  note: string | null
   /** Seconds. */
   time: number
   length: number

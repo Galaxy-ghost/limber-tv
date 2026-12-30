@@ -1,21 +1,13 @@
 import type { RoutineId } from '../core/types.ts'
+import { routineIds, type StopId, stopIds } from './programmes.ts'
 
-export const order: readonly RoutineId[] = [
-  'jiamusi',
-  'baduanjin',
-  'taichi',
-  'yangko',
-  'animals',
-  'clap',
-  'neck',
-  'chair',
-]
 export const speeds = { slow: 0.8, normal: 1, lively: 1.1 }
 export type Pace = keyof typeof speeds
 
 export interface Records {
   care: boolean
-  last: RoutineId
+  last: StopId
+  selected: Partial<Record<StopId, string>>
   seated: Partial<Record<RoutineId, boolean>>
   pace: Partial<Record<RoutineId, Pace>>
   flowers: readonly string[]
@@ -56,10 +48,16 @@ export function parseRecords(value: unknown): Records {
   const seated: Records['seated'] = {}
   const pace: Records['pace'] = {}
   const films: Records['films'] = {}
-  for (const id of order) {
+  for (const id of routineIds) {
     if (fields(raw.seated)[id] === true) seated[id] = true
     const p = fields(raw.pace)[id]
     if (p === 'slow' || p === 'lively' || p === 'normal') pace[id] = p
+  }
+  const selected: Records['selected'] = {}
+  const saved = fields(raw.selected)
+  for (const id of stopIds) {
+    const key = saved[id]
+    if (typeof key === 'string' && /^[rf]-./.test(key)) selected[id] = key
   }
   const positions = fields(raw.films)
   for (const url of Object.keys(positions)) {
@@ -69,7 +67,8 @@ export function parseRecords(value: unknown): Records {
   }
   return {
     care: raw.care === true,
-    last: order.find((id) => raw.last === id) ?? 'jiamusi',
+    selected,
+    last: stopIds.find((id) => raw.last === id) ?? 'jiamusi',
     seated,
     pace,
     films,

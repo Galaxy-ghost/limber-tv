@@ -1,6 +1,6 @@
 import type { Band } from '../audio/band.ts'
 import { tempo } from './dance.ts'
-import type { State } from './machine.ts'
+import { chosen, type State } from './machine.ts'
 import { narration, speaker } from './narration.ts'
 
 function synthesis() {
@@ -8,11 +8,11 @@ function synthesis() {
   function speak(text: string) {
     const engine = window.speechSynthesis
     const voice = engine?.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === 'zh')
-    if (!voice) return Promise.resolve()
+    if (!engine) return Promise.resolve()
     return new Promise<void>((resolve) => {
       const line = new SpeechSynthesisUtterance(text)
-      line.voice = voice
-      line.lang = voice.lang
+      if (voice) line.voice = voice
+      line.lang = voice?.lang ?? 'zh-CN'
       function done() {
         clearTimeout(timer)
         if (cancel === stop) cancel = null
@@ -56,8 +56,8 @@ export function music(band: Band) {
       silence()
     if (screen.at === 'film' && screen.focus < 0) return
     if (screen.at === 'square' && (changed || before?.center !== state.center)) {
-      const routine = state.routines[state.center]
-      if (routine) void band.load(routine.id)
+      const item = chosen(state)
+      if (item.kind === 'set') void band.load(item.routine.id)
     }
     if (screen.at === 'play') {
       if (previous?.at !== 'play') band.play(screen.routine.id, tempo(screen), screen.beat)

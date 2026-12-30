@@ -1,11 +1,7 @@
 import type { RoutineId } from '../core/types.ts'
-import { fields, order } from './records.ts'
+import { routineIds } from './programmes.ts'
+import { fields } from './records.ts'
 
-export interface Video {
-  title: string
-  url: string
-  voice?: string
-}
 export interface Turn {
   from: 'friend' | 'me'
   text: string
@@ -25,23 +21,11 @@ export interface Answer {
 }
 
 function localUrl(value: unknown): value is string {
-  return typeof value === 'string' && /^\/[^/\\]/.test(value)
+  return typeof value === 'string' && /^\/[^/\\\s][^\\\s]*$/.test(value)
 }
 
-function clip(value: unknown) {
+export function clip(value: unknown) {
   return localUrl(value) ? value : undefined
-}
-
-export function videos(data: unknown): Video[] {
-  const list = fields(data).videos
-  if (!Array.isArray(list)) return []
-  const result: Video[] = []
-  for (const item of list) {
-    const { title, url, voice } = fields(item)
-    if (typeof title === 'string' && title.trim() && localUrl(url))
-      result.push({ title, url, voice: clip(voice) })
-  }
-  return result
 }
 
 function line(text: unknown): text is string {
@@ -60,7 +44,7 @@ export function answer(data: unknown): Answer | null {
       continue
     }
     const target = fields(start)
-    const routine = order.find((id) => id === target.routine)
+    const routine = routineIds.find((id) => id === target.routine)
     if (!routine || typeof target.seated !== 'boolean') return null
     replies.push({ text, voice: clip(voice), start: { routine, seated: target.seated } })
   }
