@@ -25,7 +25,6 @@ type conversation struct {
 		Minutes *int `json:"minutes"`
 		Days    *int `json:"days"`
 	} `json:"today"`
-	Script string `json:"script"`
 }
 
 type start struct {
@@ -77,7 +76,7 @@ func strictJSON(data []byte, v any) bool {
 }
 
 func (c *conversation) valid() bool {
-	if c.Turns == nil || (c.Script != "hans" && c.Script != "hant") {
+	if c.Turns == nil {
 		return false
 	}
 	if c.Today == nil || c.Today.Minutes == nil || c.Today.Days == nil || *c.Today.Minutes < 0 || *c.Today.Days < 0 {
@@ -179,7 +178,7 @@ func (c *companion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input conversation
-	if err != nil || !strictJSON(data, &input) || !input.valid() {
+	if err != nil || !utf8.Valid(data) || json.Unmarshal(data, &input) != nil || !input.valid() {
 		apiError(w, http.StatusBadRequest)
 		return
 	}
