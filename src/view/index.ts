@@ -81,7 +81,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
     stageNode.appendChild(canvas)
-    return canvas.getContext('2d', { alpha, desynchronized: true }) as Canvas
+    return canvas.getContext('2d', { alpha }) as Canvas
   }
   const cloth = layer(false)
   const cover = covers(stageNode)

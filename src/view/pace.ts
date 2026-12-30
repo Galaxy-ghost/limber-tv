@@ -7,6 +7,8 @@ export interface Pace {
 
 const key = 'limber.slowCanvas'
 const day = 24 * 60 * 60 * 1000
+/** Milliseconds. Even a quick TV stumbles while the page is still loading. */
+const grace = 1500
 
 function initialQuality() {
   try {
@@ -21,6 +23,7 @@ function initialQuality() {
 export function createPace(): Pace {
   let quality = initialQuality()
   let last = -Infinity,
+    born = 0,
     frames = 0,
     late = 0
 
@@ -33,7 +36,8 @@ export function createPace(): Pace {
       const gap = now - last
       last = now
       // Ignore suspension, the first draw and TVs that already keep an even 30 Hz.
-      if (gap <= 0 || gap > 250) {
+      born = born || now
+      if (gap <= 0 || gap > 250 || now - born < grace) {
         frames = late = 0
         return false
       }
