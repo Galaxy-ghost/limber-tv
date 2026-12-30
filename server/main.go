@@ -31,6 +31,13 @@ func main() {
 	debug.SetMemoryLimit(48 << 20)
 	mux := http.NewServeMux()
 	mux.Handle("/api/companion", newCompanion(nil))
+	dir := os.Getenv("VIDEOS_DIR")
+	if dir == "" {
+		dir = "videos"
+	}
+	videos := videoLibrary(dir)
+	mux.HandleFunc("GET /api/videos", videos.list)
+	mux.HandleFunc("GET /videos/{name}", videos.stream)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 	mux.HandleFunc("/", assets())
 	var connections atomic.Int32
@@ -95,7 +102,7 @@ func secure(next http.Handler) http.HandlerFunc {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; frame-src https://player.bilibili.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 		next.ServeHTTP(w, r)
 	}
 }
