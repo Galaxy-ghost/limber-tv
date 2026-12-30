@@ -44,9 +44,11 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
 
   function buffering() {
     if (waiting || !current || current.focus >= 0) return
+    // Finding a film takes longer than fetching more of it.
+    const patience = current.ready ? 7000 : 14000
     waiting = window.setTimeout(() => {
       send({ type: 'waiting' })
-      waiting = window.setTimeout(() => send({ type: 'failed' }), 14000)
+      waiting = window.setTimeout(() => send({ type: 'failed' }), patience)
     }, 1000)
   }
   function clearWait() {
