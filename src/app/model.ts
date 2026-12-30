@@ -1,0 +1,110 @@
+import type { Pose, RoutineId } from '../core/types.ts'
+import type { Lang } from '../i18n/types.ts'
+
+/**
+ * The whole screen as plain data. The app turns key presses, music and time
+ * into one Model per frame. The view turns a Model into pixels and words and
+ * holds no state of its own beyond animation. All strings arrive translated.
+ */
+export type Model = SquareModel | PlayModel | TalkModel | DoneModel | CinemaModel
+
+export interface Look {
+  lang: Lang
+  care: boolean
+  seated: boolean
+}
+
+export interface Choice {
+  id: string
+  text: string
+}
+
+export interface Menu {
+  choices: readonly Choice[]
+  /** Index of the lit choice, or -1 while the focus is elsewhere. */
+  focus: number
+}
+
+/** 'cinema' is the open-air film screen that plays the household's own videos. */
+export type StopId = RoutineId | 'cinema'
+
+export interface Stop {
+  id: StopId
+  name: string
+  pose: Pose
+}
+
+export interface SquareModel extends Look {
+  at: 'square'
+  stops: readonly Stop[]
+  /** Index of the person in the middle. Fractional while walking. The square is a ring. */
+  position: number
+  start: string
+  menu: Menu
+  days: number
+  daysText: string
+}
+
+export interface PlayModel extends Look {
+  at: 'play'
+  routine: RoutineId
+  phase: 'ready' | 'moving' | 'resting' | 'paused'
+  pose: Pose
+  /** 1 to 8. */
+  count: number
+  /** How far the current beat has run, 0 to 1. */
+  beat: number
+  move: string
+  cue: string
+  next: { label: string; name: string; pose: Pose } | null
+  /** Moves finished, and moves in all. */
+  done: number
+  total: number
+  /** A short answer to the last key press, such as the new pace. */
+  note: string | null
+  /** Present only while paused. */
+  menu: Menu | null
+}
+
+export interface TalkModel extends Look {
+  at: 'talk'
+  pose: Pose
+  say: string
+  waiting: boolean
+  /** The legal notice that the words come from a model. */
+  source: string
+  menu: Menu
+}
+
+export interface DoneModel extends Look {
+  at: 'done'
+  routine: RoutineId
+  pose: Pose
+  title: string
+  detail: string
+  /** Seconds since the finish; today's flower opens with it. */
+  since: number
+  menu: Menu
+}
+
+export interface CinemaModel extends Look {
+  at: 'cinema'
+  title: string
+  playing: boolean
+  /** Seconds. */
+  time: number
+  length: number
+  /** The film list before a film starts, the pause menu while it is stopped, null while it runs. */
+  menu: Menu | null
+}
+
+/** What a finger or a mouse hit. Keys never pass through the view. */
+export type Tap = { on: 'choice'; index: number } | { on: 'stop'; index: number } | { on: 'stage' }
+
+export interface View {
+  render(model: Model, now: number): void
+  /** Lives behind the words. The app drives it. */
+  film: HTMLVideoElement
+}
+
+export type CreateView = (root: HTMLElement, tap: (tap: Tap) => void) => View
