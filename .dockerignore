@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!index.html
+!build.mjs
+!public/
+!src/
+!server/
+server/web/
+videos/
