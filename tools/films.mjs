@@ -44,6 +44,7 @@ function check(f, m) {
     Math.abs(seconds - f.seconds) <= 3 &&
     video?.codec_name === 'h264' &&
     video.height > 0 &&
+    (video.height >= 480 || m.quality >= m.best) &&
     audio?.codec_name === 'aac'
   console.log(
     `${valid ? 'OK' : 'FAIL'} ${seconds.toFixed(2)}/${f.seconds}s ${video?.codec_name}/${audio?.codec_name} ${video?.height}p moov=${m.front ? 'front' : 'end'} ${rate} Mbit/s ${m.mirrors.length} mirrors ${m.mirrors.join(', ')}`,

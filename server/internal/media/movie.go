@@ -9,10 +9,13 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
 type Movie struct {
+	Quality, BestQuality       int
+	Alternative                *Movie
 	Links                      []string
 	Size                       int64
 	Tag                        string
@@ -21,18 +24,36 @@ type Movie struct {
 	object, referer, validator string
 }
 
+var lastResponse atomic.Int64
+
+func RecentResponse() bool { return time.Since(time.Unix(0, lastResponse.Load())) < 2*time.Second }
+
 var client = http.Client{
 	Timeout: 12 * time.Second,
 	CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		from, to := via[0].URL, r.URL
 		cdn := strings.HasSuffix(from.Host, ".bilivideo.com") && from.Path == to.Path &&
 			(strings.HasSuffix(to.Host, ".bilivideo.com") || strings.HasSuffix(to.Host, ".yirujs.com") || strings.HasSuffix(to.Host, ".nexitech.cn"))
-		if len(via) > 3 || to.Scheme != "https" || to.User != nil || (from.Host != to.Host && !cdn) {
+		tangdou := strings.HasSuffix(from.Hostname(), ".tangdou.com") && strings.HasSuffix(from.Path, ".mp4") &&
+			(strings.HasSuffix(to.Hostname(), ".tangdou.com") || strings.HasSuffix(to.Hostname(), ".qrstuvwxyzab.com"))
+		if tangdou {
+			r.Header.Del("Referer")
+		}
+		if len(via) > 3 || to.Scheme != "https" || to.User != nil || (from.Host != to.Host && !cdn && !tangdou) {
 			return errors.New("unsafe redirect")
 		}
 		return nil
 	},
 }
+
+// Southcn sends HTTP/2 DATA after END_STREAM on concurrent range reads.
+var southcn = func() *http.Client {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.TLSClientConfig = nil
+	t.Protocols = new(http.Protocols)
+	t.Protocols.SetHTTP1(true)
+	return &http.Client{Transport: t, Timeout: client.Timeout, CheckRedirect: client.CheckRedirect}
+}()
 
 func request(ctx context.Context, link, referer, span, validator string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
@@ -42,7 +63,9 @@ func request(ctx context.Context, link, referer, span, validator string) (*http.
 	if req.URL.Scheme != "https" || req.URL.User != nil {
 		return nil, errors.New("expected HTTPS")
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36")
+	if !strings.HasSuffix(req.URL.Hostname(), ".tangdou.com") {
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36")
+	}
 	if referer != "" {
 		req.Header.Set("Referer", referer)
 	}
@@ -52,7 +75,15 @@ func request(ctx context.Context, link, referer, span, validator string) (*http.
 	if validator != "" {
 		req.Header.Set("If-Range", validator)
 	}
-	return client.Do(req)
+	c := &client
+	if req.URL.Hostname() == "gdvideo.southcn.com" {
+		c = southcn
+	}
+	res, err := c.Do(req)
+	if err == nil {
+		lastResponse.Store(time.Now().UnixNano())
+	}
+	return res, err
 }
 
 var Expired = errors.New("expired media link")
@@ -64,6 +95,9 @@ func (m *Movie) Read(ctx context.Context, mirror int, p []byte, off int64) error
 		return err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == 412 || res.StatusCode == 429 {
+		return Limited
+	}
 	if res.StatusCode == 403 || res.StatusCode == 410 {
 		return Expired
 	}
@@ -101,10 +135,22 @@ func Open(ctx context.Context, s Source) (*Movie, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	best, err := Probe(ctx, s, m)
+	if err != nil && m.Alternative != nil && !errors.Is(err, Limited) {
+		m.Alternative.BestQuality = m.Quality
+		return Probe(ctx, s, m.Alternative)
+	}
+	return best, err
+}
+
+func Probe(ctx context.Context, s Source, m *Movie) (*Movie, error) {
+	m.BestQuality = max(m.BestQuality, m.Quality)
 	if len(m.Links) == 0 {
 		return nil, errors.New("no media links")
 	}
 	head := make([]byte, 4096)
+	var err error
 	for i := range m.Links {
 		timeout := 12 * time.Second
 		if i+1 < len(m.Links) {
@@ -125,7 +171,6 @@ func Open(ctx context.Context, s Source) (*Movie, error) {
 		return nil, errors.New("expected MP4")
 	}
 	// Signed query parameters change on renewal. The rendition and file identity must not.
-	s.HTML5 = false
 	m.Tag = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(head, "%v:%d:%s:%s", s, m.Size, m.object, m.validator)))
 	if err = m.index(ctx, head); err != nil {
 		return nil, err
