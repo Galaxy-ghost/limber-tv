@@ -8,15 +8,33 @@ export type Side = 'L' | 'R'
 /** Arm-length units from the shoulder, in the frame of the chest: [out, up, front]. A straight arm has length 1. */
 export type Reach = readonly [out: number, up: number, front: number]
 
-export type Hand = 'open' | 'fist' | 'hook'
+export type Hand =
+  | 'open'
+  | 'fist'
+  /** Fingertips gathered, wrist bent: the tai chi hook, the monkey's paw. */
+  | 'hook'
+  /** Fingers spread and curled: the tiger. */
+  | 'claw'
+  /** Thumb and forefinger open, the rest curled: the archer's front hand. */
+  | 'archer'
+  /** Thumb, forefinger and little finger out, the middle two curled: the deer. */
+  | 'antler'
+  /** Fingers straight, the middle two pressed down: the crane. */
+  | 'wing'
+  /** Fingers curled round a hollow, thumb on top: the bear. */
+  | 'paw'
 
 export interface Arm {
   to: Reach
   /** Degrees the elbow swings from hanging down (0) to straight out (90). */
   elbow: number
   hand: Hand
-  /** Shoulder elevation in metres, relative to the chest. */
+  /** Shoulder elevation in metres, relative to the chest. 0 when absent. */
   shrug?: number
+  /** Where the fingers point, in the axes of `to`. Along the forearm when absent. */
+  point?: Reach
+  /** Where the palm faces, in the axes of `to`. When absent: in for a hanging or raised hand, down for a level one. */
+  palm?: Reach
 }
 
 export interface Leg {
@@ -39,6 +57,8 @@ export interface Pose {
   yaw: number
   /** Degrees the trunk bends: forward, then toward screen left. */
   bend: readonly [forward: number, left: number]
+  /** Degrees the spine curves over its length: rounded back positive, arched back negative. 0 when absent. */
+  round?: number
   /** Degrees the shoulders turn past the hips; positive toward screen left. */
   twist: number
   /** Degrees: nod down, tilt toward screen left, look toward screen left. */

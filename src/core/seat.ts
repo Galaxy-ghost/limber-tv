@@ -6,6 +6,7 @@ export const seatHeight = 0.43
 const hip = seatHeight + 0.085
 const ankle = 0.07
 const sides = ['L', 'R'] as const
+const axes = [0, 1, 2] as const
 
 function ramp(t: number) {
   const x = Math.max(0, Math.min(1, t))
@@ -20,6 +21,7 @@ export function seat(p: Pose, out = poseBuffer()) {
   out.bend[1] = 13 * Math.tanh(p.bend[1] / 18)
   out.yaw = 6 * Math.tanh(p.yaw / 20)
   out.twist = p.twist
+  out.round = p.round ?? 0
   out.head[0] = p.head[0]
   out.head[1] = p.head[1]
   out.head[2] = p.head[2]
@@ -44,7 +46,11 @@ export function seat(p: Pose, out = poseBuffer()) {
     arm.to[2] = a.to[2]
     arm.elbow = a.elbow
     arm.hand = a.hand
-    arm.shrug = a.shrug
+    arm.shrug = a.shrug ?? 0
+    for (const i of axes) {
+      arm.point[i] = a.point?.[i] ?? 0
+      arm.palm[i] = a.palm?.[i] ?? 0
+    }
   }
   return out
 }
