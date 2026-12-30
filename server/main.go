@@ -38,7 +38,9 @@ func main() {
 		dir = "videos"
 	}
 	videos := videoLibrary{dir, voice}
-	mux.HandleFunc("GET /api/videos", videos.list)
+	films := newFilms(videos)
+	mux.HandleFunc("GET /api/films", films.list)
+	mux.HandleFunc("GET /films/{id}", films.stream)
 	mux.HandleFunc("GET /videos/{name}", videos.stream)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 	mux.HandleFunc("/", assets())
