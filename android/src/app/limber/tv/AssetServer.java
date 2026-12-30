@@ -178,57 +178,32 @@ final class AssetServer {
         int retry = parseRetry(uri.getQueryParameter("retry"));
         String rangeHeader = findHeader(request.getRequestHeaders(), "Range");
 
-        FilmResolver.Upstream upstream = filmResolver.open(film, retry, rangeHeader, headOnly);
-        if (upstream == null) {
-            return plainError(502, "Bad Gateway");
-        }
-
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Accept-Ranges", "bytes");
-        headers.put("Cache-Control", "no-store");
-        if (upstream.contentRange != null) {
-            headers.put("Content-Range", upstream.contentRange);
-        }
-        if (upstream.contentLength != null) {
-            headers.put("Content-Length", upstream.contentLength);
-        }
-
-        if (headOnly || upstream.statusCode == 416 || upstream.stream == null) {
-            upstream.connection.disconnect();
-            return new WebResourceResponse(
-                upstream.contentType, null,
-                upstream.statusCode, upstream.reasonPhrase,
-                headers, new ByteArrayInputStream(EMPTY_BODY)
-            );
-        }
-
-        long rangeStart = upstream.statusCode == 206
-            ? parseContentRangeStart(upstream.contentRange)
-            : 0L;
-        return new WebResourceResponse(
-            upstream.contentType, null,
-            upstream.statusCode, upstream.reasonPhrase,
-            headers, new DisconnectingInputStream(upstream.stream, upstream.connection, rangeStart)
-        );
-    }
-
-    private static long parseContentRangeStart(String contentRange) {
-        if (contentRange == null) {
-            return 0L;
-        }
-        String trimmed = contentRange.trim();
-        if (!trimmed.toLowerCase(Locale.US).startsWith("bytes ")) {
-            return 0L;
-        }
-        int dash = trimmed.indexOf('-', 6);
-        if (dash <= 6) {
-            return 0L;
-        }
+        FilmStream stream = new FilmStream(context, filmResolver.playback(film, retry));
         try {
-            long start = Long.parseLong(trimmed.substring(6, dash).trim());
-            return Math.max(0L, start);
-        } catch (NumberFormatException ignored) {
-            return 0L;
+            HttpURLConnection conn = stream.open(rangeHeader, headOnly);
+            int status = conn.getResponseCode();
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Accept-Ranges", "bytes");
+            headers.put("Cache-Control", "no-store");
+            String range = conn.getHeaderField("Content-Range");
+            String length = conn.getHeaderField("Content-Length");
+            if (range != null) headers.put("Content-Range", range);
+            if (length != null) headers.put("Content-Length", length);
+
+            String mime = conn.getContentType();
+            if (mime == null || mime.isEmpty() || mime.startsWith("application/octet-stream")) {
+                mime = "video/mp4";
+            }
+            String reason = status == 206 ? "Partial Content" : status == 416 ? "Range Not Satisfiable" : "OK";
+            InputStream body = stream;
+            if (headOnly || status == 416) {
+                stream.close();
+                body = new ByteArrayInputStream(EMPTY_BODY);
+            }
+            return new WebResourceResponse(mime.split(";", 2)[0], null, status, reason, headers, body);
+        } catch (IOException e) {
+            stream.close();
+            return plainError(502, "Bad Gateway");
         }
     }
 
@@ -519,71 +494,6 @@ final class AssetServer {
         try {
             afd.close();
         } catch (IOException ignored) {
-        }
-    }
-
-    /**
-     * Chromium's AndroidStreamReaderURLRequestJob calls InputStream.skip(rangeStart) even on a
-     * 206 response whose stream already begins at rangeStart. Absorb that leading offset once so
-     * seeking lands on the exact requested byte without discarding upstream data.
-     */
-    private static final class DisconnectingInputStream extends FilterInputStream {
-        private final HttpURLConnection connection;
-        private long pendingVirtualSkip;
-        private boolean closed;
-
-        DisconnectingInputStream(
-            InputStream in,
-            HttpURLConnection connection,
-            long alreadyPositionedAt
-        ) {
-            super(in);
-            this.connection = connection;
-            this.pendingVirtualSkip = Math.max(0L, alreadyPositionedAt);
-        }
-
-        @Override
-        public int read() throws IOException {
-            pendingVirtualSkip = 0L;
-            return super.read();
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            pendingVirtualSkip = 0L;
-            return super.read(b, off, len);
-        }
-
-        @Override
-        public long skip(long n) throws IOException {
-            if (n <= 0L) {
-                return 0L;
-            }
-            if (pendingVirtualSkip > 0L) {
-                long virtualSkipped = Math.min(n, pendingVirtualSkip);
-                pendingVirtualSkip -= virtualSkipped;
-                if (virtualSkipped == n) {
-                    return virtualSkipped;
-                }
-                return virtualSkipped + super.skip(n - virtualSkipped);
-            }
-            return super.skip(n);
-        }
-
-        @Override
-        public void close() throws IOException {
-            if (closed) {
-                return;
-            }
-            closed = true;
-            try {
-                connection.disconnect();
-            } finally {
-                try {
-                    super.close();
-                } catch (IOException ignored) {
-                }
-            }
         }
     }
 

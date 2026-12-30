@@ -32,6 +32,7 @@ final class FilmCatalogue {
     private static final byte[] EMPTY_JSON = "{\"shelves\":[]}".getBytes(StandardCharsets.UTF_8);
 
     static final String SITE_BILIBILI = "bilibili";
+    static final String SITE_TANGDOU = "tangdou";
     static final String SITE_URL = "url";
 
     static final class Source {
@@ -219,6 +220,10 @@ final class FilmCatalogue {
             }
             int page = Math.max(1, obj.optInt("page", 1));
             return new Source(SITE_BILIBILI, bvid, page, "");
+        }
+        if (SITE_TANGDOU.equals(site)) {
+            String vid = obj.optString("id", "");
+            return vid.matches("[0-9]+") ? new Source(site, vid, 1, "") : null;
         }
         if (SITE_URL.equals(site)) {
             String url = trimOrEmpty(obj.optString("url", ""));
