@@ -71,13 +71,6 @@ const bow = pose(stand, {
   arms: { L: open([-0.055, 0, 0.22], floor, inward), R: open(outward, floor) },
   head: [0, 0, -50],
 })
-const drawUp = pose(stand, {
-  arms: {
-    L: open([-0.02, 0.56, 0.34], [-0.7, -0.7, 0], [-0.68, 0.72, 0.12]),
-    R: open([0.68, 0.73, 0.06], [0.45, -0.42, 0.78]),
-  },
-  head: [0, 0, -20],
-})
 const startSweep = pose(stand, {
   arms: {
     L: open([0.55, 0.83, 0.08], [-0.83, 0.55, 0]),
@@ -87,8 +80,8 @@ const startSweep = pose(stand, {
 
 const circle = paired('arm-circle', 5, 4, [
   ...step(0, sweep, low, 'flow'),
-  ...step(1, bow, drawUp, 'snap'),
-  ...step(2, up, up, 'snap'),
+  ...step(1, bow, bow, 'snap'),
+  ...step(2, up, up, 'settle'),
   ...step(3, up, up, 'settle'),
   ...step(4, up, mirror(startSweep), 'settle'),
 ])
@@ -105,10 +98,9 @@ const reach = move('reach-swing', 4, 12, [
 ])
 
 const palmsFacing = open(forward, inward)
-const palmTurn = pose(stand, { arms: { L: palmsFacing, R: open(forward, ceiling) } })
 const liftedShoulders = both({ ...palmsFacing, shrug: 0.06 })
 const shrug: Move = {
-  ...paired('front-shrug', 1, 20, step(0, palmTurn, liftedShoulders, 'snap')),
+  ...paired('front-shrug', 1, 20, step(0, both(palmsFacing), liftedShoulders, 'snap')),
   view: 32,
 }
 
@@ -116,7 +108,7 @@ const shrug: Move = {
 const uprightFist: Reach = [0, 0.3, 0]
 // The inward component keeps the turn from palm-up smooth. At the stop the fist faces straight down.
 const bar = fists([-0.21, 0, 0.4], 90, inward, [-0.48, -0.875, 0])
-const spread = fists([0.02, 0, 0.21], 90, [-0.96, 0, 0.28], floor)
+const spread = fists([0.3, 0, 0.14], 90, [-0.75, 0, 0.66], floor)
 const raised = fists([-0.21, 0.5, 0.45], 0, uprightFist, inward)
 const wide = fists([0.5, 0.5, 0], 45, uprightFist, forward)
 const unfolding = fists([0.23, 0.5, 0.44], 16, uprightFist, [-0.7, 0, 0.7])
@@ -157,8 +149,19 @@ const swing = paired('side-swing', 1, 20, [
   key(0.5, side, liftRight, 'flow'),
   key(0.75, returning, transfer, 'flow'),
 ])
-const penguin = paired('penguin', 1, 16, step(0, pose(trailing, { bend: [0, 14] }), trailing, 'flow'))
-const turn = paired('trunk-turn', 1, 20, step(0, pose(bar, { yaw: 20, twist: 25 }), bar, 'settle'))
+// Leaning to the left, the right arm splays wide, the left one tucks behind the hip, and the head stays level.
+const waddle = pose(trailing, {
+  bend: [0, 14],
+  head: [0, -10, 0],
+  arms: {
+    L: open([0.2, -0.86, -0.36], [-0.96, 0.24, 0.13]),
+    R: open([0.52, -0.74, -0.42], [-0.82, -0.45, 0.35]),
+  },
+})
+const penguin = paired('penguin', 1, 16, step(0, waddle, trailing, 'flow'))
+// The waist turns the arms. The eyes stay on the line of march.
+const turned = pose(bar, { yaw: 8, twist: 30, head: [0, 0, -38] })
+const turn = paired('trunk-turn', 1, 20, step(0, turned, bar, 'settle'))
 
 const tips = both(open([0.06, 0.13, 0.15], [0.4, -0.88, -0.23], [-0.895, -0.4, -0.2]))
 const support = pose(land, { shift: liftRight.shift })

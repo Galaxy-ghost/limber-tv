@@ -85,7 +85,8 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
     lastStart = false
   let nameEra = -1,
     lastPosition = -1,
-    lastShown = false
+    lastShown = false,
+    lastCount = 0
 
   // A finger never moves the browser's own focus: keys belong to the app.
   root.addEventListener('mousedown', (event) => event.preventDefault())
@@ -227,7 +228,8 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
     },
 
     names(stops, position, shown) {
-      if (!made || (nameEra === era && position === lastPosition && shown === lastShown)) return
+      const same = position === lastPosition && shown === lastShown && stops.length === lastCount
+      if (!made || (nameEra === era && same)) return
       const { row: place } = made
       const at = { x: 0, y: 0, scale: 0 }
       stops.forEach((stop, i) => {
@@ -260,6 +262,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       nameEra = era
       lastPosition = position
       lastShown = shown
+      lastCount = stops.length
     },
   }
 }
