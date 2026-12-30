@@ -184,7 +184,7 @@ function leg(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
   fill(ctx, skin)
   shoe(ctx, body, side, outfit.shoe, water, gap)
 
-  const h = 0.09 * mh,
+  const h = 0.078 * mh,
     k = 0.083 * mk,
     c = outfit.ankle * ma
   ctx.beginPath()
@@ -614,20 +614,25 @@ export function reachOf(body: Joints, outfit: Outfit, out: Bounds) {
 }
 
 /**
- * Hands held out toward the viewer at eye level would cover the face, so they part to either side of it.
- * Hands that touch the head or cross to the other side stay where the pose puts them.
+ * Hands held out toward the viewer would cover the face. Above the eyes they part to either side of it, below
+ * them they sink under the chin, together, so that a clap still meets. Hands that touch the head stay there.
  */
-export function partHands(body: Joints) {
-  const m = body.head.r / headR
+export function clearFace(body: Joints) {
+  const { head: skull } = body
+  const m = skull.r / headR
   for (const side of ['L', 'R'] as const) {
     const { hand: wrist, elbow } = body[side]
     const own = side === 'L' ? -1 : 1
-    const out = ((wrist.x - body.head.x) * own) / m
-    const level = 1 - ramp(0.2, 0.42, Math.abs(wrist.y - body.head.y) / m)
-    const nudge =
-      Math.max(0, 0.29 - out) * level * ramp(0.12, 0.32, wrist.z - body.head.z) * ramp(-0.16, -0.02, out)
-    wrist.x += own * nudge * m
-    elbow.x += own * nudge * m * 0.5
+    const out = ((wrist.x - skull.x) * own) / m,
+      below = (wrist.y - skull.y) / m
+    const front = ramp(0.12, 0.32, wrist.z - skull.z)
+    const low = ramp(-0.04, 0.08, below)
+    const part = Math.max(0, 0.29 - out) * ramp(-0.16, -0.02, out) * (1 - ramp(0.2, 0.42, -below))
+    const sink = Math.max(0, 0.25 - below) * (1 - ramp(0.34, 0.56, Math.abs(out)))
+    wrist.x += own * part * (1 - low) * front * m
+    wrist.y += sink * low * front * m
+    elbow.x += own * part * (1 - low) * front * m * 0.5
+    elbow.y += sink * low * front * m * 0.6
   }
 }
 

@@ -9,10 +9,15 @@ import type { Hair, Outfit } from './wardrobe.ts'
 export const skin = '#ffc49c'
 const lip = '#b3123a',
   cheek = '#ffa08c'
-const left = 170,
-  above = 200,
-  width = 340,
-  height = 360
+
+/** The part of a head each bitmap covers. Tight, because every transparent pixel is blended on every frame. */
+export interface Patch {
+  image: HTMLCanvasElement
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 type Strip = readonly [ax: number, ay: number, ar: number, bx: number, by: number, br: number]
 
@@ -60,16 +65,24 @@ function strips(ctx: Canvas, list: readonly Strip[], grow: number) {
 }
 
 export interface Head {
-  back: HTMLCanvasElement
-  features: HTMLCanvasElement
-  front: HTMLCanvasElement
+  back: Patch
+  features: Patch
+  front: Patch
 }
 
-function blank(scale: number) {
+function patch(
+  scale: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  draw: (ctx: Canvas) => void,
+) {
   const ctx = sheet(width * scale, height * scale)
   ctx.scale(scale, scale)
-  ctx.translate(left, above)
-  return ctx
+  ctx.translate(-x, -y)
+  draw(ctx)
+  return { image: ctx.canvas, x, y, width, height }
 }
 
 function drawBack(ctx: Canvas, outfit: Outfit) {
@@ -128,8 +141,8 @@ function drawFront(ctx: Canvas, outfit: Outfit) {
     ctx.moveTo(-74, -22)
     ctx.quadraticCurveTo(-34, -34, 0, -82)
     ctx.quadraticCurveTo(34, -34, 74, -22)
-    ctx.quadraticCurveTo(66, -92, 0, -92)
-    ctx.quadraticCurveTo(-66, -92, -74, -22)
+    ctx.bezierCurveTo(82, -62, 48, -102, 0, -102)
+    ctx.bezierCurveTo(-48, -102, -82, -62, -74, -22)
   }
   ctx.fill()
   if (outfit.cap) {
@@ -148,13 +161,11 @@ function drawFront(ctx: Canvas, outfit: Outfit) {
 }
 
 export function head(outfit: Outfit, scale: number): Head {
-  const back = blank(scale),
-    features = blank(scale),
-    front = blank(scale)
-  drawBack(back, outfit)
-  drawFeatures(features)
-  drawFront(front, outfit)
-  return { back: back.canvas, features: features.canvas, front: front.canvas }
+  return {
+    back: patch(scale, -124, -164, 248, 290, (ctx) => drawBack(ctx, outfit)),
+    features: patch(scale, -58, -44, 116, 104, drawFeatures),
+    front: patch(scale, -92, -132, 210, 124, (ctx) => drawFront(ctx, outfit)),
+  }
 }
 
 /** The bare cloth left round the head. */
@@ -166,6 +177,6 @@ export function outline(ctx: Canvas, outfit: Outfit, grow: number) {
   capsule(ctx, ax, ay, ar + grow, bx, by, br + grow)
 }
 
-export function place(ctx: Canvas, image: HTMLCanvasElement, x: number, y: number, squeeze: number) {
-  ctx.drawImage(image, x - left * squeeze, y - above, width * squeeze, height)
+export function place(ctx: Canvas, part: Patch, x: number, y: number, squeeze: number) {
+  ctx.drawImage(part.image, x + part.x * squeeze, y + part.y, part.width * squeeze, part.height)
 }

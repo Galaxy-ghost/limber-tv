@@ -61,7 +61,7 @@ const plain: Outfit = {
   kerchief: false,
   stool: leaf,
   hem: 0.07,
-  flare: 0.15,
+  flare: 0.158,
   cuff: 0.085,
   ankle: 0.112,
 }

@@ -97,15 +97,16 @@ function sprig(
 function beds(ctx: Canvas, p: Picture) {
   const { stops, position, days, stage, width, height } = p
   const bed = p.made.portrait ? tallBed : wideBed
-  const away = (1 - stage.crowd) * height * 0.5
   stops.forEach((_, stop) => {
     const shift = wrapped(stop - position, stops.length)
     if (Math.abs(shift) > 1.5) return
+    // On the way out they draw back over the edge, so that none ever slides behind the words.
+    const away = Math.max(1 - stage.crowd, ramp(0.02, 0.32, Math.abs(shift))) * height * 0.5
     bed.forEach(([x, y, r, leaves], i) => {
       const grown = days > i * stops.length + stop
       if (!grown && i > 1) return
       const px = width * (0.5 + x + shift * (p.made.portrait ? 1.4 : 1))
-      if (px < -r * 2 || px > width + r * 2) return
+      if (px < -r * 1.5 || px > width + r * 2) return
       const py = y * height + (y > 0.3 ? away : -away)
       sprig(ctx, px, py, r, leaves, grown ? (palettes[(i * 2 + stop) % 5] as Petals) : null, p.dye)
     })
@@ -227,12 +228,15 @@ function night(ctx: Canvas, p: Picture) {
   if (!portrait) audience(ctx, x, width, floor, 118, p.dye)
 }
 
+/** By this share of its spread the new dye lies under every dancer. */
+export const covered = 0.18
+
 export function paint(ctx: Canvas, p: Picture) {
   const { width, height, stage, under, spread } = p
   ctx.fillStyle = under ? under.base : p.dye.base
   ctx.fillRect(0, 0, width, height)
   // Shapes change dye once the new cloth has passed under them.
-  const deep = under && spread < 0.4 ? under.deep : p.dye.deep
+  const deep = under && spread < covered ? under.deep : p.dye.deep
   if (under) {
     const r = 60 + spread * Math.max(width, height) * 1.75
     ctx.save()

@@ -4,10 +4,10 @@ import { joints, project, solve } from '../core/body.ts'
 import type { Pose } from '../core/types.ts'
 import type { Lang } from '../i18n/types.ts'
 import { type Beat, type BeatLook, createBeat } from './beat.ts'
-import { bloomSeconds, type Picture, paint } from './cloth.ts'
+import { bloomSeconds, covered, type Picture, paint } from './cloth.ts'
 import { type Composition, compose, type Scene, type Stage, spot } from './compose.ts'
 import { type Canvas, mix, ramp } from './cut.ts'
-import { type Bounds, dancer, dress, partHands, reachOf } from './dancer.ts'
+import { type Bounds, clearFace, dancer, dress, reachOf } from './dancer.ts'
 import { type Dye, dyeOf, leaf, pink, sky, type Vat } from './dye.ts'
 import { createPace } from './pace.ts'
 import { cottonSheet } from './screen.ts'
@@ -24,7 +24,7 @@ const faces: Readonly<Record<Lang, readonly [name: string, file: string]>> = {
 const walkTime = 700,
   dyeTime = 900
 /** Units: the coach's own canvas is only as wide as a coach with a fan can reach. */
-const coachWidth = 1320
+const coachWidth = 1080
 /** Below this the hips are on the stool, not in a squat. */
 const seatedRise = -0.35
 
@@ -36,7 +36,7 @@ function sceneOf(model: Model): Scene {
     phase: 'none',
     care: model.care,
     sitting: false,
-    fan: outfits[wearer(model)].fan,
+    wide: outfits[wearer(model)].fan || wearer(model) === 'cinema',
     choices: model.menu ? model.menu.choices.length : 0,
     length: 0,
   }
@@ -56,7 +56,7 @@ function same(a: Scene | null, b: Scene) {
     a.phase === b.phase &&
     a.care === b.care &&
     a.sitting === b.sitting &&
-    a.fan === b.fan &&
+    a.wide === b.wide &&
     a.choices === b.choices &&
     a.length === b.length
   )
@@ -209,7 +209,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const s = scale * k
     let px = x * k
     const py = y * k
-    const water = under && picture.spread < 0.4 ? under.base : dye.base
+    const water = under && picture.spread < covered ? under.base : dye.base
     const cinema = id === 'cinema' && made?.row.scale
     if (cinema) {
       const w = 1.42 * s
@@ -217,7 +217,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       px += (made?.portrait ? 0.36 : 0.62) * s
     }
     project(solve(p), { x: px, y: py, scale: s, yaw: camera }, body)
-    partHands(body)
+    clearFace(body)
     const seated = p.rise < seatedRise
     dancer(ctx, body, dress(id, detail * fine), seated, camera, water, (scene?.care ? 0.027 : 0.02) * s, now)
     reachOf(body, outfits[id], box)
@@ -374,7 +374,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     words.write('count', play ? String(model.count) : null)
     words.write('source', model.at === 'talk' ? model.source : null)
     words.menu(model.menu, square)
-    if (square) words.names(model.stops, model.position, true)
+    if (square) words.names(model.stops, model.position, stage.crowd > 0.97)
     else words.names(picture.stops, 0, false)
   }
 

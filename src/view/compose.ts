@@ -77,8 +77,8 @@ export interface Scene {
   phase: 'ready' | 'moving' | 'resting' | 'paused' | 'list' | 'film' | 'none'
   care: boolean
   sitting: boolean
-  /** An open fan reaches higher than a hand. */
-  fan: boolean
+  /** An open fan or a cotton sheet needs more room than a body. */
+  wide: boolean
   choices: number
   length: number
 }
@@ -89,8 +89,8 @@ function stepOf({ sitting }: Scene) {
   return sitting ? 0.24 : 0.18
 }
 
-function reachOf({ sitting, fan }: Scene) {
-  return (sitting ? 1.9 : 2.27) + (fan ? 0.28 : 0)
+function reachOf({ sitting, wide }: Scene) {
+  return (sitting ? 1.9 : 2.27) + (wide ? 0.28 : 0)
 }
 
 function text(
@@ -292,7 +292,7 @@ function squareTall(scene: Scene, w: number, h: number): Composition {
   const under = h - 70 - rows * pitch
   const title = under - 170,
     floor = title - 270
-  const scale = Math.min(500, (floor - 210) / reachOf(scene))
+  const scale = Math.min(scene.wide ? 410 : 500, (floor - 210) / reachOf(scene))
   const stage = {
     x: w / 2,
     y: floor,
@@ -328,7 +328,7 @@ function playTall(scene: Scene, w: number, h: number): Composition {
   const fy = h * (paused ? 0.4 : 0.465),
     fr = paused ? 400 : Math.min(600, h * 0.245)
   const reach = reachOf(scene)
-  const scale = paused ? 330 : Math.min(scene.fan ? 405 : 452, (h * 0.48) / reach)
+  const scale = paused ? 330 : Math.min(scene.wide ? 405 : 452, (h * 0.48) / reach)
   const stage = {
     x: w / 2,
     y: fy + scale * reach * 0.5,

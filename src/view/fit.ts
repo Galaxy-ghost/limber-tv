@@ -27,9 +27,17 @@ const unit = new RegExp(
   `[^\\s${wide}]+[${closers}]*\\s*|[${openers}]*[${wide}][${closers}]*\\s*|\\s+|[${openers}]+`,
   'g',
 )
-const phrase = /[^，。！？；,.!?;]+[，。！？；,.!?;”’」』]*\s*/g
+/** Japanese has no spaces either, but a word starts where kana ends: 手のひら|打ち, 十字|ステップ. */
+const bunsetsu =
+  /(?:[\u4e00-\u9fff々]+|[ァ-ヶー]+|[^\s\u3000-\u30ff\u4e00-\u9fff]+)?[ぁ-ん]*[、。！？）」』]*\s*/g
+const phrase = /[^，。、！？；,.!?;]+[，。、！？；,.!?;”’」』]*\s*/g
 /** The caesura of a seven-character line, 4 + 3, which every Chinese ear puts there. The town keeps its name. */
 const caesura = /^(佳木斯|[\u4e00-\u9fff]{4})([\u4e00-\u9fff]{3,4})$/
+
+/** A dot between two facts has nothing to part once the line has ended. */
+function close(line: string) {
+  return line.replace(/\s*·?\s*$/, '')
+}
 
 function wrap(units: readonly string[], widths: readonly number[], room: number) {
   const lines: string[] = []
@@ -38,14 +46,14 @@ function wrap(units: readonly string[], widths: readonly number[], room: number)
   units.forEach((text, i) => {
     const width = widths[i] ?? 0
     if (line && used + width > room) {
-      lines.push(line.trim())
+      lines.push(close(line))
       line = ''
       used = 0
     }
     line += text
     used += width
   })
-  if (line) lines.push(line.trim())
+  if (line) lines.push(close(line))
   return lines
 }
 
@@ -99,7 +107,8 @@ function set(units: readonly string[], lang: Lang, room: Room, even: boolean): F
  * Lines end where a reader would breathe as long as that costs little size.
  */
 export function fit(text: string, lang: Lang, room: Room, even: boolean): Fitted {
-  const loose = set(text.match(unit) ?? [], lang, room, even)
+  const words = text.match(lang === 'ja' ? bunsetsu : unit) ?? []
+  const loose = set(words.filter(Boolean), lang, room, even)
   if (loose.lines < 2) return loose
   const verse = room.lines > 1 && caesura.exec(text)
   const phrases = verse ? [verse[1] ?? '', verse[2] ?? ''] : (text.match(phrase) ?? [])
