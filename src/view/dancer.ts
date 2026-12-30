@@ -50,8 +50,9 @@ function printed(cloth: string, [petals, heart]: readonly [string, string], repe
     [0.25, 0.25, 0],
     [0.75, 0.75, 0.5],
   ] as const) {
-    for (const x of [cx - 1, cx, cx + 1]) {
-      for (const y of [cy - 1, cy, cy + 1]) {
+    // A flower can reach the nearer edge of its tile, never the opposite edge.
+    for (const x of [cx, cx < 0.5 ? cx + 1 : cx - 1]) {
+      for (const y of [cy, cy < 0.5 ? cy + 1 : cy - 1]) {
         ctx.fillStyle = petals
         ctx.beginPath()
         for (let k = 0; k < 6; k++) {

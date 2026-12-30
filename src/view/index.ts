@@ -81,7 +81,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
     stageNode.appendChild(canvas)
-    return canvas.getContext('2d', { alpha }) as Canvas
+    return canvas.getContext('2d', { alpha, desynchronized: true }) as Canvas
   }
   const cloth = layer(false)
   const cover = covers(stageNode)
@@ -106,7 +106,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     made: Composition | null = null
   const stage: Stage = { x: 0, y: 0, scale: 1, fx: 0, fy: 0, fr: 1, flat: 1, full: 1, crowd: 0 }
   const from: Stage = { ...stage }
-  let moveStart = -1e9
+  let moveStart = -1e9,
+    crowdAt: number | null = null
   /** Where the coach was drawn last, which is not `stage` while the cloth is close. */
   const shown = { x: 0, y: 0, scale: 1 }
   let vat: Vat | null = null,
@@ -120,7 +121,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     pose: Pose | null = null,
     yaw = 0,
     shift = -1,
-    frame = 0
+    frame = 0,
+    paused = false
   const body = joints(),
     at = { x: 0, y: 0, scale: 0 }
   const box: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
@@ -152,6 +154,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       canvas.style.height = `${(canvas.height / quick) * unit}px`
     }
     shift = -1
+    crowdAt = null
+    paused = false
   }
 
   function measure() {
@@ -213,9 +217,10 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     }
     project(solve(p), { x: px, y: py, scale: s, yaw: camera }, body)
     clearFace(body)
+    reachOf(body, outfits[id], box)
+    if (!cinema && (box.right < -2 || box.left > ctx.canvas.width + 2)) return
     const seated = p.rise < seatedRise
     dancer(ctx, body, dress(id, detail * fine), seated, camera, water, (scene?.care ? 0.027 : 0.02) * s, now)
-    reachOf(body, outfits[id], box)
     if (!cinema) return
     box.left = Math.min(box.left, px - 1.3 * s)
     box.right = Math.max(box.right, px + 0.4 * s)
@@ -252,15 +257,25 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   function neighbours(model: Model, now: number) {
     if (!made || stage.crowd <= 0 || model.at !== 'square') {
       wipe(crowd, crowdWas)
+      crowdAt = null
       return
     }
-    wipe(crowd, crowdWas)
     const { stops, position } = model
+    const settled = stage.crowd === 1 && Number.isInteger(position)
+    // At rest the two sides never overlap. Give each half its own turn on a slow TV.
+    const stagger = pace.quality < 1 && settled && crowdAt === position
+    crowdAt = settled ? position : null
+    const sideDue = frame % 4 < 2 ? -1 : 1
+    if (stagger) {
+      const half = crowd.canvas.width / 2
+      crowd.clearRect(sideDue < 0 ? 0 : half, 0, half, crowd.canvas.height)
+    } else wipe(crowd, crowdWas)
     const n = stops.length,
       middle = Math.round(position)
     const reach = Math.ceil(made.row.seen)
     for (let far = reach; far >= 1; far--) {
       for (let side = -1; side <= 1; side += 2) {
+        if (stagger && side !== sideDue) continue
         const index = middle + side * far
         const stop = stops[((index % n) + n) % n]
         if (!stop || far * 2 >= n) continue
@@ -334,7 +349,14 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     if (model.at === 'square') p.days = model.days
     p.since = model.at === 'done' ? model.since : -1
     p.progress = progress >= 0 ? { done: progress, total } : watched >= 0 ? { done: watched, total: 8 } : null
-    cloth.setTransform(fine, 0, 0, fine, 0, 0)
+    const sliding =
+      pace.quality < 1 && model.at === 'square' && (moving || spreading || !Number.isInteger(model.position))
+    const pixels = sliding ? quick : fine
+    if (cloth.canvas.width !== Math.round(width * pixels)) {
+      cloth.canvas.width = Math.round(width * pixels)
+      cloth.canvas.height = Math.round(height * pixels)
+    }
+    cloth.setTransform(pixels, 0, 0, pixels, 0, 0)
     paint(cloth, p)
     if (!made.peek || !next || moving) return
     cloth.setTransform(1, 0, 0, 1, 0, 0)
@@ -391,6 +413,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       if (!first) Object.assign(from, shown)
       moveStart = first ? -1e9 : now
       scene = next
+      paused = false
       words.arrange(made, unit)
       placeFilm(made, next.phase, made.loaded)
       painted = ''
@@ -439,7 +462,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       const n = stops.length,
         middle = Math.round(position)
       const walking = position !== middle
-      if (walking || moving || resized || frame % 2) neighbours(model, now)
+      if (walking || moving || frame % 2 || crowdAt !== position) neighbours(model, now)
       pose = stops[((middle % n) + n) % n]?.pose ?? null
       yaw = 0
       const d = middle - position
@@ -468,7 +491,13 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       shown.x = mix(stage.x, close?.x ?? 0, near)
       shown.y = mix(stage.y, close?.y ?? 0, near)
       shown.scale = mix(stage.scale, close?.scale ?? 1, near)
-      drawCoach(shown.x, shown.y, shown.scale, near && close ? close.scale : made.stage.scale, now)
+      const outfit = outfits[who]
+      const still =
+        scene.phase === 'paused' && !moving && !under && !outfit.sash && !outfit.scarf && !outfit.kerchief
+      if (!still || !paused) {
+        drawCoach(shown.x, shown.y, shown.scale, near && close ? close.scale : made.stage.scale, now)
+      }
+      paused = still
     }
     speak(model)
   }
