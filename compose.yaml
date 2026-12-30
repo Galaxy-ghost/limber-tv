@@ -1,0 +1,21 @@
+services:
+  limber:
+    build: .
+    network_mode: host
+    volumes:
+      - type: bind
+        source: ${VIDEOS_DIR:-./videos}
+        target: /videos
+        read_only: true
+    environment:
+      VIDEOS_DIR: /videos
+      PORT: ${PORT:-8080}
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      ARK_MODEL: ${ARK_MODEL:-}
+      ARK_BASE_URL: ${ARK_BASE_URL:-}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    pids_limit: 64
