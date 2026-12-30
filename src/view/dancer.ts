@@ -244,7 +244,7 @@ function hand(ctx: Canvas, body: Joints, side: Side, colour: string, water: stri
   const angle = Math.atan2(y, x)
   // The thumb is on the side of the head while the palm shows, and folds in front as the arm drops.
   const thumb = inward * (grip === 'open' ? mix(1, -0.55, ramp(0.25, 0.85, Math.sin(angle))) : 1)
-  const u = 0.092 * m * (1 + 0.55 * clamp((wrist.z - shoulder.z) / 0.64))
+  const u = 0.092 * m * (1 + 0.42 * clamp((wrist.z - shoulder.z) / 0.64))
 
   ctx.save()
   ctx.translate(wrist.x, wrist.y)
@@ -611,6 +611,24 @@ export function reachOf(body: Joints, outfit: Outfit, out: Bounds) {
   out.right += outfit.scarf ? 0.72 * m : margin
   out.top -= margin
   out.bottom += 0.12 * m
+}
+
+/**
+ * Hands held out toward the viewer at eye level would cover the face, so they part to either side of it.
+ * Hands that touch the head or cross to the other side stay where the pose puts them.
+ */
+export function partHands(body: Joints) {
+  const m = body.head.r / headR
+  for (const side of ['L', 'R'] as const) {
+    const { hand: wrist, elbow } = body[side]
+    const own = side === 'L' ? -1 : 1
+    const out = ((wrist.x - body.head.x) * own) / m
+    const level = 1 - ramp(0.2, 0.42, Math.abs(wrist.y - body.head.y) / m)
+    const nudge =
+      Math.max(0, 0.29 - out) * level * ramp(0.12, 0.32, wrist.z - body.head.z) * ramp(-0.16, -0.02, out)
+    wrist.x += own * nudge * m
+    elbow.x += own * nudge * m * 0.5
+  }
 }
 
 function behindTrunk(body: Joints, side: Side) {

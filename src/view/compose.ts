@@ -84,6 +84,11 @@ export interface Scene {
 }
 
 /** Metres from the floor to the fingertips of a raised arm, and with the hips on the stool. */
+/** Metres that a foot set toward the viewer shows below the floor line: nearer feet stand lower on the screen. */
+function stepOf({ sitting }: Scene) {
+  return sitting ? 0.24 : 0.18
+}
+
 function reachOf({ sitting, fan }: Scene) {
   return (sitting ? 1.9 : 2.27) + (fan ? 0.28 : 0)
 }
@@ -107,6 +112,10 @@ function text(
     even: true,
     next: null,
   }
+}
+
+function high(box: Box, height: number): Box {
+  return { ...box, room: { ...box.room, height } }
 }
 
 function beside(next: WordId, box: Box): Box {
@@ -139,8 +148,8 @@ function blank(portrait: boolean, stage: Stage): Composition {
 
 function square(scene: Scene, w: number, h: number): Composition {
   const { care } = scene
-  const floor = h - 66,
-    scale = Math.min(435, (floor - 24) / reachOf(scene))
+  const scale = (h - 24) / (reachOf(scene) + stepOf(scene))
+  const floor = h - 10 - scale * stepOf(scene)
   const stage = {
     x: w / 2,
     y: floor,
@@ -153,15 +162,15 @@ function square(scene: Scene, w: number, h: number): Composition {
     crowd: 1,
   }
   const size = care ? 64 : 54,
-    pitch = care ? 106 : 92
+    pitch = care ? 100 : 92
   const rows = Math.min(scene.choices, 5)
   const start = text(166, h - 60, 'bottom', care ? 66 : 56, 44, 420, 1)
-  const days = text(90, 62, 'top', care ? 60 : 50, 40, 620, 1)
+  const days = text(90, 48, 'top', care ? 60 : 50, 40, 620, 1)
   const step = care ? 330 : 262
   return {
     ...blank(false, stage),
     words: {
-      title: text(90, h - 176, 'bottom', care ? 178 : 170, 80, 590, 2),
+      title: high(text(90, h - 176, 'bottom', care ? 178 : 170, 72, 590, 2), 268),
       start,
       days,
     },
@@ -171,7 +180,7 @@ function square(scene: Scene, w: number, h: number): Composition {
       scale: care ? 172 : 165,
       first: care ? 610 : 545,
       step,
-      seen: care ? 1.4 : 3,
+      seen: care ? 1.6 : 3,
       name: care ? 60 : 44,
       width: care ? 380 : 250,
     },
@@ -179,12 +188,12 @@ function square(scene: Scene, w: number, h: number): Composition {
 }
 
 function play(scene: Scene, w: number, h: number): Composition {
-  const { care, phase, sitting } = scene
+  const { care, phase } = scene
   const paused = phase === 'paused',
     resting = phase === 'resting'
   const x = w - 640
-  const lift = sitting ? 84 : 46
-  const full = (h - lift - 26) / reachOf(scene)
+  const full = (h - 24) / (reachOf(scene) + stepOf(scene))
+  const lift = 10 + full * stepOf(scene)
   const scale = paused ? full * 0.86 : full
   const stage = {
     x,
@@ -216,9 +225,9 @@ function play(scene: Scene, w: number, h: number): Composition {
     return made
   }
   made.words.cue = beside('title', prose(text(90, 26, 'top', 52, 40, 540, 3)))
-  made.words.note = text(90, h - 440, 'bottom', 72, 44, 540, 2)
+  made.words.note = text(90, h - 474, 'bottom', 72, 44, 540, 2)
   const foot = h - 176
-  made.peek = { x: 196, y: foot, scale: resting ? 138 : 112 }
+  made.peek = { x: 196, y: foot, scale: resting ? 128 : 112 }
   made.words.label = beside('next', text(330, 4, 'bottom', 44, 40, 320, 1))
   made.words.next = text(330, foot + 14, 'bottom', resting ? 92 : 68, 44, resting ? 400 : 330, 2)
   made.beads = { x: 90, y: h - 78, width: 520 }
@@ -231,8 +240,9 @@ function talk(scene: Scene, w: number, h: number): Composition {
   const scale = (h - 70) / reachOf(scene)
   const stage = { x, y: h - 46, scale, fx: x, fy: h / 2, fr: 500, flat: 1, full: 1, crowd: 0 }
   const made = blank(false, stage)
-  made.words.say = prose(text(90, 80, 'top', care ? 88 : 80, care ? 60 : 48, w - 90 - 830, care ? 5 : 6))
   made.list = list(90, h - 116, w - 90 - 800, care ? 112 : 102, care ? 66 : 58, Math.min(scene.choices, 3))
+  const speech = text(90, 80, 'top', care ? 88 : 80, care ? 56 : 46, w - 90 - 830, 9)
+  made.words.say = prose(high(speech, (h - 116 - 3 * made.list.pitch - 110) / 1.36))
   made.words.source = text(90, h - 44, 'bottom', care ? 56 : 40, 40, 900, 1)
   return made
 }
@@ -246,7 +256,7 @@ function done(scene: Scene, w: number, h: number): Composition {
   const made = blank(false, stage)
   made.words.title = text(90, 110, 'top', 190, 92, 560, 2)
   made.words.cue = beside('title', text(90, 36, 'top', care ? 80 : 68, 44, 540, 2))
-  made.list = list(90, h - 70, 640, care ? 124 : 112, care ? 70 : 62, Math.min(scene.choices, 3))
+  made.list = list(90, h - 70, 570, care ? 124 : 112, care ? 70 : 62, Math.min(scene.choices, 3))
   return made
 }
 
@@ -282,7 +292,7 @@ function squareTall(scene: Scene, w: number, h: number): Composition {
   const under = h - 70 - rows * pitch
   const title = under - 170,
     floor = title - 270
-  const scale = Math.min(450, (floor - 210) / reachOf(scene))
+  const scale = Math.min(500, (floor - 210) / reachOf(scene))
   const stage = {
     x: w / 2,
     y: floor,
@@ -305,20 +315,20 @@ function squareTall(scene: Scene, w: number, h: number): Composition {
     scale: scale * 0.37,
     first: 385,
     step: 330,
-    seen: 1.4,
+    seen: 1.6,
     name: care ? 64 : 54,
-    width: 280,
+    width: 236,
   }
   return made
 }
 
 function playTall(scene: Scene, w: number, h: number): Composition {
-  const { care, phase, sitting } = scene
+  const { care, phase } = scene
   const paused = phase === 'paused'
-  const fy = h * (paused ? 0.4 : 0.52),
-    fr = paused ? 400 : 520
+  const fy = h * (paused ? 0.4 : 0.465),
+    fr = paused ? 400 : Math.min(600, h * 0.245)
   const reach = reachOf(scene)
-  const scale = paused ? 330 : Math.min(450, (h * 0.52) / reach)
+  const scale = paused ? 330 : Math.min(scene.fan ? 405 : 452, (h * 0.48) / reach)
   const stage = {
     x: w / 2,
     y: fy + scale * reach * 0.5,
@@ -345,6 +355,7 @@ function playTall(scene: Scene, w: number, h: number): Composition {
     made.words.note = text(400, h - 100, 'bottom', 84, 60, 620, 3)
     if (phase !== 'resting') return made
     made.words.count = undefined
+    made.words.note = text(70, foot - 250, 'bottom', 84, 60, 940, 1)
   } else {
     made.words.note = text(70, foot - 260, 'bottom', 84, 56, 940, 2)
     made.words.cue = beside('title', prose(text(70, 18, 'top', 58, 52, 940, 2)))
@@ -374,7 +385,7 @@ function talkTall(scene: Scene, w: number, h: number): Composition {
     crowd: 0,
   }
   const made = blank(true, stage)
-  made.words.say = prose(text(70, 80, 'top', care ? 92 : 84, 58, 940, h > 2100 ? 7 : 5))
+  made.words.say = prose(high(text(70, 80, 'top', care ? 92 : 84, 58, 940, 12), (stage.fy - 480) / 1.36))
   made.list = list(70, bottom, 940, pitch, care ? 76 : 68, Math.min(scene.choices, 3))
   made.list.grow = 1.35
   made.words.source = text(70, h - 70, 'bottom', 52, 48, 940, 1)

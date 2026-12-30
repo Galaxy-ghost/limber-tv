@@ -47,9 +47,9 @@ const wideBed: Bed = [
 ]
 const tallBed: Bed = [
   [0.4, 0.02, 180, 1],
-  [0.46, 0.6, 130, 1],
+  [0.47, 0.485, 104, 1],
   [0.18, -0.005, 90, 0],
-  [0.33, 0.645, 64, 0],
+  [0.38, 0.512, 56, 0],
 ]
 const palettes: readonly Petals[] = [
   [pink, hot, yolk],
@@ -104,7 +104,7 @@ function beds(ctx: Canvas, p: Picture) {
     bed.forEach(([x, y, r, leaves], i) => {
       const grown = days > i * stops.length + stop
       if (!grown && i > 1) return
-      const px = width * (0.5 + x + shift)
+      const px = width * (0.5 + x + shift * (p.made.portrait ? 1.4 : 1))
       if (px < -r * 2 || px > width + r * 2) return
       const py = y * height + (y > 0.3 ? away : -away)
       sprig(ctx, px, py, r, leaves, grown ? (palettes[(i * 2 + stop) % 5] as Petals) : null, p.dye)
@@ -220,9 +220,9 @@ function night(ctx: Canvas, p: Picture) {
   const { screen, portrait } = p.made
   if (!screen) return
   const { x, y, width, height } = screen
-  const floor = portrait ? y + height + 420 : p.height
-  stars(ctx, p.width, portrait ? y : p.height * 0.9)
-  beam(ctx, x, y, width, height, floor)
+  const floor = portrait ? y + height + 260 : p.height
+  stars(ctx, portrait ? p.width * 0.5 : x - 90, p.width, portrait ? y : p.height * 0.9)
+  if (!portrait) beam(ctx, x, y, width, height, floor)
   cottonSheet(ctx, x, y, width, height, floor + 20, true)
   if (!portrait) audience(ctx, x, width, floor, 118, p.dye)
 }

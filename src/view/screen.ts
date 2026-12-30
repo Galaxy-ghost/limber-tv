@@ -123,13 +123,13 @@ export function beam(ctx: Canvas, x: number, y: number, width: number, height: n
   ctx.fill()
 }
 
-export function stars(ctx: Canvas, width: number, height: number) {
+export function stars(ctx: Canvas, left: number, width: number, height: number) {
   ctx.fillStyle = white
   ctx.beginPath()
   for (let i = 0; i < 15; i++) {
     const x = (i * 0.6180339 + 0.07) % 1,
       y = (i * 0.7548776 + 0.02) % 1
-    dot(ctx, x * width, y * height, mix(2, 5, (i * 0.37) % 1))
+    dot(ctx, left + x * (width - left), y * height, mix(2, 5, (i * 0.37) % 1))
   }
   ctx.fill()
 }

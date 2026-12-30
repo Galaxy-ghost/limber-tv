@@ -71,18 +71,26 @@ export function tube(
   ctx.ellipse(bx, by, br * mouth, br, angle, 0, turn)
 }
 
-/** One notched petal along the x axis. `open` 0 is a bud, 1 is full. */
+/**
+ * One notched petal along the x axis. `open` 0 is a bud, 1 is full. It grows out of its foot, so a wider
+ * petal always covers a narrower one and nothing has to be wiped while it opens.
+ */
 export function petal(ctx: Canvas, r: number, open: number, wide: number) {
-  const from = 0.2 * r,
-    l = mix(0.34, 1, open) * r,
-    w = 0.265 * r * mix(0.35, 1, open) * wide
-  ctx.moveTo(from, 0)
-  ctx.quadraticCurveTo(l * 0.5, -w * 0.72, l * 0.72, -w)
-  ctx.quadraticCurveTo(l * 0.99, -w * 1.02, l, -w * 0.42)
-  ctx.quadraticCurveTo(l * 0.985, -w * 0.12, l * 0.9, 0)
-  ctx.quadraticCurveTo(l * 0.985, w * 0.12, l, w * 0.42)
-  ctx.quadraticCurveTo(l * 0.99, w * 1.02, l * 0.72, w)
-  ctx.quadraticCurveTo(l * 0.5, w * 0.72, from, 0)
+  const k = mix(0.16, 1, open)
+  const foot = 0.2 * r
+  const w = 0.265 * r * k * wide,
+    x50 = foot + 0.3 * r * k,
+    x72 = foot + 0.52 * r * k,
+    x90 = foot + 0.7 * r * k,
+    x98 = foot + 0.785 * r * k,
+    x100 = foot + 0.8 * r * k
+  ctx.moveTo(foot, 0)
+  ctx.quadraticCurveTo(x50, -w * 0.72, x72, -w)
+  ctx.quadraticCurveTo(x100, -w * 1.02, x100, -w * 0.42)
+  ctx.quadraticCurveTo(x98, -w * 0.12, x90, 0)
+  ctx.quadraticCurveTo(x98, w * 0.12, x100, w * 0.42)
+  ctx.quadraticCurveTo(x100, w * 1.02, x72, w)
+  ctx.quadraticCurveTo(x50, w * 0.72, foot, 0)
   ctx.closePath()
 }
 

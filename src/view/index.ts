@@ -7,8 +7,8 @@ import { type Beat, type BeatLook, createBeat } from './beat.ts'
 import { bloomSeconds, type Picture, paint } from './cloth.ts'
 import { type Composition, compose, type Scene, type Stage, spot } from './compose.ts'
 import { type Canvas, mix, ramp } from './cut.ts'
-import { type Bounds, dancer, dress, reachOf } from './dancer.ts'
-import { type Dye, dyeOf, leaf, pink, type Vat, white } from './dye.ts'
+import { type Bounds, dancer, dress, partHands, reachOf } from './dancer.ts'
+import { type Dye, dyeOf, leaf, pink, sky, type Vat } from './dye.ts'
 import { createPace } from './pace.ts'
 import { cottonSheet } from './screen.ts'
 import { outfits } from './wardrobe.ts'
@@ -212,19 +212,19 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const water = under && picture.spread < 0.4 ? under.base : dye.base
     const cinema = id === 'cinema' && made?.row.scale
     if (cinema) {
-      const w = 1.75 * s,
-        h = 1.02 * s
-      cottonSheet(ctx, px - w / 2, py - 2.08 * s, w, h, py, true)
-      px -= 0.6 * s
+      const w = 1.42 * s
+      cottonSheet(ctx, px - (made?.portrait ? 0.72 : 0.55) * s, py - 1.98 * s, w, 0.84 * s, py, true)
+      px += (made?.portrait ? 0.36 : 0.62) * s
     }
     project(solve(p), { x: px, y: py, scale: s, yaw: camera }, body)
+    partHands(body)
     const seated = p.rise < seatedRise
     dancer(ctx, body, dress(id, detail * fine), seated, camera, water, (scene?.care ? 0.027 : 0.02) * s, now)
     reachOf(body, outfits[id], box)
     if (!cinema) return
-    box.left = Math.min(box.left, px - 0.6 * s)
-    box.right = Math.max(box.right, px + 1.7 * s)
-    box.top = Math.min(box.top, py - 2.3 * s)
+    box.left = Math.min(box.left, px - 1.3 * s)
+    box.right = Math.max(box.right, px + 0.4 * s)
+    box.top = Math.min(box.top, py - 2.1 * s)
   }
 
   function wipe(ctx: Canvas, was: Bounds) {
@@ -307,7 +307,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     look.lang = model.lang
     look.deep = dye.deep
     look.lit = pink
-    if (model.at === 'play' && model.phase === 'ready') look.lit = white
+    if (model.at === 'play' && model.phase === 'ready') look.lit = sky
     if (model.at === 'play' && model.phase === 'resting') look.lit = leaf
     petals.setTransform(1, 0, 0, 1, (stage.fx - made.stage.fx + r) * fine, stage.fy * fine)
     if (counting) beat.draw(petals, look, model.count, model.beat, now)
