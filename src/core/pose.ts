@@ -153,6 +153,7 @@ export function blend(a: Pose, b: Pose, t: number, out = poseBuffer(), curve = s
     const arm = out.arms[s]
     arc(arm.to, pa.to, aa.to, ba.to, qa.to, f, u, v)
     arm.elbow = value(pa.elbow, aa.elbow, ba.elbow, qa.elbow, f, u, v)
+    arm.shrug = value(pa.shrug ?? 0, aa.shrug ?? 0, ba.shrug ?? 0, qa.shrug ?? 0, f, u, v)
     arm.hand = f < 0.5 ? aa.hand : ba.hand
     const pl = p.legs[s],
       al = a.legs[s],

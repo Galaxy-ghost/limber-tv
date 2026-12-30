@@ -105,10 +105,10 @@ function hinge(mid: Point, a: Point, b: Point, length: number, px: number, py: n
 }
 
 function solveArm(body: Joints, p: Pose, side: Side, sign: number) {
-  const { to, elbow, hand } = p.arms[side]
+  const { to, elbow, hand, shrug } = p.arms[side]
   const l = body[side]
   l.grip = hand
-  local(l.shoulder, body.chest, sign * 0.188, 0, 0)
+  local(l.shoulder, body.chest, sign * 0.188, shrug ?? 0, 0)
   const d = Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2])
   const reach = armLength / Math.max(1, d)
   local(l.hand, l.shoulder, sign * to[0] * reach, to[1] * reach, to[2] * reach)
