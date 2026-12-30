@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log"
+	"net"
 	"slices"
 	"time"
 
@@ -63,16 +65,26 @@ func (f *film) missing(start, end int) int {
 	return -1
 }
 
-func (f *film) firstMissing() int {
+func (f *film) preview() (int, int, int) {
 	m := f.movie
-	if i := f.missing(int(m.Moov/chunk), int((m.MoovEnd+chunk-1)/chunk)); i >= 0 {
-		return i
-	}
 	front := m.Size * 6 / int64(f.Seconds)
 	if m.Front {
 		front += m.MoovEnd
 	}
-	return f.missing(0, int((front+chunk-1)/chunk))
+	return int(m.Moov / chunk), int((m.MoovEnd + chunk - 1) / chunk), min(len(f.reel.Have), int((front+chunk-1)/chunk))
+}
+
+func (f *film) previewReady(have []byte) bool {
+	start, end, front := f.preview()
+	return bytes.IndexByte(have[start:end], 0) < 0 && bytes.IndexByte(have[:front], 0) < 0
+}
+
+func (f *film) firstMissing() int {
+	start, end, front := f.preview()
+	if i := f.missing(start, end); i >= 0 {
+		return i
+	}
+	return f.missing(0, front)
 }
 
 type mirror struct {
@@ -109,7 +121,7 @@ func (s *filmStore) nextChunk() (*film, int) {
 	index, priority := -1, 100
 	warm := true
 	for _, f := range s.order {
-		if f.movie == nil || f.reel == nil || f.reel.complete() || f.resolving {
+		if s.offline || f.movie == nil || f.reel == nil || f.reel.complete() || f.resolving {
 			continue
 		}
 		choose := func(i, rank int) {
@@ -247,24 +259,30 @@ func (s *filmStore) worker() {
 		if f.movie != m || f.reel != r {
 			continue
 		}
-		delete(f.busy, i)
 		if err == nil {
 			f.failed = 0
 			f.renewed = false
-			if err = r.write(i, data); err != nil {
+			if err = s.persist(f, i, data); err != nil {
 				s.diskError(f, err)
 			}
 		} else if !f.resolving {
-			f.movie = nil
-			if errors.Is(err, media.Expired) && !f.renewed {
+			var networkError net.Error
+			last := f.failed+1 >= len(f.Sources) && m.Alternative == nil
+			if errors.Is(err, media.Limited) || (last && errors.As(err, &networkError)) {
+				f.movie = nil
+				f.next = time.Now().Add(time.Minute)
+			} else if errors.Is(err, media.Expired) && !f.renewed {
 				log.Printf("影片 %s 重新获取线路", f.ID)
 				f.renewed = true
-				s.resolve(f, f.source, len(f.Sources)-f.failed)
+				s.resolve(context.Background(), f, f.source, len(f.Sources)-f.failed, nil)
 			} else {
 				f.retry++
 				f.failed++
-				s.resolve(f, f.source+1, len(f.Sources)-f.failed)
+				s.advance(f, len(f.Sources)-f.failed)
 			}
+		}
+		if f.reel == r && (f.movie == m || f.movie == nil) {
+			delete(f.busy, i)
 		}
 		s.notify()
 	}

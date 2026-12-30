@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"limber-up/server/internal/media"
@@ -15,12 +16,19 @@ import (
 
 const chunk = 1 << 20
 
+type record struct {
+	Tag     string
+	Size    int64
+	Have    []byte
+	Watched int64
+	Name    string
+	Checked int64
+	Source  int
+}
+
 type reel struct {
-	Tag       string
-	Size      int64
-	Have      []byte
-	Watched   int64
-	Name      string
+	record
+	writer    sync.Mutex
 	file      *os.File
 	index     string
 	remaining int
@@ -38,12 +46,10 @@ func createReel(dir, key string, m *media.Movie) (*reel, error) {
 	}
 	count := int((m.Size + chunk - 1) / chunk)
 	r := &reel{
-		Tag: m.Tag, Size: m.Size, Have: make([]byte, count), remaining: count,
-		Name: filepath.Base(file.Name()), file: file, index: filepath.Join(dir, key+".json"),
+		record:    record{Tag: m.Tag, Size: m.Size, Have: make([]byte, count), Name: filepath.Base(file.Name())},
+		remaining: count, file: file, index: filepath.Join(dir, key+".json"),
 	}
-	if err = file.Truncate(m.Size); err == nil {
-		err = file.Sync()
-	}
+	err = file.Truncate(m.Size)
 	if err != nil {
 		file.Close()
 		os.Remove(file.Name())
@@ -53,6 +59,7 @@ func createReel(dir, key string, m *media.Movie) (*reel, error) {
 }
 
 var dataName = regexp.MustCompile(`^limber-[a-f0-9]{64}-[0-9]+\.mp4$`)
+var pendingName = regexp.MustCompile(`^limber-[a-f0-9]{64}-[0-9]+\.mp4\.tmp$`)
 var mapName = regexp.MustCompile(`^limber-[a-f0-9]{64}\.json(\.tmp)?$`)
 
 func loadReel(dir, key string, limit int64) *reel {
@@ -62,7 +69,7 @@ func loadReel(dir, key string, limit int64) *reel {
 		return nil
 	}
 	r := &reel{index: name}
-	if json.Unmarshal(data, r) != nil || !dataName.MatchString(r.Name) || r.Size <= 0 || r.Size > limit || int64(len(r.Have)) != (r.Size+chunk-1)/chunk {
+	if json.Unmarshal(data, &r.record) != nil || !dataName.MatchString(r.Name) || r.Size <= 0 || r.Size > limit || int64(len(r.Have)) != (r.Size+chunk-1)/chunk {
 		return nil
 	}
 	file, err := os.OpenFile(filepath.Join(dir, r.Name), os.O_RDWR, 0)
@@ -87,26 +94,56 @@ func (r *reel) drop() {
 
 func (r *reel) complete() bool { return r != nil && r.remaining == 0 }
 
-// The data reaches disk before its bit can appear in any index. A new
-// rendition always gets a new file, even if a previous write was cut short.
-func (r *reel) write(i int, data []byte) error {
-	if _, err := r.file.WriteAt(data, int64(i)*chunk); err != nil {
+// Only the same reel's commits need to wait for its disk. The store lock
+// protects the snapshot and final rename, never the write or either sync.
+func (s *filmStore) persist(f *film, i int, data []byte) error {
+	r := f.reel
+	s.Unlock()
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	s.Lock()
+	if f.reel != r || (data != nil && r.Have[i] != 0) {
+		return nil
+	}
+	next := r.record
+	if data != nil {
+		next.Have = bytes.Clone(r.Have)
+		next.Have[i] = 1
+	}
+	if f.movie != nil && f.previewReady(next.Have) {
+		next.Checked = time.Now().Unix()
+		next.Source = f.source
+	}
+	tmp := r.file.Name() + ".tmp"
+	s.Unlock()
+	var err error
+	if data != nil {
+		if _, err = r.file.WriteAt(data, int64(i)*chunk); err == nil {
+			err = r.file.Sync()
+		}
+	}
+	if err == nil {
+		err = next.save(tmp)
+	}
+	s.Lock()
+	if f.reel != r || err != nil {
+		os.Remove(tmp)
+		if f.reel != r {
+			return nil
+		}
 		return err
 	}
-	if err := r.file.Sync(); err != nil {
+	if err = os.Rename(tmp, r.index); err != nil {
 		return err
 	}
-	r.Have[i] = 1
-	if err := r.save(); err != nil {
-		r.Have[i] = 0
-		return err
+	r.Have, r.Checked, r.Source = next.Have, next.Checked, next.Source
+	if data != nil {
+		r.remaining--
 	}
-	r.remaining--
 	return nil
 }
 
-func (r *reel) save() error {
-	tmp := r.index + ".tmp"
+func (r record) save(tmp string) error {
 	file, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		return err
@@ -118,13 +155,5 @@ func (r *reel) save() error {
 	if err != nil {
 		return err
 	}
-	if closeErr != nil {
-		return closeErr
-	}
-	return os.Rename(tmp, r.index)
-}
-
-func (r *reel) watch() error {
-	r.Watched = time.Now().UnixNano()
-	return r.save()
+	return closeErr
 }

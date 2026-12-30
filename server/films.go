@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -25,29 +27,35 @@ type shelf struct {
 
 type film struct {
 	video
-	Sources               []media.Source
-	key                   string
-	reel                  *reel
-	movie                 *media.Movie
-	source, retry, failed int
-	renewed, resolving    bool
-	next, lastSwitch      time.Time
-	readers               map[*playback]int
-	busy                  map[int]bool
-	mirrors               []mirror
+	Sources                  []media.Source
+	key                      string
+	reel                     *reel
+	movie                    *media.Movie
+	source, retry, failed    int
+	renewed, resolving, gone bool
+	expires                  time.Time
+	next, lastSwitch         time.Time
+	readers                  map[*playback]int
+	busy                     map[int]bool
+	mirrors                  []mirror
 }
 
 type filmStore struct {
 	sync.Mutex
-	changed chan struct{}
-	dir     string
-	limit   int64
-	videos  videoLibrary
-	shelves []shelf
-	films   map[string]*film
-	order   []*film
-	online  atomic.Pointer[[]shelf]
-	listed  int
+	changed    chan struct{}
+	dir        string
+	limit      int64
+	videos     videoLibrary
+	shelves    []shelf
+	films      map[string]*film
+	order      []*film
+	online     atomic.Pointer[[]shelf]
+	listed     int
+	offline    bool
+	active     atomic.Int64
+	prefetch   *film
+	cancel     context.CancelFunc
+	foreground int
 }
 
 func newFilms(videos videoLibrary) *filmStore {
@@ -71,6 +79,8 @@ func newFilms(videos videoLibrary) *filmStore {
 	for range 4 {
 		go s.worker()
 	}
+	s.active.Store(time.Now().Unix())
+	go s.monitor()
 	go s.scan()
 	return s
 }
@@ -122,15 +132,12 @@ func (s *filmStore) load() error {
 			f.Voice = s.videos.voice.link(f.Title)
 			f.readers = make(map[*playback]int)
 			f.key = cacheKey(f.ID, f.Sources)
-			// Try the catalogue's other recordings before Bilibili's HTML5 renditions.
-			for _, src := range f.Sources {
-				if src.Site == "bilibili" {
-					src.HTML5 = true
-					f.Sources = append(f.Sources, src)
-				}
-			}
 			if r := loadReel(s.dir, f.key, s.limit); r != nil {
 				f.reel = r
+				if r.Checked > 0 && r.Source >= 0 && r.Source < len(f.Sources) {
+					f.next = time.Unix(r.Checked, 0).Add(24 * time.Hour)
+					f.source = r.Source
+				}
 				keep[r.Name], keep[filepath.Base(r.index)] = true, true
 			}
 			if f.reel != nil && f.reel.Watched > 0 && (last == nil || f.reel.Watched > last.reel.Watched) {
@@ -154,7 +161,7 @@ func (s *filmStore) load() error {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !keep[name] && (dataName.MatchString(name) || mapName.MatchString(name)) {
+		if !keep[name] && (dataName.MatchString(name) || pendingName.MatchString(name) || mapName.MatchString(name)) {
 			os.Remove(filepath.Join(s.dir, name))
 		}
 	}
@@ -169,7 +176,7 @@ func (s *filmStore) publish() {
 		row := shelf{ID: group.ID}
 		for _, item := range group.Films {
 			f := s.films[item.ID]
-			if f.reel.complete() || f.movie != nil {
+			if f.reel.complete() || (!s.offline && !f.gone) {
 				row.Films = append(row.Films, item)
 				count++
 			}
@@ -187,6 +194,7 @@ func (s *filmStore) publish() {
 }
 
 func (s *filmStore) list(w http.ResponseWriter, _ *http.Request) {
+	s.active.Store(time.Now().Unix())
 	rows := []shelf{}
 	if online := s.online.Load(); online != nil {
 		rows = slices.Clip(*online)
@@ -216,74 +224,121 @@ func (s *filmStore) wait(ctx context.Context) error {
 }
 
 func (s *filmStore) scan() {
+	time.Sleep(250 * time.Millisecond)
 	for {
 		for _, f := range s.order {
 			s.Lock()
-			if f.reel.complete() || f.resolving || time.Now().Before(f.next) || len(f.readers) > 0 {
-				s.Unlock()
-				continue
-			}
-			// Recheck the CDN cheaply. Request fresh signed URLs only when needed.
-			if m := f.movie; m != nil {
-				s.Unlock()
-				ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-				err := m.Read(ctx, 0, make([]byte, 4096), 0)
-				cancel()
-				s.Lock()
-				if err == nil {
-					f.next = time.Now().Add(15 * time.Minute)
-				}
-				if err == nil || f.resolving || f.movie != m || f.reel.complete() || len(f.readers) > 0 {
-					s.Unlock()
-					continue
-				}
-			}
-			s.resolve(f, f.source, len(f.Sources))
-			for f.resolving {
+			for s.offline || s.foreground > 0 {
 				s.wait(context.Background())
+			}
+			if !f.reel.complete() && !f.resolving && time.Now().After(f.next) && len(f.readers) == 0 {
+				ctx, cancel := context.WithCancel(context.Background())
+				s.prefetch, s.cancel = f, cancel
+				s.resolve(ctx, f, f.source, len(f.Sources), nil)
+				for f.resolving {
+					s.wait(context.Background())
+				}
+				cancel()
+				s.prefetch, s.cancel = nil, nil
 			}
 			s.Unlock()
 		}
-		time.Sleep(time.Minute)
+		time.Sleep(5 * time.Second)
 	}
 }
 
-// A refresh may replace signed URLs without replacing the reel. Readers pin
-// the reel itself so a different rendition always ends the old response.
-func (s *filmStore) resolve(f *film, start, count int) {
+func (s *filmStore) advance(f *film, count int) {
+	var alternate *media.Movie
+	if f.movie != nil {
+		alternate = f.movie.Alternative
+	}
+	s.resolve(context.Background(), f, f.source+1, count, alternate)
+}
+
+func (s *filmStore) resolve(parent context.Context, f *film, start, count int, alternate *media.Movie) {
+	background := s.prefetch == f && parent.Done() != nil
+	if !background {
+		s.foreground++
+		if s.prefetch != nil && s.prefetch != f {
+			s.cancel()
+		}
+	}
 	f.resolving = true
+	source := f.source
+	tag := ""
+	if f.reel != nil {
+		tag = f.reel.Tag
+	}
 	go func() {
 		var m *media.Movie
-		var i int
-		for n := range count {
+		var transient bool
+		var err error
+		i := source
+		if alternate != nil {
+			ctx, cancel := context.WithTimeout(parent, 10*time.Second)
+			m, err = media.Probe(ctx, f.Sources[source], alternate)
+			cancel()
+			transient = errors.Is(err, media.Limited)
+			if m != nil && m.Size > s.limit {
+				m = nil
+			}
+		}
+		for n := 0; m == nil && n < count && parent.Err() == nil; n++ {
 			i = (start + n) % len(f.Sources)
-			ctx, cancel := context.WithTimeout(context.Background(), 18*time.Second)
+			ctx, cancel := context.WithTimeout(parent, 18*time.Second)
 			candidate, err := media.Open(ctx, f.Sources[i])
+			if candidate != nil && candidate.Tag != tag && tag != "" && candidate.Alternative != nil && start == source && i == source {
+				// A signed link may have expired after falling back to another encode.
+				if other, e := media.Probe(ctx, f.Sources[i], candidate.Alternative); e == nil && other.Tag == tag {
+					candidate = other
+				}
+			}
 			cancel()
 			if err == nil && candidate.Size <= s.limit {
 				m = candidate
 				break
+			}
+			var netErr net.Error
+			if errors.Is(err, media.Limited) || errors.As(err, &netErr) || errors.Is(err, context.DeadlineExceeded) {
+				transient = true
 			}
 		}
 		s.Lock()
 		defer s.Unlock()
 		defer s.notify()
 		f.resolving = false
-		f.next = time.Now().Add(10 * time.Minute)
-		if f.reel.complete() {
-			return
+		if !background {
+			s.foreground--
 		}
-		if f.movie == nil || m == nil {
-			defer s.publish()
+		if f.reel.complete() || parent.Err() != nil {
+			return
 		}
 		f.movie = m
 		if m == nil {
 			f.failed = 0
 			f.renewed = false
+			f.next = time.Now().Add(10 * time.Minute)
+			if transient || s.offline {
+				f.next = time.Now().Add(30 * time.Second)
+				return
+			}
+			f.gone = true
+			s.publish()
 			return
 		}
-		if i != f.source {
+		f.next = time.Now().Add(24 * time.Hour)
+		f.expires = time.Now().Add(90 * time.Minute)
+		if f.gone {
+			f.gone = false
+			s.publish()
+		}
+		if i != source {
 			log.Printf("影片 %s 换到片源 %d", f.ID, i+1)
+		} else if m == alternate {
+			log.Printf("影片 %s 换到画质 %d", f.ID, m.Quality)
+			// The failed rendition has a second CDN. Count the source
+			// only once both renditions have failed.
+			f.failed = max(0, f.failed-1)
 		}
 		f.source = i
 		f.busy = map[int]bool{}
@@ -294,6 +349,10 @@ func (s *filmStore) resolve(f *film, start, count int) {
 		}
 		if f.reel == nil && s.room(f, f.warmSize(), false) {
 			s.allocate(f)
+		} else if f.reel != nil && f.previewReady(f.reel.Have) {
+			if err := s.persist(f, -1, nil); err != nil {
+				s.diskError(f, err)
+			}
 		}
 	}()
 }
@@ -310,6 +369,7 @@ func (s *filmStore) allocate(f *film) {
 func (s *filmStore) diskError(f *film, err error) {
 	log.Printf("无法缓存影片 %s：%v", f.ID, err)
 	f.movie = nil
+	f.gone = true
 	s.publish()
 	f.next = time.Now().Add(10 * time.Minute)
 	s.notify()
@@ -323,6 +383,7 @@ type playback struct {
 }
 
 func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
+	s.active.Store(time.Now().Unix())
 	f := s.films[r.PathValue("id")]
 	if f == nil {
 		http.NotFound(w, r)
@@ -333,11 +394,14 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	http.NewResponseController(w).SetWriteDeadline(time.Now().Add(45 * time.Second))
 	s.Lock()
-	if !f.resolving && !f.reel.complete() && f.movie == nil && time.Now().After(f.next) {
-		s.resolve(f, f.source, len(f.Sources))
+	if !f.resolving && !f.reel.complete() && (f.movie == nil || time.Now().After(f.expires)) && !s.offline {
+		s.resolve(context.Background(), f, f.source, len(f.Sources), nil)
 	}
 	for ctx.Err() == nil {
 		if f.resolving {
+			if retry == 0 && f.reel != nil && f.reel.Checked > 0 {
+				break
+			}
 			s.wait(ctx)
 			continue
 		}
@@ -345,7 +409,7 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		f.retry = retry
-		s.resolve(f, f.source+1, len(f.Sources))
+		s.advance(f, len(f.Sources))
 	}
 	if retry == 0 {
 		f.retry = 0
@@ -354,7 +418,7 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 		s.allocate(f)
 	}
 	reel := f.reel
-	if ctx.Err() != nil || (!reel.complete() && f.movie == nil) || reel == nil || !s.room(f, reel.Size, true) {
+	if ctx.Err() != nil || (!reel.complete() && (s.offline || (f.movie == nil && !f.resolving))) || reel == nil || !s.room(f, reel.Size, true) {
 		s.Unlock()
 		http.Error(w, "film unavailable", http.StatusServiceUnavailable)
 		return
@@ -382,20 +446,25 @@ func (p *playback) ReadAt(buf []byte, off int64) (int, error) {
 		return 0, io.ErrUnexpectedEOF
 	}
 	if f.readers[p] < 0 {
-		if err := r.watch(); err != nil && !r.complete() {
+		r.Watched = time.Now().UnixNano()
+		if err := s.persist(f, -1, nil); err != nil && !r.complete() {
 			s.diskError(f, err)
 			return 0, err
 		}
+	}
+	if f.reel != r {
+		return 0, io.ErrUnexpectedEOF
 	}
 	n := 0
 	for n < len(buf) {
 		i := int(off / chunk)
 		if f.readers[p] != i {
 			f.readers[p] = i
+			s.active.Store(time.Now().Unix())
 			s.notify()
 		}
 		for r.Have[i] == 0 {
-			if f.reel != r || (f.movie == nil && !f.resolving) {
+			if s.offline || f.reel != r || (f.movie == nil && !f.resolving) {
 				return n, io.ErrUnexpectedEOF
 			}
 			if err := s.wait(p.ctx); err != nil {
