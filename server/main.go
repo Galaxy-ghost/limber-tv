@@ -65,14 +65,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	addrs, _ := net.InterfaceAddrs()
-	for _, addr := range addrs {
-		ip, _, err := net.ParseCIDR(addr.String())
-		if err == nil && ip.To4() != nil && ip.IsPrivate() {
-			log.Printf("电视打开 http://%s:%s/", ip, port)
-		}
-	}
-	log.Printf("本机打开 http://localhost:%s/", port)
+	announce(port)
 	go func() {
 		if err := server.Serve(listener); err != http.ErrServerClosed {
 			log.Fatal(err)
@@ -84,6 +77,22 @@ func main() {
 	if err := server.Shutdown(shutdown); err != nil {
 		log.Print(err)
 	}
+}
+
+// A container only sees its own private address, which no TV can reach.
+func announce(port string) {
+	if os.Getenv("CONTAINER") != "" {
+		log.Print("已就绪。电视打开 http://这台电脑的局域网地址:端口/")
+		return
+	}
+	addrs, _ := net.InterfaceAddrs()
+	for _, addr := range addrs {
+		ip, _, err := net.ParseCIDR(addr.String())
+		if err == nil && ip.To4() != nil && ip.IsPrivate() {
+			log.Printf("电视打开 http://%s:%s/", ip, port)
+		}
+	}
+	log.Printf("本机打开 http://localhost:%s/", port)
 }
 
 func secure(next http.Handler) http.HandlerFunc {
