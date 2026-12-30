@@ -292,7 +292,10 @@ function respond(state: State, talk: Talk): State {
 }
 
 function leaveFilm(state: State, film: Playback, exit: 'home' | 'list' | 'ended' | 'failed'): State {
-  const films = { ...state.records.films, [film.video.url]: exit === 'ended' ? 0 : film.time }
+  const films = {
+    ...state.records.films,
+    [film.video.url]: exit === 'ended' ? 0 : resumeAt(film.time, film.length),
+  }
   const saved = { ...state, records: { ...state.records, films } }
   if (exit === 'home') return { ...saved, screen: square() }
   if (exit === 'ended' && here(state).id !== 'cinema') {

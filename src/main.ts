@@ -3,6 +3,7 @@ import { cinema } from './app/film.ts'
 import { type Event, initial, reduce } from './app/machine.ts'
 import { ask, discover } from './app/network.ts'
 import { present } from './app/present.ts'
+import { resumeAt } from './app/programmes.ts'
 import { localDay, parseRecords, recordDay } from './app/records.ts'
 import { music } from './app/sound.ts'
 import { flowerBook, restore, save } from './app/storage.ts'
@@ -33,7 +34,10 @@ function run(root: HTMLElement) {
   function persist(time: number) {
     const { records, screen } = state
     if (screen.at === 'film')
-      save({ ...records, films: { ...records.films, [screen.video.url]: screen.time } })
+      save({
+        ...records,
+        films: { ...records.films, [screen.video.url]: resumeAt(screen.time, screen.length) },
+      })
     else save(records)
     savedAt = time
   }

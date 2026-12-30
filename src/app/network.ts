@@ -27,7 +27,7 @@ function catalogue(data: unknown): Shelves | null {
   for (const shelf of shelves) {
     const row = fields(shelf)
     const stop = stopIds.find((id) => id === row.id)
-    if (!stop || !Array.isArray(row.films)) continue
+    if (!stop || result[stop] || !Array.isArray(row.films)) continue
     const films: Film[] = []
     for (const item of row.films) {
       const { id, title, url, cover, seconds, voice } = fields(item)
@@ -37,11 +37,11 @@ function catalogue(data: unknown): Shelves | null {
       const sound = clip(voice)
       if (stop === 'cinema') {
         if (!/^\/videos\/[^/\\?#\s]+$/.test(url)) continue
-        films.push({ id, title: title.trim(), url, seconds: 0, voice: sound })
+        films.push({ id, title: title.trim().replace(/\s+/g, ' '), url, seconds: 0, voice: sound })
       } else {
         if (!/^[a-zA-Z0-9_-]+$/.test(id) || url !== `/films/${id}` || cover !== `/covers/${id}.webp`) continue
         if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) continue
-        films.push({ id, title: title.trim(), url, seconds, cover, voice: sound })
+        films.push({ id, title: title.trim().replace(/\s+/g, ' '), url, seconds, cover, voice: sound })
       }
       seen.add(id)
     }
