@@ -114,12 +114,11 @@ export function timeline(routine: Pick<Routine, 'moves' | 'bpm'>, restBeats = 0)
       sampleMove(move, local, out)
     }
     const count = 1 + (Math.floor(resting ? time - end : local) % 8)
+    const turned = next ? smooth(Math.max(0, Math.min(1, (time - exit) / (end - exit)))) : 0
     const from = move.view ?? 0
-    const to = next?.view ?? 0
-    const view = next
-      ? from + (to - from) * smooth(Math.max(0, Math.min(1, (time - exit) / (end - exit))))
-      : from
-    return { index, move, cycle, beatInCycle, count, next, beatsUntilNext, resting, view, pose: out }
+    const view = from + ((next?.view ?? 0) - from) * turned
+    const near = Number(!!move.near) * (1 - turned) + Number(!!next?.near) * turned
+    return { index, move, cycle, beatInCycle, count, next, beatsUntilNext, resting, view, near, pose: out }
   }
   return { totalBeats, starts: spans.map((span) => span.start), at }
 }

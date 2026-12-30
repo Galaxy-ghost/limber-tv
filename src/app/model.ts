@@ -52,6 +52,8 @@ export interface PlayModel extends Look {
   pose: Pose
   /** Camera yaw in degrees, from the timeline. */
   view: number
+  /** 0 shows the whole coach, 1 the coach from the hips up. Eased between moves. */
+  near: number
   /** 1 to 8. */
   count: number
   /** How far the current beat has run, 0 to 1. */
