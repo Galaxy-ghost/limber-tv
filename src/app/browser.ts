@@ -60,9 +60,10 @@ export function controls(press: (key: Key, held: number) => void) {
       timer = window.setTimeout(repeat, 520)
     }
   })
+  const limberReload = history.state?.limberReload
   function guard() {
     try {
-      history.pushState({ ...history.state, limber: true }, '')
+      history.pushState({ ...history.state, limber: true, limberReload }, '')
     } catch {}
   }
   if (!history.state?.limber) guard()
