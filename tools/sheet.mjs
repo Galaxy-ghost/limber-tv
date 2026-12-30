@@ -148,7 +148,7 @@ const width = 172,
   label = 150
 const rows = []
 for (const move of moves) {
-  for (const yaw of values.side ? [0, 90] : [0]) {
+  for (const yaw of values.side ? [move.view ?? 0, 90] : [move.view ?? 0]) {
     const frames = []
     for (let beat = 0; beat < move.beats; beat += values.half ? 0.5 : 1) {
       const p = sampleMove(move, beat)
@@ -175,7 +175,7 @@ function render(rows, style, width, height, label, figure, neutral) {
     ctx.font = 'bold 16px sans-serif'
     ctx.fillText(row.id, 10, height / 2 - 4, label - 20)
     ctx.font = '14px sans-serif'
-    ctx.fillText(row.yaw ? 'side' : 'front', 10, height / 2 + 18)
+    ctx.fillText(row.yaw === 90 ? 'side' : row.yaw ? `${row.yaw}°` : 'front', 10, height / 2 + 18)
     ctx.save()
     ctx.translate(label, 0)
     for (const { body, beat } of row.frames) {
