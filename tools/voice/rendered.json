@@ -1,0 +1,62 @@
+{
+  "en/sample-breathe": {
+    "key": "64bfce56c33fdc38",
+    "text": "Slowly raise both hands, and breathe in.",
+    "seed": 1
+  },
+  "en/sample-count": {
+    "key": "8d4268aeba7644ae",
+    "text": "One, two, three, four, five, six, seven, eight.",
+    "seed": 1
+  },
+  "en/sample-seated": {
+    "key": "5cbba0fb401439fc",
+    "text": "It's just as good sitting down.",
+    "seed": 1
+  },
+  "en/sample-start": {
+    "key": "3295629bbbde51ef",
+    "text": "Come on, let's get moving together.",
+    "seed": 1
+  },
+  "ja/sample-breathe": {
+    "key": "c1e7fe4a2f7d0e8d",
+    "text": "ゆっくり両手を上げて、息を吸います。",
+    "seed": 1
+  },
+  "ja/sample-count": {
+    "key": "d1ec973f2f6d26f3",
+    "text": "いち、に、さん、し、ご、ろく、しち、はち。",
+    "seed": 1
+  },
+  "ja/sample-seated": {
+    "key": "7e388623e9d01807",
+    "text": "座ったままでも大丈夫です。",
+    "seed": 1
+  },
+  "ja/sample-start": {
+    "key": "994636618cb6c28f",
+    "text": "さあ、いっしょに体を動かしましょう。",
+    "seed": 1
+  },
+  "zh/sample-breathe": {
+    "key": "5fdc9179796f095e",
+    "text": "慢慢抬起双手，吸气。",
+    "seed": 1
+  },
+  "zh/sample-count": {
+    "key": "c3df74ee8803cb8f",
+    "text": "一，二，三，四，五，六，七，八。",
+    "seed": 1
+  },
+  "zh/sample-seated": {
+    "key": "6b5e4abbdbfd14a3",
+    "text": "坐着做也一样好。",
+    "seed": 1
+  },
+  "zh/sample-start": {
+    "key": "6ee449329eea07ac",
+    "text": "来，我们一起活动活动。",
+    "seed": 1
+  }
+}
