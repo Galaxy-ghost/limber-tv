@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -28,8 +29,18 @@ var lastResponse atomic.Int64
 
 func RecentResponse() bool { return time.Since(time.Unix(0, lastResponse.Load())) < 2*time.Second }
 
+const Silence = 5 * time.Second
+
+func transport() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.DialContext = (&net.Dialer{Timeout: Silence, KeepAlive: 30 * time.Second}).DialContext
+	t.TLSHandshakeTimeout = Silence
+	t.ResponseHeaderTimeout = Silence
+	return t
+}
+
 var client = http.Client{
-	Timeout: 12 * time.Second,
+	Transport: transport(),
 	CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		from, to := via[0].URL, r.URL
 		cdn := strings.HasSuffix(from.Host, ".bilivideo.com") && from.Path == to.Path &&
@@ -48,11 +59,10 @@ var client = http.Client{
 
 // Southcn sends HTTP/2 DATA after END_STREAM on concurrent range reads.
 var southcn = func() *http.Client {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.TLSClientConfig = nil
+	t := transport()
 	t.Protocols = new(http.Protocols)
 	t.Protocols.SetHTTP1(true)
-	return &http.Client{Transport: t, Timeout: client.Timeout, CheckRedirect: client.CheckRedirect}
+	return &http.Client{Transport: t, CheckRedirect: client.CheckRedirect}
 }()
 
 func request(ctx context.Context, link, referer, span, validator string) (*http.Response, error) {
@@ -89,6 +99,14 @@ func request(ctx context.Context, link, referer, span, validator string) (*http.
 var Expired = errors.New("expired media link")
 
 func (m *Movie) Read(ctx context.Context, mirror int, p []byte, off int64) error {
+	return m.ReadProgress(ctx, mirror, p, off, nil)
+}
+
+func (m *Movie) ReadProgress(ctx context.Context, mirror int, p []byte, off int64, progress func(int)) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	timer := time.AfterFunc(Silence, func() { cancel(context.DeadlineExceeded) })
+	defer timer.Stop()
 	end := off + int64(len(p)) - 1
 	res, err := request(ctx, m.Links[mirror], m.referer, fmt.Sprintf("bytes=%d-%d", off, end), m.validator)
 	if err != nil {
@@ -116,8 +134,25 @@ func (m *Movie) Read(ctx context.Context, mirror int, p []byte, off int64) error
 	if m.validator != "" && validator != m.validator {
 		return errors.New("media validator changed")
 	}
-	if _, err = io.ReadFull(res.Body, p); err != nil {
-		return err
+	for len(p) > 0 {
+		n, err := res.Body.Read(p)
+		if n > 0 {
+			timer.Reset(Silence)
+			lastResponse.Store(time.Now().UnixNano())
+			if progress != nil {
+				progress(n)
+			}
+			p = p[n:]
+		}
+		if err != nil && len(p) > 0 {
+			if ctx.Err() != nil {
+				return context.Cause(ctx)
+			}
+			if err == io.EOF {
+				return io.ErrUnexpectedEOF
+			}
+			return err
+		}
 	}
 	if m.Size == 0 {
 		m.Size = size
@@ -136,6 +171,8 @@ func Open(ctx context.Context, s Source) (*Movie, error) {
 		return nil, err
 	}
 
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
 	best, err := Probe(ctx, s, m)
 	if err != nil && m.Alternative != nil && !errors.Is(err, Limited) {
 		m.Alternative.BestQuality = m.Quality
@@ -149,16 +186,21 @@ func Probe(ctx context.Context, s Source, m *Movie) (*Movie, error) {
 	if len(m.Links) == 0 {
 		return nil, errors.New("no media links")
 	}
+	ctx, stop := context.WithTimeout(ctx, Silence)
+	defer stop()
 	head := make([]byte, 4096)
 	var err error
 	for i := range m.Links {
-		timeout := 12 * time.Second
+		timeout := Silence
 		if i+1 < len(m.Links) {
-			timeout = 2 * time.Second
+			timeout = Silence / time.Duration(len(m.Links))
 		}
 		probe, cancel := context.WithTimeout(ctx, timeout)
 		err = m.Read(probe, i, head, 0)
 		cancel()
+		if errors.Is(err, Limited) {
+			return nil, err
+		}
 		if err == nil {
 			m.Links[0], m.Links[i] = m.Links[i], m.Links[0]
 			break

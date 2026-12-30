@@ -86,6 +86,7 @@ final class FilmResolver {
         private final int retry;
         private volatile long total;
         private volatile Line preferred;
+        volatile boolean stopped;
 
         Playback(Lines lines, int retry) {
             this.lines = lines;

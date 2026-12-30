@@ -102,6 +102,15 @@ func (s *filmStore) persist(f *film, i int, data []byte) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
 	s.Lock()
+	for {
+		err := s.writeReel(f, r, i, data)
+		if !s.reclaim(f, err) {
+			return err
+		}
+	}
+}
+
+func (s *filmStore) writeReel(f *film, r *reel, i int, data []byte) error {
 	if f.reel != r || (data != nil && r.Have[i] != 0) {
 		return nil
 	}
@@ -134,6 +143,7 @@ func (s *filmStore) persist(f *film, i int, data []byte) error {
 		return err
 	}
 	if err = os.Rename(tmp, r.index); err != nil {
+		os.Remove(tmp)
 		return err
 	}
 	r.Have, r.Checked, r.Source = next.Have, next.Checked, next.Source

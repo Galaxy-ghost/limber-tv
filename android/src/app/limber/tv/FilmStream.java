@@ -62,6 +62,7 @@ final class FilmStream extends InputStream {
                 if (candidate != line && connection != null) connection.disconnect();
             }
         }
+        if (!closed && line != null) playback.stopped = true;
         throw new IOException("No matching film line at byte " + position);
     }
 
@@ -137,6 +138,7 @@ final class FilmStream extends InputStream {
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
         if (len == 0) return 0;
+        if (playback.stopped) return -1;
         leadingSkip = 0;
         if (end >= 0) {
             if (position > end) return -1;
@@ -158,7 +160,12 @@ final class FilmStream extends InputStream {
             line.dead = true;
             connection.disconnect();
             if (end < 0) throw new IOException("Unknown film length");
-            resume();
+            try {
+                resume();
+            } catch (IOException e) {
+                if (playback.stopped) return -1;
+                throw e;
+            }
         }
         return -1;
     }

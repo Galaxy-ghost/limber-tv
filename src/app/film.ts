@@ -6,6 +6,7 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   let current: Playback | null = null
   let attempt = 0
   let waiting = 0
+  let reopen = 0
   let from: number | null = null
   video.controls = false
   video.playsInline = true
@@ -20,6 +21,8 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   }
 
   function seek(time: number) {
+    clearWait()
+    buffering()
     from = null
     if (video.readyState >= 1) video.currentTime = Math.min(time, video.duration || Infinity)
   }
@@ -43,12 +46,11 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   }
 
   function buffering() {
-    if (waiting || !current || current.focus >= 0) return
-    // Finding a film takes longer than fetching more of it.
-    const patience = current.ready ? 7000 : 14000
+    if (waiting || reopen || !current || current.focus >= 0) return
+    const patience = 20000
     waiting = window.setTimeout(() => {
       send({ type: 'waiting' })
-      waiting = window.setTimeout(() => send({ type: 'failed' }), patience)
+      waiting = window.setTimeout(() => send({ type: 'failed' }), patience - 1000)
     }, 1000)
   }
   function clearWait() {
@@ -66,7 +68,7 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     resumed()
   }
   video.onpause = () => {
-    if (!current || !video.paused || video.error) return
+    if (!current || reopen || !video.paused || video.error) return
     position()
     from = null
     // The TV can stop a film by itself, for a call or another app.
@@ -76,13 +78,29 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     if (current && video.ended) send({ type: 'ended' })
   }
   video.onerror = () => {
-    if (current && video.error) send({ type: 'failed' })
+    if (current && !reopen && video.error) send({ type: 'failed' })
+  }
+
+  function open(next: Playback) {
+    video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
+    if (next.focus < 0) play(next)
+  }
+
+  function play(next: Playback) {
+    const token = ++attempt
+    if (!next.ready) buffering()
+    const playing = video.play()
+    playing?.catch(() => {
+      if (token === attempt) send({ type: 'failed' })
+    })
   }
 
   return (next: Playback | null) => {
     const old = current
     current = next
     if (!next) {
+      clearTimeout(reopen)
+      reopen = 0
       attempt++
       clearWait()
       from = null
@@ -91,28 +109,35 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
       video.load()
       return
     }
-    const load = !old || next.retry !== old.retry
-    if (load) {
+    if (!old || next.retry !== old.retry) {
+      attempt++
       clearWait()
       from = null
-      video.src = next.video.url + (next.retry ? `?retry=${next.retry}` : '')
-    } else if (next.seek !== old.seek) seek(next.time)
-    const wasPlaying = old && old.focus < 0
+      if (next.failures < 2) return open(next)
+      reopen = window.setTimeout(
+        () => {
+          reopen = 0
+          if (current) open(current)
+        },
+        1000 * 2 ** (next.failures - 1),
+      )
+      video.removeAttribute('src')
+      video.load()
+      return
+    }
+    if (reopen) return
+    if (next.seek !== old.seek) seek(next.time)
+    const wasPlaying = old.focus < 0
     const willPlay = next.focus < 0
-    if (!load && wasPlaying === willPlay) return
-
-    const token = ++attempt
+    if (wasPlaying === willPlay) return
     if (next.focus >= 0) {
+      attempt++
       clearWait()
       video.pause()
       position()
       from = null
       return
     }
-    if (!next.ready) buffering()
-    const playing = video.play()
-    playing?.catch(() => {
-      if (token === attempt) send({ type: 'failed' })
-    })
+    play(next)
   }
 }

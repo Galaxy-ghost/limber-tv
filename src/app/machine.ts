@@ -50,7 +50,7 @@ interface List {
 export interface Playback {
   at: 'film'
   video: Film
-  /** Counts every reopening. The server picks another line for each number. */
+  /** Identifies a reopening across all range requests. */
   retry: number
   /** Failures in a row, and the seconds played when the last one came. */
   failures: number
@@ -552,10 +552,17 @@ export function reduce(state: State, event: Event, now: number): State {
       if (screen.at !== 'film') return state
       const { seconds, retry } = screen
       const failures = seconds - screen.failedAt >= 30 ? 1 : screen.failures + 1
-      if (failures > 3) return leaveFilm(state, screen, 'failed')
+      if (failures > 4) return leaveFilm(state, screen, 'failed')
       return {
         ...state,
-        screen: { ...screen, retry: retry + 1, failures, failedAt: seconds, ready: false },
+        screen: {
+          ...screen,
+          retry: retry + 1,
+          failures,
+          failedAt: seconds,
+          ready: false,
+          waiting: screen.waiting || failures > 1,
+        },
       }
     }
     case 'ended':

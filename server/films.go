@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"limber-up/server/internal/media"
@@ -31,7 +32,9 @@ type film struct {
 	key                      string
 	reel                     *reel
 	movie                    *media.Movie
-	source, retry, failed    int
+	source, failed           int
+	viewers                  map[string]*viewer
+	lookup                   uint64
 	renewed, resolving, gone bool
 	expires                  time.Time
 	next, lastSwitch         time.Time
@@ -58,6 +61,8 @@ type filmStore struct {
 	foreground int
 }
 
+const workers = 4
+
 func newFilms(videos videoLibrary) *filmStore {
 	s := &filmStore{
 		videos: videos, dir: os.Getenv("FILMS_DIR"),
@@ -76,7 +81,7 @@ func newFilms(videos videoLibrary) *filmStore {
 		return s
 	}
 	s.publish()
-	for range 4 {
+	for range workers {
 		go s.worker()
 	}
 	s.active.Store(time.Now().Unix())
@@ -108,13 +113,13 @@ func (s *filmStore) load() error {
 		return err
 	}
 	test, err := os.CreateTemp(s.dir, ".write-*")
-	if err != nil {
-		return err
+	if err == nil {
+		_, err = test.Write([]byte{1})
+		test.Close()
+		os.Remove(test.Name())
 	}
-	_, err = test.Write([]byte{1})
-	test.Close()
-	os.Remove(test.Name())
-	if err != nil {
+	// Load existing reels even on a full disk, so the next write can evict one.
+	if err != nil && !errors.Is(err, syscall.ENOSPC) {
 		return err
 	}
 	entries, err := os.ReadDir(s.dir)
@@ -316,6 +321,7 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 		if f.reel.complete() || parent.Err() != nil {
 			return
 		}
+		f.lookup++
 		f.movie = m
 		if m == nil {
 			f.failed = 0
@@ -362,6 +368,9 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 
 func (s *filmStore) allocate(f *film) {
 	r, err := createReel(s.dir, f.key, f.movie)
+	for s.reclaim(f, err) {
+		r, err = createReel(s.dir, f.key, f.movie)
+	}
 	if err != nil {
 		s.diskError(f, err)
 		return
@@ -378,11 +387,45 @@ func (s *filmStore) diskError(f *film, err error) {
 	s.notify()
 }
 
+type viewer struct {
+	tag    string
+	retry  int
+	lookup uint64
+	seen   time.Time
+}
+
+func (f *film) viewer(host string, retry int) *viewer {
+	now := time.Now()
+	if v := f.viewers[host]; v != nil && retry >= v.retry && now.Sub(v.seen) < 2*time.Hour {
+		v.seen = now
+		return v
+	}
+	if f.viewers == nil {
+		f.viewers = make(map[string]*viewer)
+	}
+	if len(f.viewers) >= 128 && f.viewers[host] == nil {
+		var oldest string
+		last := now
+		for addr, v := range f.viewers {
+			if v.seen.Before(last) {
+				oldest, last = addr, v.seen
+			}
+		}
+		delete(f.viewers, oldest)
+	}
+	v := &viewer{retry: retry, seen: now}
+	f.viewers[host] = v
+	return v
+}
+
 type playback struct {
-	store *filmStore
-	film  *film
-	reel  *reel
-	ctx   context.Context
+	viewer *viewer
+	retry  int
+	lookup uint64
+	store  *filmStore
+	film   *film
+	reel   *reel
+	ctx    context.Context
 }
 
 func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
@@ -397,36 +440,35 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	http.NewResponseController(w).SetWriteDeadline(time.Now().Add(45 * time.Second))
 	s.Lock()
-	if !f.resolving && !f.reel.complete() && (f.movie == nil || time.Now().After(f.expires)) && !s.offline {
-		s.resolve(context.Background(), f, f.source, len(f.Sources), nil)
-	}
-	for ctx.Err() == nil {
-		if f.resolving {
-			if retry == 0 && f.reel != nil && f.reel.Checked > 0 {
-				break
-			}
-			s.wait(ctx)
-			continue
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	v := f.viewer(host, retry)
+	if !f.resolving && !f.reel.complete() && !s.offline {
+		if f.movie == nil || time.Now().After(f.expires) {
+			s.resolve(context.Background(), f, f.source, len(f.Sources), nil)
+		} else if retry > v.retry && f.reel != nil && v.tag == f.reel.Tag && v.lookup == f.lookup {
+			s.advance(f, len(f.Sources))
 		}
-		if retry <= f.retry || f.movie == nil || f.reel.complete() {
-			break
-		}
-		f.retry = retry
-		s.advance(f, len(f.Sources))
 	}
-	if retry == 0 {
-		f.retry = 0
+	for f.resolving && ctx.Err() == nil {
+		s.wait(ctx)
 	}
-	if !f.reel.complete() && f.movie != nil && f.reel == nil && s.room(f, f.movie.Size, true) {
+	if f.movie != nil && f.reel == nil && s.room(f, f.movie.Size, true) {
 		s.allocate(f)
 	}
 	reel := f.reel
-	if ctx.Err() != nil || (!reel.complete() && (s.offline || (f.movie == nil && !f.resolving))) || reel == nil || !s.room(f, reel.Size, true) {
+	// Chromium can reconnect at byte zero after a short body. Only a new
+	// retry number permits it to receive bytes from a different file.
+	changed := retry == v.retry && v.tag != "" && reel != nil && v.tag != reel.Tag
+	unavailable := !reel.complete() && (s.offline || f.movie == nil)
+	if ctx.Err() != nil || reel == nil || changed || unavailable || !s.room(f, reel.Size, true) {
 		s.Unlock()
 		http.Error(w, "film unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	p := &playback{s, f, reel, r.Context()}
+	if retry != v.retry {
+		v.retry, v.tag = retry, ""
+	}
+	p := &playback{store: s, film: f, reel: reel, ctx: r.Context(), viewer: v, retry: retry, lookup: f.lookup}
 	f.readers[p] = -1
 	s.Unlock()
 	defer func() {
@@ -478,6 +520,10 @@ func (p *playback) ReadAt(buf []byte, off int64) (int, error) {
 		}
 		end := min(len(buf), n+chunk-int(off%chunk))
 		count, err := r.file.ReadAt(buf[n:end], off)
+		if count > 0 && p.viewer.retry == p.retry {
+			p.viewer.tag, p.viewer.lookup = r.Tag, p.lookup
+			p.viewer.seen = time.Now()
+		}
 		n += count
 		if err != nil {
 			return n, err

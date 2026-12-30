@@ -172,13 +172,13 @@ final class AssetServer {
         if (film == null) {
             return plainError(404, "Not Found");
         }
-        if (!FilmCatalogue.isOnline(context)) {
-            return plainError(503, "Service Unavailable");
-        }
+        if (!FilmCatalogue.isOnline(context)) return filmUnavailable();
         int retry = parseRetry(uri.getQueryParameter("retry"));
         String rangeHeader = findHeader(request.getRequestHeaders(), "Range");
 
-        FilmStream stream = new FilmStream(context, filmResolver.playback(film, retry));
+        FilmResolver.Playback playback = filmResolver.playback(film, retry);
+        if (playback.stopped) return filmUnavailable();
+        FilmStream stream = new FilmStream(context, playback);
         try {
             HttpURLConnection conn = stream.open(rangeHeader, headOnly);
             int status = conn.getResponseCode();
@@ -203,8 +203,20 @@ final class AssetServer {
             return new WebResourceResponse(mime.split(";", 2)[0], null, status, reason, headers, body);
         } catch (IOException e) {
             stream.close();
-            return plainError(502, "Bad Gateway");
+            return filmUnavailable();
         }
+    }
+
+    private static WebResourceResponse filmUnavailable() {
+        // WebView skips the requested offset before reporting even an error response.
+        InputStream empty = new ByteArrayInputStream(EMPTY_BODY) {
+            @Override
+            public long skip(long n) {
+                return n;
+            }
+        };
+        return new WebResourceResponse("text/plain", "utf-8", 503, "Service Unavailable",
+            okHeaders(0), empty);
     }
 
     private static int parseRetry(String raw) {
