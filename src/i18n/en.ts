@@ -42,7 +42,6 @@ export const copy: Copy = {
         'side-swing': { name: 'Side Swing', cue: 'One arm over, bend left, then right' },
         penguin: { name: 'Penguin Walk', cue: 'Arms back, rock left, rock right' },
         'trunk-turn': { name: 'Turn the Waist', cue: 'Forearms level, turn from the waist' },
-        'waist-push': { name: 'Swing and Push', cue: 'Arms trade places, hips push twice' },
         'front-kick': { name: 'Three and Kick', cue: 'Left foot leads, three steps and kick' },
         'hip-sway': { name: 'Hip Sway', cue: 'Hands on hips, twice left, twice right' },
       },
