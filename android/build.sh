@@ -137,6 +137,7 @@ tmp_apk="${OUT_APK}.tmp.$$"
 	--ks-key-alias "$KEY_ALIAS" \
 	--ks-pass "pass:$KEYSTORE_PASS" \
 	--key-pass "pass:$KEYSTORE_PASS" \
+	--v4-signing-enabled false \
 	--out "$tmp_apk" \
 	"$ALIGNED_APK"
 mv -f "$tmp_apk" "$OUT_APK"
