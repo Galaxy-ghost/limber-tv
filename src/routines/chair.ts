@@ -10,8 +10,8 @@ function both(to: Reach, elbow: number, hand: Hand = 'open') {
   return { L: { to, elbow, hand }, R: { to, elbow, hand } }
 }
 
-// seat.ts compresses legs, bends and foot pitch for every routine, this one included:
-// a foot written at front 1 lands 0.13 m ahead of rest, up 0.5 becomes 0.065 m, pitch keeps 40 %.
+// seat.ts bends every routine to the stool, this one included: a foot written at front 1
+// straightens the knee, up 0.5 becomes 0.27 m, pitch keeps 40 %.
 // The numbers below are the inputs that give the seated pose named beside them.
 const lap = both([-0.122, -0.587, 0.424], 48)
 const seatEdge = both([0.136, -0.931, 0.14], 33)
@@ -60,6 +60,7 @@ const ankleFlex: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 36,
   keys: [
     { at: 0, pose: holding, ease: 'settle' },
     { at: 1, pose: extended, ease: 'settle' },
@@ -150,6 +151,7 @@ const legExtend: Move = {
   beats: 8,
   cycles: 6,
   alternate: true,
+  view: 36,
   keys: [
     { at: 0, pose: holding, ease: 'settle' },
     { at: 1.5, pose: straight, ease: 'settle' },

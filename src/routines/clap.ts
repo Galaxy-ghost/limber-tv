@@ -231,6 +231,7 @@ function armPat([to, elbow]: readonly [Reach, number], beat: number): Key[] {
 
 const armPatting: Move = {
   id: 'arm-pat',
+  view: 28,
   beats: 16,
   cycles: 4,
   alternate: true,
