@@ -98,6 +98,7 @@ const tigerPounce: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 32,
   keys: [
     {
       at: 0,
@@ -298,6 +299,7 @@ const deerRun: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 34,
   keys: [
     {
       at: 0,
@@ -419,6 +421,7 @@ const bearSway: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 28,
   keys: [
     {
       at: 0,
@@ -704,6 +707,7 @@ const craneStretch: Move = {
   beats: 8,
   cycles: 4,
   alternate: true,
+  view: 28,
   keys: [
     {
       at: 0,

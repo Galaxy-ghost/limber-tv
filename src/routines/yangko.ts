@@ -143,6 +143,7 @@ const threeOne: Move = {
   beats: 8,
   cycles: 6,
   alternate: false,
+  view: 28,
   keys: walk(
     [
       pose(spot(swayLeft, 0.1, 0.12, 0), { bend: [2, -6] }),
