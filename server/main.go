@@ -30,8 +30,9 @@ func main() {
 	}
 	debug.SetMemoryLimit(48 << 20)
 	mux := http.NewServeMux()
+	mux.Handle("/api/companion", newCompanion(nil))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
-	mux.HandleFunc("GET /", assets())
+	mux.HandleFunc("/", assets())
 	var connections atomic.Int32
 	server := &http.Server{
 		Handler:           secure(mux),
@@ -83,6 +84,10 @@ func secure(next http.Handler) http.HandlerFunc {
 		defer func() {
 			if recover() != nil {
 				log.Print("request failed")
+				if r.URL.Path == "/api/companion" {
+					apiError(w, http.StatusInternalServerError)
+					return
+				}
 				http.Error(w, "internal error", http.StatusInternalServerError)
 			}
 		}()
