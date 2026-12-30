@@ -123,7 +123,7 @@ function ground(ctx: Canvas, p: Picture, colour: string) {
     if (Math.abs(d) < 0.001 || Math.abs(d) > made.row.seen + 1) return
     spot(made, d, at)
     ctx.save()
-    ctx.translate(at.x, at.y + (1 - stage.crowd) * 900)
+    ctx.translate(at.x + (d < 0 ? -1 : 1) * (1 - stage.crowd) * p.width * 0.7, at.y)
     ctx.scale(1, 0.24)
     ctx.beginPath()
     corolla(ctx, at.scale * 0.72, 0, 1, 1)
@@ -247,9 +247,9 @@ export function paint(ctx: Canvas, p: Picture) {
     ctx.restore()
   }
   night(ctx, p)
-  if (stage.crowd > 0) beds(ctx, p)
   ground(ctx, p, deep)
   if (!p.made.screen) great(ctx, p, deep)
+  if (stage.crowd > 0) beds(ctx, p)
   if (p.since >= 0) today(ctx, p)
   beads(ctx, p)
 }

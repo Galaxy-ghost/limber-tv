@@ -1,0 +1,464 @@
+import './view.css'
+import type { Model, StopId, Tap, View } from '../app/model.ts'
+import { joints, project, solve } from '../core/body.ts'
+import type { Pose } from '../core/types.ts'
+import type { Lang } from '../i18n/types.ts'
+import { type Beat, type BeatLook, createBeat } from './beat.ts'
+import { bloomSeconds, type Picture, paint } from './cloth.ts'
+import { type Composition, compose, type Scene, type Stage, spot } from './compose.ts'
+import { type Canvas, mix, ramp } from './cut.ts'
+import { type Bounds, dancer, dress, reachOf } from './dancer.ts'
+import { type Dye, dyeOf, leaf, pink, type Vat, white } from './dye.ts'
+import { createPace } from './pace.ts'
+import { cottonSheet } from './screen.ts'
+import { outfits } from './wardrobe.ts'
+import { createWords } from './words.ts'
+
+const faces: Readonly<Record<Lang, readonly [name: string, file: string]>> = {
+  'zh-Hans': ['Limber Cut', 'sc'],
+  'zh-Hant': ['Limber Cut TC', 'tc'],
+  en: ['Limber Cut', 'sc'],
+  ja: ['Limber Cut JA', 'ja'],
+}
+/** Milliseconds. */
+const walkTime = 700,
+  dyeTime = 900
+/** Units: the coach's own canvas is only as wide as a coach with a fan can reach. */
+const coachWidth = 1320
+/** Below this the hips are on the stool, not in a squat. */
+const seatedRise = -0.35
+
+const keys: readonly (keyof Stage)[] = ['x', 'y', 'scale', 'fx', 'fy', 'fr', 'flat', 'full', 'crowd']
+
+function sceneOf(model: Model): Scene {
+  const scene: Scene = {
+    at: model.at,
+    phase: 'none',
+    care: model.care,
+    sitting: false,
+    fan: outfits[wearer(model)].fan,
+    choices: model.menu ? model.menu.choices.length : 0,
+    length: 0,
+  }
+  if (model.at === 'play') scene.phase = model.phase
+  if (model.at === 'cinema') {
+    scene.phase = model.playing ? 'film' : 'list'
+    scene.length = model.length > 0 ? 1 : 0
+  }
+  if (model.at === 'play' || model.at === 'done') scene.sitting = model.pose.rise < seatedRise
+  return scene
+}
+
+function same(a: Scene | null, b: Scene) {
+  return (
+    !!a &&
+    a.at === b.at &&
+    a.phase === b.phase &&
+    a.care === b.care &&
+    a.sitting === b.sitting &&
+    a.fan === b.fan &&
+    a.choices === b.choices &&
+    a.length === b.length
+  )
+}
+
+function wearer(model: Model): Vat {
+  if (model.at === 'play' || model.at === 'done') return model.routine
+  if (model.at !== 'square') return model.at
+  const n = model.stops.length
+  return model.stops[((Math.round(model.position) % n) + n) % n]?.id ?? 'jiamusi'
+}
+
+function clock(seconds: number) {
+  const s = Math.floor(seconds % 60)
+  return `${Math.floor(seconds / 60)}:${s < 10 ? '0' : ''}${s}`
+}
+
+export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
+  const stageNode = document.createElement('div')
+  stageNode.className = 'view'
+  root.appendChild(stageNode)
+  function layer(alpha: boolean) {
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('aria-hidden', 'true')
+    stageNode.appendChild(canvas)
+    return canvas.getContext('2d', { alpha }) as Canvas
+  }
+  const cloth = layer(false)
+  const film = document.createElement('video')
+  film.setAttribute('playsinline', '')
+  stageNode.appendChild(film)
+  const petals = layer(true),
+    crowd = layer(true),
+    coach = layer(true)
+  const words = createWords(stageNode, tap)
+  const beat: Beat = createBeat()
+  const pace = createPace()
+
+  // Size of the screen: units wide and high, pixels per unit on the page and in the canvases.
+  let stale = true,
+    width = 1920,
+    height = 1080,
+    unit = 1,
+    fine = 1,
+    quick = 1
+  let scene: Scene | null = null,
+    made: Composition | null = null,
+    lang: Lang | null = null
+  const stage: Stage = { x: 0, y: 0, scale: 1, fx: 0, fy: 0, fr: 1, flat: 1, full: 1, crowd: 0 }
+  const from: Stage = { ...stage }
+  let moveStart = -1e9
+  let vat: Vat | null = null,
+    dye: Dye = dyeOf('jiamusi', false),
+    under: Dye | null = null,
+    dyeStart = -1e9
+  let painted = '',
+    petalKey = '',
+    petalsShown = false,
+    who: Vat = 'jiamusi',
+    pose: Pose | null = null,
+    yaw = 0,
+    shift = -1,
+    frame = 0
+  const asked: Partial<Record<Lang, boolean>> = {}
+  const body = joints(),
+    at = { x: 0, y: 0, scale: 0 }
+  const box: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
+  const coachWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 },
+    crowdWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
+  const picture = { stops: [], since: -1, progress: null } as unknown as Picture
+  const look: BeatLook = { r: 0, lit: pink, deep: '', numerals: true, lang: 'zh-Hans' }
+
+  window.addEventListener('resize', () => {
+    stale = true
+  })
+
+  function wantFont(next: Lang) {
+    if (asked[next]) return
+    asked[next] = true
+    const [name, file] = faces[next]
+    const face = new FontFace(name, `url(fonts/limber-cut-${file}.woff2)`, { weight: '900' })
+    face.load().then(
+      () => {
+        document.fonts.add(face)
+        stale = true
+      },
+      () => {}, // The system's own font is already on the screen.
+    )
+  }
+
+  function resizeQuick() {
+    coach.canvas.width = Math.ceil(Math.min(width, coachWidth) * quick)
+    coach.canvas.height = Math.ceil(height * quick)
+    crowd.canvas.width = Math.ceil(width * quick)
+    crowd.canvas.height = Math.ceil(height * quick)
+    for (const { canvas } of [coach, crowd]) {
+      canvas.style.width = `${(canvas.width / quick) * unit}px`
+      canvas.style.height = `${(canvas.height / quick) * unit}px`
+    }
+    shift = -1
+  }
+
+  function measure() {
+    const w = stageNode.clientWidth || 1,
+      h = stageNode.clientHeight || 1
+    unit = h > w ? w / 1080 : Math.min(w / 1920, h / 1080)
+    width = w / unit
+    height = h / unit
+    fine = unit * Math.min(window.devicePixelRatio || 1, 2, 3840 / Math.max(w, h))
+    quick = Math.min(fine, 2560 / Math.max(width, height)) * pace.quality
+    cloth.canvas.width = Math.round(width * fine)
+    cloth.canvas.height = Math.round(height * fine)
+    cloth.canvas.style.width = `${w}px`
+    cloth.canvas.style.height = `${h}px`
+    resizeQuick()
+    painted = ''
+  }
+
+  function placeFilm(composition: Composition, phase: Scene['phase'], loaded: boolean) {
+    const full = phase === 'film'
+    stageNode.className = full ? 'view is-film' : 'view'
+    film.style.visibility = full || loaded ? 'visible' : 'hidden'
+    const tall = composition.portrait ? (width * 9) / 16 : height
+    film.style.width = `${width * unit}px`
+    film.style.height = `${tall * unit}px`
+    const { screen } = composition
+    if (full || !screen) {
+      film.style.transform = `translateY(${((height - tall) / 2) * unit}px)`
+      return
+    }
+    const k = (screen.width * 0.955) / width
+    const x = screen.x + screen.width * 0.0225,
+      y = screen.y + screen.height * 0.5 - (tall * k) / 2 + screen.height * 0.01
+    film.style.transform = `translate(${x * unit}px,${y * unit}px) scale(${k})`
+  }
+
+  /** One figure on a canvas whose pixels per unit are `k`. Leaves its box in `box`. */
+  function figure(
+    ctx: Canvas,
+    id: Vat,
+    p: Pose,
+    camera: number,
+    x: number,
+    y: number,
+    scale: number,
+    k: number,
+    detail: number,
+    now: number,
+  ) {
+    const s = scale * k
+    let px = x * k
+    const py = y * k
+    const water = under && picture.spread < 0.4 ? under.base : dye.base
+    const cinema = id === 'cinema' && made?.row.scale
+    if (cinema) {
+      const w = 1.75 * s,
+        h = 1.02 * s
+      cottonSheet(ctx, px - w / 2, py - 2.08 * s, w, h, py, true)
+      px -= 0.6 * s
+    }
+    project(solve(p), { x: px, y: py, scale: s, yaw: camera }, body)
+    const seated = p.rise < seatedRise
+    dancer(ctx, body, dress(id, detail * fine), seated, camera, water, (scene?.care ? 0.027 : 0.02) * s, now)
+    reachOf(body, outfits[id], box)
+    if (!cinema) return
+    box.left = Math.min(box.left, px - 0.6 * s)
+    box.right = Math.max(box.right, px + 1.7 * s)
+    box.top = Math.min(box.top, py - 2.3 * s)
+  }
+
+  function wipe(ctx: Canvas, was: Bounds) {
+    if (was.right <= was.left) return
+    ctx.clearRect(was.left - 2, was.top - 2, was.right - was.left + 4, was.bottom - was.top + 4)
+    was.left = was.right = 0
+  }
+
+  function keep(was: Bounds) {
+    const empty = was.right <= was.left
+    was.left = empty ? box.left : Math.min(was.left, box.left)
+    was.top = empty ? box.top : Math.min(was.top, box.top)
+    was.right = empty ? box.right : Math.max(was.right, box.right)
+    was.bottom = empty ? box.bottom : Math.max(was.bottom, box.bottom)
+  }
+
+  function drawCoach(x: number, y: number, scale: number, detail: number, now: number) {
+    wipe(coach, coachWas)
+    if (!pose || y > height + 600) return
+    const half = Math.min(width, coachWidth) / 2
+    const left = Math.round((x - half) * unit)
+    if (left !== shift) {
+      shift = left
+      coach.canvas.style.transform = `translate(${left}px,0)`
+    }
+    figure(coach, who, pose, yaw, x - left / unit, y, scale, quick, detail, now)
+    keep(coachWas)
+  }
+
+  function neighbours(model: Model, now: number) {
+    if (!made || stage.crowd <= 0 || model.at !== 'square') {
+      wipe(crowd, crowdWas)
+      return
+    }
+    wipe(crowd, crowdWas)
+    const { stops, position } = model
+    const n = stops.length,
+      middle = Math.round(position)
+    const reach = Math.ceil(made.row.seen)
+    for (let far = reach; far >= 1; far--) {
+      for (let side = -1; side <= 1; side += 2) {
+        const index = middle + side * far
+        const stop = stops[((index % n) + n) % n]
+        if (!stop || far * 2 >= n) continue
+        spot(made, index - position, at)
+        const x = at.x + side * (1 - stage.crowd) * width * 0.7
+        const detail = Math.abs(index - position) < 1 ? stage.scale : made.row.scale
+        figure(crowd, stop.id, stop.pose, 0, x, at.y, at.scale, quick, detail, now + index * 700)
+        keep(crowdWas)
+      }
+    }
+  }
+
+  function drawPetals(model: Model, now: number, moving: boolean) {
+    const counting = model.at === 'play' && model.phase !== 'paused'
+    const waiting = model.at === 'talk' && model.waiting
+    if (!made || (!counting && !waiting) || stage.flat < 0.99) {
+      if (petalsShown) petals.canvas.style.visibility = 'hidden'
+      petalsShown = false
+      return
+    }
+    const r = 660
+    const key = `${width} ${height} ${fine} ${made.stage.fx}`
+    const { canvas } = petals
+    if (!petalsShown || petalKey !== key) {
+      const left = made.stage.fx - r
+      canvas.width = Math.ceil(2 * r * fine)
+      canvas.height = Math.ceil(height * fine)
+      canvas.style.width = `${(canvas.width / fine) * unit}px`
+      canvas.style.height = `${(canvas.height / fine) * unit}px`
+      canvas.style.transform = `translate(${left * unit}px,0)`
+      canvas.style.visibility = 'visible'
+      petalKey = key
+      petalsShown = true
+      beat.reset()
+    }
+    if (moving) beat.reset()
+    look.r = stage.fr * fine
+    look.numerals = made.numerals
+    look.lang = model.lang
+    look.deep = dye.deep
+    look.lit = pink
+    if (model.at === 'play' && model.phase === 'ready') look.lit = white
+    if (model.at === 'play' && model.phase === 'resting') look.lit = leaf
+    petals.setTransform(1, 0, 0, 1, (stage.fx - made.stage.fx + r) * fine, stage.fy * fine)
+    if (counting) beat.draw(petals, look, model.count, model.beat, now)
+    else beat.draw(petals, look, 1 + (Math.floor(now / 460) % 8), (now / 460) % 1, now)
+  }
+
+  function drawCloth(model: Model, now: number, moving: boolean) {
+    if (!made) return
+    const spreading = !!under
+    const p = picture
+    p.position = model.at === 'square' ? model.position : p.position
+    const opening = model.at === 'done' && model.since < bloomSeconds
+    const next = model.at === 'play' ? model.next : null
+    const progress = model.at === 'play' ? model.done : -1
+    const total = model.at === 'play' ? model.total : 0
+    const watched = model.at === 'cinema' && model.length ? Math.floor((model.time / model.length) * 8) : -1
+    const days = model.at === 'square' ? model.days : 0
+    const key = `${p.position} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''} ${lang}`
+    if (!moving && !spreading && !opening && key === painted) return
+    painted = moving || spreading || opening ? '' : key
+    p.width = width
+    p.height = height
+    p.made = made
+    p.stage = stage
+    p.lang = model.lang
+    p.dye = dye
+    p.under = under
+    p.spread = under ? ramp(0, dyeTime, now - dyeStart) : 1
+    if (model.at === 'square') {
+      p.stops = model.stops
+      p.days = model.days
+    }
+    p.since = model.at === 'done' ? model.since : -1
+    p.progress = progress >= 0 ? { done: progress, total } : watched >= 0 ? { done: watched, total: 8 } : null
+    cloth.setTransform(fine, 0, 0, fine, 0, 0)
+    paint(cloth, p)
+    if (!made.peek || !next || moving) return
+    cloth.setTransform(1, 0, 0, 1, 0, 0)
+    figure(cloth, who, next.pose, 0, made.peek.x, made.peek.y, made.peek.scale, fine, made.peek.scale, 0)
+  }
+
+  function speak(model: Model) {
+    const square = model.at === 'square',
+      play = model.at === 'play'
+    const n = square ? model.stops.length : 1
+    const middle = square ? model.stops[((Math.round(model.position) % n) + n) % n] : null
+    words.write('title', middle ? middle.name : play ? model.move : 'title' in model ? model.title : null)
+    words.write(
+      'cue',
+      play
+        ? model.cue
+        : model.at === 'done'
+          ? model.detail
+          : model.at === 'cinema' && model.length
+            ? `${clock(model.time)} / ${clock(model.length)}`
+            : null,
+    )
+    words.write('say', model.at === 'talk' ? model.say : null)
+    words.write('next', play && model.next ? model.next.name : null)
+    words.write('label', play && model.next ? model.next.label : null)
+    words.write('note', play ? model.note : null)
+    words.write('start', square ? model.start : null)
+    words.write('days', square ? model.daysText : null)
+    words.write('count', play ? String(model.count) : null)
+    words.write('source', model.at === 'talk' ? model.source : null)
+    words.menu(model.menu, square)
+    if (square) words.names(model.stops, model.position, true)
+    else words.names(picture.stops, 0, false)
+  }
+
+  function render(model: Model, now: number) {
+    frame++
+    if (pace.tick(now) && !stale) {
+      quick = Math.min(fine, 2560 / Math.max(width, height)) * pace.quality
+      resizeQuick()
+    }
+    const next = sceneOf(model)
+    const resized = stale
+    if (stale) measure()
+    stale = false
+    if (resized || lang !== model.lang || !same(scene, next)) {
+      const first = !scene || resized
+      made = compose(next, width, height)
+      for (const key of keys) from[key] = first ? made.stage[key] : stage[key]
+      moveStart = first ? -1e9 : now
+      scene = next
+      lang = model.lang
+      stageNode.lang = lang
+      wantFont(lang)
+      words.arrange(made, lang, unit)
+      placeFilm(made, next.phase, model.at === 'cinema' && model.length > 0)
+      painted = ''
+      petalKey = ''
+    }
+    if (!made || !scene) return
+    if (scene.phase === 'film') return
+
+    const wanted = wearer(model)
+    const wantedDye = dyeOf(wanted, model.care)
+    if (vat === null) dye = wantedDye
+    if (wantedDye !== dye) {
+      under = dye
+      dye = wantedDye
+      dyeStart = now
+      petalKey = ''
+    }
+    vat = wanted
+    if (under && now - dyeStart >= dyeTime) {
+      under = null
+      painted = ''
+    }
+
+    const t = ramp(0, walkTime, now - moveStart)
+    const moving = now - moveStart < walkTime
+    for (const key of keys) stage[key] = mix(from[key], made.stage[key], t)
+
+    drawCloth(model, now, moving)
+    drawPetals(model, now, moving)
+
+    if (model.at !== 'cinema') who = wanted
+    if (model.at === 'square') {
+      const { stops, position } = model
+      const n = stops.length,
+        middle = Math.round(position)
+      const walking = position !== middle
+      if (walking || moving || resized || frame % 2) neighbours(model, now)
+      pose = stops[((middle % n) + n) % n]?.pose ?? null
+      yaw = 0
+      const d = middle - position
+      spot(made, d, at)
+      const k = made.stage.scale
+      drawCoach(
+        stage.x + at.x - made.stage.x,
+        stage.y + at.y - made.stage.y,
+        (stage.scale * at.scale) / k,
+        k,
+        now,
+      )
+      // Dress the next ones ahead of time, one now and then, so that walking never waits for scissors.
+      if (!walking && !moving && frame % 12 === 0) {
+        const ahead = stops[(frame / 12) % n] as { id: StopId }
+        dress(ahead.id, k * fine)
+      }
+    } else {
+      neighbours(model, now)
+      if (model.at !== 'cinema') pose = model.pose
+      yaw = model.at === 'play' ? model.view : 0
+      drawCoach(stage.x, stage.y, stage.scale, made.stage.scale, now)
+    }
+    speak(model)
+  }
+
+  return { render, film }
+}

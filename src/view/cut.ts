@@ -77,12 +77,12 @@ export function petal(ctx: Canvas, r: number, open: number, wide: number) {
     l = mix(0.34, 1, open) * r,
     w = 0.265 * r * mix(0.35, 1, open) * wide
   ctx.moveTo(from, 0)
-  ctx.quadraticCurveTo(l * 0.5, w * 0.72, l * 0.72, w)
-  ctx.quadraticCurveTo(l * 0.99, w * 1.02, l, w * 0.42)
-  ctx.quadraticCurveTo(l * 0.985, w * 0.12, l * 0.9, 0)
-  ctx.quadraticCurveTo(l * 0.985, -w * 0.12, l, -w * 0.42)
-  ctx.quadraticCurveTo(l * 0.99, -w * 1.02, l * 0.72, -w)
-  ctx.quadraticCurveTo(l * 0.5, -w * 0.72, from, 0)
+  ctx.quadraticCurveTo(l * 0.5, -w * 0.72, l * 0.72, -w)
+  ctx.quadraticCurveTo(l * 0.99, -w * 1.02, l, -w * 0.42)
+  ctx.quadraticCurveTo(l * 0.985, -w * 0.12, l * 0.9, 0)
+  ctx.quadraticCurveTo(l * 0.985, w * 0.12, l, w * 0.42)
+  ctx.quadraticCurveTo(l * 0.99, w * 1.02, l * 0.72, w)
+  ctx.quadraticCurveTo(l * 0.5, w * 0.72, from, 0)
   ctx.closePath()
 }
 

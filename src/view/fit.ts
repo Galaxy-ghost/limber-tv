@@ -69,7 +69,11 @@ export function fit(text: string, lang: Lang, room: Room, even: boolean): Fitted
   const units = verse ? [verse[1] ?? '', verse[2] ?? ''] : (text.match(unit) ?? [])
   const widths = units.map((part) => widthOf(part, lang, probe))
   const longest = Math.max(...widths, 1)
-  let size = Math.max(room.min, Math.min(room.max, (room.width / longest) * probe))
+  const whole = widths.reduce((sum, part) => sum + part, 0)
+  // One slightly smaller line reads better than a broken phrase.
+  const single = !verse && (room.width / whole) * probe
+  const most = even && single && single > room.max * 0.72 ? Math.min(single, room.max) : room.max
+  let size = Math.max(room.min, Math.min(most, (room.width / longest) * probe))
   let space = (room.width / size) * probe
   let lines = wrap(units, widths, space)
   while (size > room.min && lines.length > room.lines) {

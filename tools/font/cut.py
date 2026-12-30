@@ -35,8 +35,8 @@ def common_chinese():
 
 # family file, face in the collection, copy files, characters beyond the copy
 FACES = [
-    ("sc", "Noto Sans CJK SC", re.compile(r"^(?!zh-Hant|ja)"), LATIN | MARKS | common_chinese()),
-    ("tc", "Noto Sans CJK TC", re.compile(r"^zh-Hant"), LATIN | MARKS),
+    ("sc", "Noto Sans CJK SC", re.compile(r"^(?!zh-hant|ja)"), LATIN | MARKS | common_chinese()),
+    ("tc", "Noto Sans CJK TC", re.compile(r"^zh-hant"), LATIN | MARKS),
     ("ja", "Noto Sans CJK JP", re.compile(r"^ja"), LATIN | MARKS | KANA),
 ]
 

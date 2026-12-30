@@ -158,7 +158,7 @@ function shoe(ctx: Canvas, body: Joints, side: Side, colour: string, water: stri
   const { heel, toe } = body[side]
   const m = heel.r / 0.047
   // Seen from the front a straight foot is a dot, so the toes are drawn a little further out.
-  const out = (side === 'L' ? -0.062 : 0.062) * m
+  const out = (side === 'L' ? -0.31 : 0.31) * (body.R.hip.x - body.L.hip.x)
   ctx.beginPath()
   capsule(ctx, heel.x, heel.y - 0.012 * m, 0.057 * m + gap, toe.x + out, toe.y, 0.05 * m + gap)
   fill(ctx, water)
@@ -286,7 +286,16 @@ function hand(ctx: Canvas, body: Joints, side: Side, colour: string, water: stri
   held.size = u
 }
 
-function props(ctx: Canvas, side: Side, wear: Dress, metre: number, water: string, gap: number, now: number) {
+function props(
+  ctx: Canvas,
+  face: Point,
+  side: Side,
+  wear: Dress,
+  metre: number,
+  water: string,
+  gap: number,
+  now: number,
+) {
   const { outfit, fan } = wear
   const { x, y, size } = held
   if (side === 'R' && fan) {
@@ -405,7 +414,6 @@ function jacket(ctx: Canvas, body: Joints, outfit: Outfit) {
 
 function ribbon(
   ctx: Canvas,
-  face: Point,
   x: number,
   y: number,
   dx: number,
@@ -526,36 +534,51 @@ function crown(ctx: Canvas, body: Joints, wear: Dress, water: string, gap: numbe
   ctx.restore()
 }
 
-function stool(ctx: Canvas, body: Joints, colour: string, water: string, gap: number) {
+const floorPoint = { x: 0, y: 0, m: 0 }
+
+/** A point beside the coach's home spot, in metres, seen by the same camera as `project`. */
+function seen(floor: Point, x: number, y: number, z: number, yaw: number) {
+  const c = Math.cos((yaw * Math.PI) / 180),
+    s = Math.sin((yaw * Math.PI) / 180)
+  const m = (floor.r * 4.6) / (4.6 - (z * c - x * s))
+  floorPoint.x = floor.x + (x * c + z * s) * m
+  floorPoint.y = floor.y - 0.95 * floor.r - (y - 0.95) * m
+  floorPoint.m = m
+  return floorPoint
+}
+
+const corners = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const
+
+/** A square wooden stool with splayed legs. It turns with the coach. */
+function stool(ctx: Canvas, body: Joints, colour: string, water: string, gap: number, yaw: number) {
   const { floor } = body
-  const m = floor.r
-  const x = floor.x,
-    top = floor.y - (seatHeight - 0.03) * m
-  for (const grow of [gap, 0]) {
+  const top = seatHeight - 0.03
+  function frame(grow: number) {
     ctx.beginPath()
-    for (const side of [-1, 1]) {
-      capsule(
-        ctx,
-        x + side * 0.28 * m,
-        top,
-        0.026 * m + grow,
-        x + side * 0.35 * m,
-        floor.y - 0.02 * m,
-        0.02 * m + grow,
-      )
+    for (const [sx, sz] of corners) {
+      const { x, y, m } = seen(floor, sx * 0.24, top, sz * 0.15, yaw)
+      const foot = seen(floor, sx * 0.31, 0.02, sz * 0.2, yaw)
+      capsule(ctx, x, y, 0.026 * m + grow, foot.x, foot.y, 0.02 * foot.m + grow)
     }
-    capsule(
-      ctx,
-      x - 0.32 * m,
-      floor.y - 0.15 * m,
-      0.014 * m + grow,
-      x + 0.32 * m,
-      floor.y - 0.15 * m,
-      0.014 * m + grow,
-    )
-    capsule(ctx, x - 0.32 * m, top, 0.042 * m + grow, x + 0.32 * m, top, 0.042 * m + grow)
+    const { x, y, m } = seen(floor, -0.27, 0.14, 0, yaw)
+    const end = seen(floor, 0.27, 0.14, 0, yaw)
+    capsule(ctx, x, y, 0.015 * m + grow, end.x, end.y, 0.015 * end.m + grow)
     fill(ctx, grow ? water : colour)
   }
+  frame(gap)
+  frame(0)
+  ctx.beginPath()
+  for (const [sx, sz] of corners) {
+    const { x, y } = seen(floor, sx * 0.3, top, sz * 0.18, yaw)
+    ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  piece(ctx, colour, water, gap, 0.03 * floor.r)
 }
 
 export interface Bounds {
@@ -603,13 +626,15 @@ function besideHead(body: Joints, side: Side) {
 
 /**
  * Skins a projected body with cut cloth, back to front. `water` is the bare cloth left between the pieces
- * and `gap` its width in pixels. `now` in milliseconds moves only ribbons and the kerchief.
+ * and `gap` its width in pixels. `yaw` is the
+ * camera's, for what the body does not carry with it: the stool. `now` in milliseconds moves only ribbons and the kerchief.
  */
 export function dancer(
   ctx: Canvas,
   body: Joints,
   wear: Dress,
   seated: boolean,
+  yaw: number,
   water: string,
   gap: number,
   now: number,
@@ -630,7 +655,7 @@ export function dancer(
     ribbon(ctx, x, y, -0.46 * m, 0.16 * m, 0.032 * m, 0.05 * m, now + 500)
     piece(ctx, outfit.sash, water, gap, 0)
   }
-  if (seated) stool(ctx, body, outfit.stool, water, gap)
+  if (seated) stool(ctx, body, outfit.stool, water, gap, yaw)
 
   const near = L.hand.z > R.hand.z ? 'L' : 'R',
     far = near === 'L' ? 'R' : 'L'

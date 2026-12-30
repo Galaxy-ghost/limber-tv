@@ -50,8 +50,8 @@ const infront: Readonly<Record<Hair, readonly Strip[]>> = {
   tails: [],
 }
 const cap: readonly Strip[] = [
-  [-46, -78, 38, 44, -86, 42],
-  [0, -84, 46, 20, -92, 44],
+  [-50, -72, 32, 50, -76, 34],
+  [-6, -78, 42, 30, -84, 40],
 ]
 const face: Strip = [0, -22, 70, 0, 34, 50]
 

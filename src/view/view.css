@@ -1,0 +1,113 @@
+.view {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 900;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.view canvas,
+.view video {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.view video {
+  -webkit-transform-origin: 0 0;
+  transform-origin: 0 0;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.view [data-word],
+.view [data-index],
+.view-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  white-space: pre;
+}
+
+.view-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view [data-on="choice"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: transform 0.24s ease-out;
+}
+
+.view [data-on="stop"] {
+  box-sizing: border-box;
+  text-align: center;
+  cursor: pointer;
+}
+
+.view [data-word="start"] {
+  transform-origin: 0 50%;
+  transition: transform 0.24s ease-out;
+}
+
+.view-cursor {
+  transition: transform 0.24s ease-out;
+}
+
+.view-cursor canvas {
+  position: static;
+  display: block;
+  animation: view-spin 9s linear infinite;
+}
+
+/* While a film plays nothing else is on the screen, nor painted. */
+.view.is-film {
+  background: #000;
+}
+
+.view.is-film > :not(video) {
+  visibility: hidden;
+}
+
+.view.is-film * {
+  animation: none;
+}
+
+@keyframes view-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes view-in-a {
+  from {
+    opacity: 0;
+    transform: translateY(0.18em);
+  }
+}
+
+@keyframes view-in-b {
+  from {
+    opacity: 0;
+    transform: translateY(0.18em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view * {
+    /* biome-ignore lint/complexity/noImportantStyles: it must win over the animation set on each word. */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: as above. */
+    transition: none !important;
+  }
+}
