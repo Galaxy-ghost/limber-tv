@@ -44,6 +44,7 @@ export function seat(p: Pose, out = poseBuffer()) {
     arm.to[2] = a.to[2]
     arm.elbow = a.elbow
     arm.hand = a.hand
+    arm.shrug = a.shrug
   }
   return out
 }

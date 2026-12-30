@@ -15,6 +15,8 @@ export interface Arm {
   /** Degrees the elbow swings from hanging down (0) to straight out (90). */
   elbow: number
   hand: Hand
+  /** Shoulder elevation in metres, relative to the chest. */
+  shrug?: number
 }
 
 export interface Leg {

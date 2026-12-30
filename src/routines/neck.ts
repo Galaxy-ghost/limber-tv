@@ -10,12 +10,18 @@ function both(to: Reach, elbow: number, hand: Hand = 'open') {
   return { L: { to, elbow, hand }, R: { to, elbow, hand } }
 }
 
+/** Both arms carried by shoulders raised this many metres. */
+function lifted(shrug: number, to: Reach, elbow: number) {
+  const arm = { to, elbow, hand: 'open' as const, shrug }
+  return { L: arm, R: arm }
+}
+
 const planted = { to: [0.075, 0] as const, turn: 9 }
 const base = pose(stand, { rise: -0.008, legs: { L: planted, R: planted } })
 
 // Fingertips stay on the shoulders while their angle there steers the elbow round the circle.
 const elbowsAhead = pose(base, { rise: -0.012, bend: [3, 0], arms: both([0, 0.129, 0.075], 22) })
-const elbowsUp = pose(base, { rise: -0.003, bend: [-1, 0], arms: both([-0.045, 0.165, 0.035], 104) })
+const elbowsUp = pose(base, { rise: -0.003, bend: [-1, 0], arms: lifted(0.035, [-0.045, 0.165, 0.035], 104) })
 const elbowsBack = pose(base, { rise: -0.004, bend: [-4, 0], arms: both([0.011, 0.14, -0.034], 2) })
 const elbowsDown = pose(base, { rise: -0.014, bend: [0, 0], arms: both([0.105, 0.115, -0.004], 0) })
 
@@ -32,10 +38,10 @@ const shoulderRoll: Move = {
   ]),
 }
 
-const heavy = pose(base, { rise: -0.018, bend: [2, 0], arms: both([0.2, -0.965, 0.08], 12) })
+const heavy = pose(base, { rise: -0.018, bend: [2, 0], arms: lifted(-0.012, [0.2, -0.965, 0.08], 12) })
 const shrugStart = pose(base, { rise: -0.008, arms: both([0.22, -0.9, 0.09], 32) })
-const shrugged = pose(base, { rise: 0, bend: [-2, 0], arms: both([0.24, -0.84, 0.1], 56) })
-const shrugHeld = pose(shrugged, { bend: [-3, 0], arms: both([0.25, -0.825, 0.1], 60) })
+const shrugged = pose(base, { rise: 0, bend: [-2, 0], arms: lifted(0.055, [0.22, -0.92, 0.09], 30) })
+const shrugHeld = pose(shrugged, { bend: [-3, 0], arms: lifted(0.06, [0.22, -0.92, 0.09], 30) })
 
 const shrugDrop: Move = {
   id: 'shrug-drop',
