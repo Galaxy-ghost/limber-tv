@@ -7,17 +7,17 @@ import (
 	"log"
 	"net"
 	"slices"
+	"sync/atomic"
+	"syscall"
 	"time"
 
 	"limber-up/server/internal/media"
 )
 
-// Reserve a whole film when playback starts. Startup previews may use free
-// space but must never evict a watched film.
+// Reserve a whole film for playback, but only a preview for an unwatched film.
 func (s *filmStore) room(target *film, need int64, evict bool) bool {
 	for {
 		used := need
-		var oldest *film
 		for _, f := range s.order {
 			if f == target || f.reel == nil {
 				continue
@@ -30,25 +30,42 @@ func (s *filmStore) room(target *film, need int64, evict bool) bool {
 			} else {
 				used += min(r.Size, int64(len(r.Have)-r.remaining)*chunk)
 			}
-			if len(f.readers) == 0 && (oldest == nil || r.Watched < oldest.reel.Watched) {
-				oldest = f
-			}
 		}
 		if used <= s.limit {
 			return true
 		}
-		if !evict || oldest == nil {
+		if !evict || !s.evictOldest(target) {
 			return false
 		}
-		oldest.reel.drop()
-		oldest.reel = nil
-		oldest.busy = map[int]bool{}
-		if oldest.movie == nil {
-			oldest.next = time.Time{}
-			s.publish()
-		}
-		s.notify()
 	}
+}
+
+func (s *filmStore) evictOldest(target *film) bool {
+	var oldest *film
+	for _, f := range s.order {
+		if f == target || f.reel == nil || len(f.readers) > 0 {
+			continue
+		}
+		if oldest == nil || f.reel.Watched < oldest.reel.Watched {
+			oldest = f
+		}
+	}
+	if oldest == nil {
+		return false
+	}
+	oldest.reel.drop()
+	oldest.reel = nil
+	oldest.busy = map[int]bool{}
+	if oldest.movie == nil {
+		oldest.next = time.Time{}
+		s.publish()
+	}
+	s.notify()
+	return true
+}
+
+func (s *filmStore) reclaim(f *film, err error) bool {
+	return errors.Is(err, syscall.ENOSPC) && s.evictOldest(f)
 }
 
 func (f *film) warmSize() int64 {
@@ -94,13 +111,16 @@ type mirror struct {
 }
 
 func (f *film) pickMirror(tried []int) int {
-	// Unused mirrors go first. A fast mirror takes more of the queue as it
-	// frees up, and a slow one gets a smaller share even after it finishes.
+	// A slow shared connection gains nothing from rotating healthy mirrors.
+	stick := len(tried) == 0 && !f.parallel()
 	best := 0
 	score := time.Duration(1<<63 - 1)
 	for i, m := range f.mirrors {
 		if slices.Contains(tried, i) {
 			continue
+		}
+		if stick && m.elapsed > 0 && m.retryAt.IsZero() {
+			return i
 		}
 		if !m.retryAt.IsZero() && time.Now().After(m.retryAt) {
 			m.elapsed = 0
@@ -116,12 +136,33 @@ func (f *film) pickMirror(tried []int) int {
 	return best
 }
 
+// Until a chunk arrives fast enough to share the line four ways, spend
+// the available bandwidth on one chunk at a time.
+func (f *film) parallel() bool {
+	budget := time.Duration(float64(time.Second) * float64(f.Seconds) * chunk / float64(f.movie.Size) / workers)
+	for _, m := range f.mirrors {
+		if m.elapsed > 0 && m.retryAt.IsZero() && m.elapsed < budget {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *filmStore) nextChunk() (*film, int) {
 	var chosen *film
 	index, priority := -1, 100
 	warm := true
+	busy, single := false, false
 	for _, f := range s.order {
 		if s.offline || f.movie == nil || f.reel == nil || f.reel.complete() || f.resolving {
+			continue
+		}
+		parallel := f.parallel()
+		busy = busy || len(f.busy) > 0
+		if !parallel && (len(f.readers) > 0 || len(f.busy) > 0) {
+			single = true
+		}
+		if !parallel && len(f.busy) > 0 {
 			continue
 		}
 		choose := func(i, rank int) {
@@ -152,76 +193,99 @@ func (s *filmStore) nextChunk() (*film, int) {
 			choose(i, 20)
 		}
 	}
+	if single || (chosen != nil && busy && !chosen.parallel()) {
+		return nil, -1
+	}
 	return chosen, index
 }
 
 type transfer struct {
-	mirror  int
-	data    []byte
-	elapsed time.Duration
-	err     error
+	mirror   int
+	data     []byte
+	start    time.Time
+	received atomic.Int64
+	elapsed  time.Duration
+	err      error
 }
 
-// Give a slow request a head start, then race it against another CDN.
-// Don't cancel both on a slow connection. Even stalled transfers have a fixed memory bound.
+const headStart = 1300 * time.Millisecond
+
 func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error) {
-	m := f.movie
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	m, links := f.movie, f.mirrors
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	done := make(chan transfer, len(buffers))
+	done := make(chan *transfer, len(buffers))
 	var tried []int
-	links := f.mirrors
+	pending := make(map[*transfer]bool)
+	var lastByte atomic.Int64
+	start := time.Now()
 	launch := func(buf []byte) {
 		i := f.pickMirror(tried)
 		tried = append(tried, i)
 		links[i].active++
-		data := buf[:min(chunk, m.Size-off)]
+		t := &transfer{mirror: i, data: buf[:min(chunk, m.Size-off)], start: time.Now()}
+		pending[t] = true
 		go func() {
-			start := time.Now()
-			err := m.Read(ctx, i, data, off)
-			done <- transfer{i, data, time.Since(start), err}
+			t.err = m.ReadProgress(ctx, i, t.data, off, func(n int) {
+				t.received.Add(int64(n))
+				lastByte.Store(int64(time.Since(start)))
+			})
+			t.elapsed = time.Since(t.start)
+			done <- t
 		}()
 	}
 	launch(buffers[0])
-	pending, used := 1, 1
-	timer := time.NewTimer(1300 * time.Millisecond)
+	timer := time.NewTimer(headStart)
 	defer timer.Stop()
 	var data []byte
 	var err error
-	for pending > 0 {
+	for len(pending) > 0 {
 		s.Unlock()
-		var t transfer
+		var t *transfer
 		select {
 		case t = <-done:
 		case <-timer.C:
 			s.Lock()
-			if data == nil && len(tried) < len(links) && f.movie == m {
-				if buffers[used] == nil {
-					buffers[used] = make([]byte, chunk)
-				}
-				launch(buffers[used])
-				pending++
-				used++
-				if used < len(buffers) {
-					timer.Reset(1300 * time.Millisecond)
-				}
+			if f.movie != m || ctx.Err() != nil {
+				cancel()
+				continue
 			}
+			idle := time.Since(start) - time.Duration(lastByte.Load())
+			if idle >= media.Silence {
+				err = context.DeadlineExceeded
+				cancel()
+				continue
+			}
+			if len(tried) >= len(links) || len(tried) >= len(buffers) {
+				timer.Reset(media.Silence - idle)
+				continue
+			}
+			if idle < headStart && !f.fasterMirror(pending, tried) {
+				timer.Reset(headStart - idle)
+				continue
+			}
+			slot := len(tried)
+			if buffers[slot] == nil {
+				buffers[slot] = make([]byte, chunk)
+			}
+			launch(buffers[slot])
+			timer.Reset(headStart)
 			continue
 		}
 		s.Lock()
-		pending--
+		delete(pending, t)
 		link := &links[t.mirror]
 		link.active--
-		link.elapsed = t.elapsed
-		link.retryAt = time.Time{}
-		if t.err != nil {
+		if t.err != nil && (ctx.Err() == nil || (t.received.Load() == 0 && t.elapsed >= headStart)) {
 			link.elapsed = 10 * time.Second
 			link.retryAt = time.Now().Add(30 * time.Second)
 		}
-		if data != nil || f.movie != m {
+		if ctx.Err() != nil || f.movie != m {
+			cancel()
 			continue
 		}
 		if t.err == nil {
+			link.elapsed, link.retryAt = t.elapsed, time.Time{}
 			data = t.data
 			cancel()
 			if t.mirror != tried[0] && time.Since(f.lastSwitch) > 10*time.Second {
@@ -230,18 +294,38 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 			}
 			continue
 		}
-		if !errors.Is(err, media.Expired) {
+		if errors.Is(t.err, media.Limited) || !errors.Is(err, media.Expired) {
 			err = t.err
 		}
-		if (len(tried) < len(links) || (len(links) == 1 && len(tried) == 1 && !errors.Is(err, media.Expired))) && ctx.Err() == nil {
+		if errors.Is(t.err, media.Limited) || time.Since(start)-time.Duration(lastByte.Load()) >= media.Silence {
+			cancel()
+		} else if len(pending) == 0 && len(tried) < len(links) {
 			launch(t.data)
-			pending++
+			timer.Reset(headStart)
 		}
 	}
 	if data != nil {
 		return data, nil
 	}
 	return nil, err
+}
+
+func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) bool {
+	next := f.mirrors[f.pickMirror(tried)]
+	if next.elapsed == 0 || !next.retryAt.IsZero() {
+		return false
+	}
+	for t := range pending {
+		n := t.received.Load()
+		if n == 0 {
+			return false
+		}
+		remaining := time.Since(t.start) / time.Duration(n) * time.Duration(int64(len(t.data))-n)
+		if remaining < 2*next.elapsed {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *filmStore) worker() {
@@ -276,7 +360,6 @@ func (s *filmStore) worker() {
 				f.renewed = true
 				s.resolve(context.Background(), f, f.source, len(f.Sources)-f.failed, nil)
 			} else {
-				f.retry++
 				f.failed++
 				s.advance(f, len(f.Sources)-f.failed)
 			}
