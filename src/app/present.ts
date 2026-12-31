@@ -4,8 +4,8 @@ import { sampleMove } from '../core/sample.ts'
 import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
 import { body, countIn, current, tempo } from './dance.ts'
-import { actions, chosen, focus, here, position, type State, seated } from './machine.ts'
-import type { Menu, Model, Stop } from './model.ts'
+import { actions, chosen, focus, here, type Playback, position, type State, seated } from './machine.ts'
+import type { Menu, Model, Progress, Stop } from './model.ts'
 import { type Programme, programmeId, resumeAt, title } from './programmes.ts'
 
 function posture(pose: Pose, sit: boolean) {
@@ -72,6 +72,21 @@ function menu(state: State): Menu {
   return { focus: at, choices }
 }
 
+function clock(seconds: number) {
+  const two = (n: number) => (n < 10 ? `0${n}` : String(n))
+  const all = Math.floor(seconds),
+    minutes = Math.floor(all / 60),
+    hours = Math.floor(minutes / 60)
+  const tail = two(all % 60)
+  return hours ? `${hours}:${two(minutes % 60)}:${tail}` : `${minutes}:${tail}`
+}
+
+function filmProgress(film: Playback, now: number): Progress | null {
+  const { ready, waiting, focus, barUntil, time, length } = film
+  if (!ready || (focus < 0 && !waiting && now >= barUntil)) return null
+  return { at: time, of: length, parts: 8, words: { at: clock(time), of: clock(length) } }
+}
+
 export function present(state: State, now: number): Model {
   const { screen, records } = state
   const { care } = records
@@ -100,6 +115,9 @@ export function present(state: State, now: number): Model {
       const words = copy.routines[id]
       const move = words.moves[frame.move.id]
       const next = ready ? frame.move : frame.next
+      const { cycles, beats } = frame.move
+      const through = frame.resting ? 1 : (frame.cycle * beats + frame.beatInCycle) / (cycles * beats)
+      const total = screen.routine.moves.length
       return {
         ...look,
         at: 'play',
@@ -119,8 +137,7 @@ export function present(state: State, now: number): Model {
               pose: posture(sampleMove(next, next.beats / 4), sit),
             }
           : null,
-        done: frame.index + Number(frame.resting),
-        total: screen.routine.moves.length,
+        progress: { at: frame.index + through, of: total, parts: total, words: null },
         note: now < screen.noteUntil ? ui[screen.pace] : null,
         menu: paused ? menu(state) : null,
       }
@@ -182,8 +199,7 @@ export function present(state: State, now: number): Model {
         cover: row?.kind === 'film' ? row.film.cover : undefined,
         nearby,
         note: screen.failed ? ui.unavailable : null,
-        time: 0,
-        length: 0,
+        progress: null,
         menu: menu(state),
       }
     }
@@ -199,8 +215,7 @@ export function present(state: State, now: number): Model {
         cover: screen.ready ? undefined : screen.video.cover,
         nearby: [],
         note: screen.waiting && screen.focus < 0 ? ui.fetching : null,
-        time: screen.time,
-        length: screen.length,
+        progress: filmProgress(screen, now),
         menu: screen.focus < 0 ? null : menu(state),
       }
   }
