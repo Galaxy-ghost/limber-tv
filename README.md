@@ -10,7 +10,7 @@
 
 Limber is an exercise app for older people and their TV. It opens on a square full of dancers. Left and right pick one, and OK begins. There are no cards, no pop-ups, no ads, and no account.
 
-With a network there are 93 exercise films to follow, 24 hours in all. Without one there are eight routines that the app draws itself, and each of them can also be done on a chair.
+With a network there are 102 exercise films to follow, 26 hours in all. Without one there are nine routines that the app draws itself, and each of them can also be done on a chair.
 
 <p align="center">
   <img src="docs/scenes.webp" alt="Four screens in Chinese: a tai chi move, a yangko dancer with a fan and a kerchief, the list of square dance films with a picture inside a flower, and care mode with a seated dancer next to a very large number five." width="100%">
@@ -18,27 +18,30 @@ With a network there are 93 exercise films to follow, 24 hours in all. Without o
 
 ## Online films
 
-| On the square      | Films | For example                                                                                             |
-| ------------------ | ----- | ------------------------------------------------------------------------------------------------------- |
-| Jiamusi dance      | 13    | Sets 1 to 8, the walking set, a five-minute set, and lessons                                            |
-| Tai chi            | 17    | The 24-form, 8 forms, Bafa Wubu, kung fu fan, the 32 sword, the 42-form, Yang, and Chen                 |
-| Square dance       | 19    | Drunken Butterfly, Little Apple, Treading the Waves, and workouts of half an hour to an hour            |
-| Baduanjin          | 4     | The national form with spoken cues, a mirrored one, front and back together, and a six-minute one       |
-| Yangko             | 7     | New Year songs, The Big Flowered Sedan, and a north-eastern duet                                        |
-| Walking            | 4     | Half an hour or five thousand steps to songs, indoors                                                   |
-| Health exercises   | 16    | Acupoint patting, Huichun exercises, Yijinjing, the Six Healing Sounds, Mawangdui, and finger exercises |
-| Clapping           | 2     | Clapping to songs                                                                                       |
-| Five Animals       | 3     | The national form with spoken cues, one at the Temple of Heaven, and a six-minute one                   |
-| Neck and shoulders | 3     | To a song, in 13 parts, and half an hour                                                                |
-| Chair exercise     | 5     | Little Apple on a chair, stretching, and finger exercises                                               |
+| On the square      | Films | For example                                                                                                             |
+| ------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------- |
+| Jiamusi dance      | 13    | Sets 1 to 8, the walking set, a five-minute set, and lessons                                                            |
+| Tai chi            | 17    | The 24-form, 8 forms, Bafa Wubu, kung fu fan, the 32 sword, the 42-form, Yang, and Chen                                 |
+| Square dance       | 19    | Drunken Butterfly, Little Apple, Treading the Waves, and workouts of half an hour to an hour                            |
+| Baduanjin          | 4     | The national form with spoken cues, a mirrored one, front and back together, and a six-minute one                       |
+| Yangko             | 7     | New Year songs, The Big Flowered Sedan, and a north-eastern duet                                                        |
+| Walking            | 4     | Half an hour or five thousand steps to songs, indoors                                                                   |
+| Strength           | 9     | Lessons by Tan Chengyi: stretching, foam roller, legs and core at home, rear delts, curls, presses, pulldowns, and rows |
+| Health exercises   | 16    | Acupoint patting, Huichun exercises, Yijinjing, the Six Healing Sounds, Mawangdui, and finger exercises                 |
+| Clapping           | 2     | Clapping to songs                                                                                                       |
+| Five Animals       | 3     | The national form with spoken cues, one at the Temple of Heaven, and a six-minute one                                   |
+| Neck and shoulders | 3     | To a song, in 13 parts, and half an hour                                                                                |
+| Chair exercise     | 5     | Little Apple on a chair, stretching, and finger exercises                                                               |
 
 The films are public videos from Bilibili, Tangdou, the Chinese Health Qigong Association, and the city of Shenzhen. The server fetches them, so the TV shows none of the ads and buttons of those sites.
 
+All nine strength films come from the Bilibili account of Tan Chengyi (谭成义) himself. They were filmed upright, so the TV leaves black at both sides. He is a competitive bodybuilder, and the last five films use gym equipment. Learn the movement from them, not the weight.
+
 - **Lines change by themselves.** Most films have several lines, and some have a second source. When one fails, the server takes the next and goes on from the same second.
 - **Films start quickly.** The server keeps the beginning of every film ready. A film that has been played stays on disk as a whole. All of them together take 20 GB at most. `FILMS_GB` in `.env` changes that, and the film not seen for the longest time goes first.
-- **Films work without a network.** The square then lists only films that are completely on disk, and the eight drawn routines.
+- **Films work without a network.** The square then lists only films that are completely on disk, and the nine drawn routines.
 
-## Eight drawn routines
+## Nine drawn routines
 
 A routine takes 4 to 6 minutes. Each beat opens one petal, and eight beats fill the flower.
 
@@ -52,8 +55,11 @@ A routine takes 4 to 6 minutes. Each beat opens one petal, and eight beats fill 
 | Clapping           | 10    | 4.3     | Sets published by Chinese hospitals and universities                           |
 | Neck and shoulders | 9     | 6.1     | NHS sitting exercises and an orthopaedic doctor's demonstration                |
 | Chair exercise     | 10    | 4.9     | NHS sitting exercises and chair exercise films                                 |
+| Strength           | 10    | 6.1     | Strength exercises of the NHS and the US National Institute on Aging           |
 
-The coach is drawn live and is not a video, so it can slow down or sit down without a stutter. Each move was compared with its film beat by beat. A program also checks joint angles, hand speed, and hands that pass through the body.
+The coach is drawn live and is not a video, so it can slow down or sit down without a stutter. The strength set follows printed public guides. Every move of the other eight was compared with its film beat by beat. A program also checks joint angles, hand speed, and hands that pass through the body.
+
+For the strength set, hold light dumbbells or two 500 ml bottles of water, or nothing at all. Put them down for the heel raise and hold on to a chair.
 
 Stop if anything feels wrong. Ask a doctor first if you have an injury or an illness.
 
@@ -67,6 +73,8 @@ Stop if anything feels wrong. Ask a doctor first if you have an injury or an ill
 | Back        | Closes the options                  | Pause, and once more for the square |
 
 In a film, left and right go back or forward by 15 seconds, and faster while held. Back returns to the list of films.
+
+A vine runs along the bottom of the screen. The flower on it shows how far the film has come, between the time played and the whole time. It goes away after a few seconds, and any key brings it back. In a drawn routine one more flower opens after every move.
 
 To pick another film, press down for **换一套** (Change), then up and down. The app remembers the film chosen at each dancer and where it stopped.
 
@@ -137,8 +145,8 @@ The steps for both brands come from these pages. They have not been tried on a r
 ## What I tested, and what I did not
 
 - Every screen was walked through with remote control keys in Chromium 159, in Chromium 53, and in an Android 14 emulator. Chromium 53 stands in for a TV from 2016.
-- All 111 sources of the online films were checked for playing and for their length. Line changes were tested on simulated slow, broken, and dead connections. When a line dies and the same file has another, the picture goes on. A change to another source takes about 5 seconds.
-- 78 of the 93 films have only one source. If its site deletes it, that film leaves the list.
+- All 120 sources of the online films were checked for playing and for their length. One of them, 珍惜今天 among the health exercises, fails now and then, because Tangdou sometimes sends it to an address that the server does not accept. Line changes were tested on simulated slow, broken, and dead connections. When a line dies and the same file has another, the picture goes on. A change to another source takes about 5 seconds.
+- 87 of the 102 films have only one source. If its site deletes it, that film leaves the list.
 - The image was built from scratch twice, once through the Chinese mirrors. It has not been built on ARM.
 - It has not run on a real TV. No instructor or physiotherapist has looked at the moves.
 - Speech recognition checked the words of every voice clip. Nobody has listened to all of them.
@@ -155,7 +163,7 @@ npm run dev
 
 | Folder         | Contents                                                        |
 | -------------- | --------------------------------------------------------------- |
-| `src/routines` | The moves of the eight drawn routines                           |
+| `src/routines` | The moves of the nine drawn routines                            |
 | `src/core`     | The skeleton, the seated posture, and the interpolation         |
 | `src/audio`    | The band, which plays live and keeps the beat for the app       |
 | `src/view`     | The printed cloth                                               |

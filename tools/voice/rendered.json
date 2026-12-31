@@ -324,6 +324,51 @@
     "text": "颈椎操，十三节",
     "seed": 1
   },
+  "f-strength-curl": {
+    "key": "a0c70d4c817b670d",
+    "text": "谭成义，杠铃弯举",
+    "seed": 1
+  },
+  "f-strength-extension": {
+    "key": "aab55aa37708ba9c",
+    "text": "谭成义，仰卧臂屈伸",
+    "seed": 1
+  },
+  "f-strength-legs": {
+    "key": "5d5b5da918e1bd88",
+    "text": "谭成义，居家腿腹训练",
+    "seed": 1
+  },
+  "f-strength-press": {
+    "key": "99abf5f8e0ea34fd",
+    "text": "谭成义，上斜哑铃卧推",
+    "seed": 1
+  },
+  "f-strength-pulldown": {
+    "key": "64ad4c6a0717289a",
+    "text": "谭成义，高位下拉",
+    "seed": 5
+  },
+  "f-strength-roller": {
+    "key": "d9febf52af12492d",
+    "text": "谭成义，泡沫轴放松",
+    "seed": 1
+  },
+  "f-strength-row": {
+    "key": "71820d8bc2d58bb8",
+    "text": "谭成义，坐姿绳索划船",
+    "seed": 1
+  },
+  "f-strength-shoulder": {
+    "key": "330cd6e42103e5a4",
+    "text": "谭成义，肩后束训练",
+    "seed": 1
+  },
+  "f-strength-stretch": {
+    "key": "76e8dcd6fd4fefd5",
+    "text": "谭成义，全身拉伸",
+    "seed": 1
+  },
   "f-taichi-24-back": {
     "key": "0eb07132706cdbd0",
     "text": "二十四式，背面口令",
