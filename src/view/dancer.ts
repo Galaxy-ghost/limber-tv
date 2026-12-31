@@ -581,7 +581,9 @@ export function clearFace(body: Joints) {
   }
 }
 
-function behindTrunk(body: Joints, side: Side) {
+function behindTrunk(body: Joints, side: Side, weighted: boolean) {
+  // A loaded arm on the near side swings past the flank and is never hidden by it.
+  if (weighted && body[side].shoulder.z > body.chest.z + 0.03) return false
   const limit = body.chest.z - 0.06
   return body[side].hand.z < limit && body[side].elbow.z < limit
 }
@@ -632,8 +634,10 @@ export function dancer(
   const liftedFar = seated || body[farLeg].knee.z - pelvis.z > 0.26,
     liftedNear = seated || body[nearLeg].knee.z - pelvis.z > 0.26
 
-  if (behindTrunk(body, far)) arm(ctx, body, far, wear, water, gap, now)
-  if (behindTrunk(body, near)) arm(ctx, body, near, wear, water, gap, now)
+  const farBehindTrunk = behindTrunk(body, far, outfit.dumbbells),
+    nearBehindTrunk = behindTrunk(body, near, outfit.dumbbells)
+  if (farBehindTrunk) arm(ctx, body, far, wear, water, gap, now)
+  if (nearBehindTrunk) arm(ctx, body, near, wear, water, gap, now)
   if (!liftedFar) leg(ctx, body, farLeg, wear, water, gap)
   if (!liftedNear) leg(ctx, body, nearLeg, wear, water, gap)
   trunk(ctx, body, outfit, water, gap)
@@ -641,9 +645,9 @@ export function dancer(
   if (liftedNear) leg(ctx, body, nearLeg, wear, water, gap)
   const farBehindHead = outfit.dumbbells || besideHead(body, far)
   const nearBehindHead = outfit.dumbbells || besideHead(body, near)
-  if (!behindTrunk(body, far) && farBehindHead) arm(ctx, body, far, wear, water, gap, now)
-  if (!behindTrunk(body, near) && nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
+  if (!farBehindTrunk && farBehindHead) arm(ctx, body, far, wear, water, gap, now)
+  if (!nearBehindTrunk && nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
   crown(ctx, body, wear, water, gap)
-  if (!behindTrunk(body, far) && !farBehindHead) arm(ctx, body, far, wear, water, gap, now)
-  if (!behindTrunk(body, near) && !nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
+  if (!farBehindTrunk && !farBehindHead) arm(ctx, body, far, wear, water, gap, now)
+  if (!nearBehindTrunk && !nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
 }

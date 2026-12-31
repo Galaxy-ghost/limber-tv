@@ -755,8 +755,8 @@
     "seed": 1
   },
   "m-strength-arm-extend": {
-    "key": "69263107a309f5c9",
-    "text": "手肘不动，小臂往后伸",
+    "key": "a7b1fa6a56ab5e20",
+    "text": "俯身夹肘，小臂往后伸",
     "seed": 1
   },
   "m-strength-bent-row": {
@@ -770,8 +770,8 @@
     "seed": 1
   },
   "m-strength-calf-raise": {
-    "key": "7df0bd79cf187d9b",
-    "text": "脚跟抬高，慢慢落下",
+    "key": "d12bd28b556e628b",
+    "text": "放下哑铃，扶椅抬脚跟",
     "seed": 1
   },
   "m-strength-hip-hinge": {
@@ -785,8 +785,8 @@
     "seed": 1
   },
   "m-strength-overhead-press": {
-    "key": "be70a1a161ca5076",
-    "text": "从耳朵两旁往上推",
+    "key": "2f49ef71756ab8ac",
+    "text": "耳旁往上推，推时呼气",
     "seed": 1
   },
   "m-strength-side-raise": {
@@ -795,8 +795,8 @@
     "seed": 1
   },
   "m-strength-sit-squat": {
-    "key": "ad60e22c7f7834bc",
-    "text": "往后蹲，坐着就伸腿",
+    "key": "4cd670e22d2ee8f9",
+    "text": "站着往后蹲，坐着伸直腿",
     "seed": 1
   },
   "m-strength-warm-swing": {
@@ -1067,6 +1067,11 @@
   "ui-walk": {
     "key": "6ac509c2fb8db29e",
     "text": "健步走",
+    "seed": 1
+  },
+  "ui-weights": {
+    "key": "321002cad575e06a",
+    "text": "备好两小瓶水，椅子放稳，不舒服就停。",
     "seed": 1
   }
 }

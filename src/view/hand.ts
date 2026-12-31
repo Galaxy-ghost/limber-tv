@@ -174,7 +174,8 @@ export function hand(
   weighted: boolean,
 ) {
   look(limb.hand, limb.tip, limb.thumb, limb.palm)
-  if (!weighted) return fingersOf(ctx, limb.grip, glove, water, gap)
+  // An open hand has put the weight down.
+  if (!weighted || limb.grip !== 'fist') return fingersOf(ctx, limb.grip, glove, water, gap)
 
   // The bar runs across the knuckles. Seen end-on, its two plates become one round disk.
   const { x, y, tx, ty, metre } = held

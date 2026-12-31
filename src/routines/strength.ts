@@ -181,31 +181,50 @@ const sideRaise: Move = {
 }
 
 const tucked = pose(hinged, { arms: both(grip([0.14, -0.66, 0.21], 9, inward)) })
-const back = pose(hinged, { arms: both(grip([0.15, -0.875, -0.45], 25, inward)) })
+// A point halfway along the forearm's arc keeps the elbow at the ribs.
+const halfBack = pose(hinged, { arms: both(grip([0.161, -0.897, -0.058], 8, inward)) })
+const back = pose(hinged, { arms: both(grip([0.135, -0.898, -0.415], 25, inward)) })
 const seatedTuck = pose(sittingForward, { arms: both(grip([0.32, -0.64, 0.2], 21, inward)) })
-const seatedBack = pose(sittingForward, { arms: both(grip([0.35, -0.82, -0.44], 32, inward)) })
+const seatedHalfBack = pose(sittingForward, { arms: both(grip([0.378, -0.841, -0.061], 18, inward)) })
+const seatedBack = pose(sittingForward, { arms: both(grip([0.341, -0.853, -0.393], 31, inward)) })
+function extendKeys(start: Pose, half: Pose, top: Pose): Key[] {
+  return [
+    { at: 0, pose: start, ease: 'settle' },
+    { at: 1.2, pose: half, ease: 'flow' },
+    { at: 2.25, pose: top, ease: 'flow' },
+    { at: 3, pose: top, ease: 'settle' },
+    { at: 5, pose: half, ease: 'flow' },
+    { at: 7, pose: start, ease: 'flow' },
+  ]
+}
 const extend: Move = {
   id: 'arm-extend',
   beats: 8,
   cycles: 8,
   alternate: false,
   view: 36,
-  keys: lift(tucked, back),
-  seated: lift(seatedTuck, seatedBack),
+  keys: extendKeys(tucked, halfBack, back),
+  seated: extendKeys(seatedTuck, seatedHalfBack, seatedBack),
 }
 
+// The weights are down, and the hands lie on the back of a chair.
+const onChair: Arm = { to: [0.14, -0.64, 0.62], elbow: 18, palm: [0, -1, 0], hand: 'open' }
+const holding = pose(ready, { arms: both(onChair) })
 const pointed = { pitch: 32 }
-const heels = pose(ready, { rise: 0.083, shift: [0, 0.108], legs: { L: pointed, R: pointed } })
+const heels = pose(holding, { rise: 0.083, shift: [0, 0.108], legs: { L: pointed, R: pointed } })
+const resting = pose(stand, { legs: seatedReady.legs })
 const calfRaise: Move = {
   id: 'calf-raise',
   beats: 8,
   cycles: 8,
   alternate: false,
   view: 34,
-  keys: lift(ready, heels),
-  seated: lift(seatedReady, pose(seatedReady, { legs: { L: { pitch: 80 }, R: { pitch: 80 } } })),
+  keys: lift(holding, heels),
+  seated: lift(resting, pose(resting, { legs: { L: { pitch: 80 }, R: { pitch: 80 } } })),
 }
 
+const empty: Arm = { ...low, hand: 'open' }
+const loose = pose(ready, { arms: both(empty) })
 const letGo: Move = {
   id: 'let-go',
   beats: 8,
@@ -213,10 +232,10 @@ const letGo: Move = {
   alternate: false,
   near: true,
   keys: [
-    { at: 0, pose: ready, ease: 'settle' },
-    { at: 2, pose: pose(ready, { round: 4, arms: both({ ...low, shrug: 0.055 }) }), ease: 'flow' },
-    { at: 4, pose: pose(ready, { round: -7, arms: both({ ...low, shrug: 0.025 }) }), ease: 'flow' },
-    { at: 7, pose: ready, ease: 'flow' },
+    { at: 0, pose: loose, ease: 'settle' },
+    { at: 2, pose: pose(loose, { round: 4, arms: both({ ...empty, shrug: 0.055 }) }), ease: 'flow' },
+    { at: 4, pose: pose(loose, { round: -7, arms: both({ ...empty, shrug: 0.025 }) }), ease: 'flow' },
+    { at: 7, pose: loose, ease: 'flow' },
   ],
 }
 
@@ -225,5 +244,6 @@ export const strength: Routine = {
   bpm: 100,
   posture: 'stand',
   prop: 'dumbbell',
-  moves: [warm, curl, sitSquat, press, hinge, row, sideRaise, extend, calfRaise, letGo],
+  // An upright move after every bent one rests the back.
+  moves: [warm, sitSquat, curl, hinge, press, row, sideRaise, extend, calfRaise, letGo],
 }

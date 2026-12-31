@@ -129,12 +129,19 @@ export function present(state: State, now: number): Model {
         count: ready ? Math.floor(screen.beat) + countIn + 1 : frame.count,
         beat: screen.beat - Math.floor(screen.beat),
         move: ready ? ui.ready : frame.resting ? ui.rest : (move?.name ?? words.name),
-        cue: ready ? ui.safety : frame.resting ? '' : (move?.cue ?? ''),
+        cue: ready
+          ? screen.routine.prop === 'dumbbell'
+            ? ui.weights
+            : ui.safety
+          : frame.resting
+            ? ''
+            : (move?.cue ?? ''),
         next: next
           ? {
               label: ui.next,
               name: words.moves[next.id]?.name ?? words.name,
               pose: posture(sampleMove(next, next.beats / 4), sit),
+              view: next.view ?? 0,
             }
           : null,
         progress: { at: frame.index + through, of: total, parts: total, words: null },

@@ -355,7 +355,18 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     paint(cloth, p)
     if (!made.peek || !next || moving) return
     cloth.setTransform(1, 0, 0, 1, 0, 0)
-    figure(cloth, who, next.pose, 0, made.peek.x, made.peek.y, made.peek.scale, fine, made.peek.scale, 0)
+    figure(
+      cloth,
+      who,
+      next.pose,
+      next.view,
+      made.peek.x,
+      made.peek.y,
+      made.peek.scale,
+      fine,
+      made.peek.scale,
+      0,
+    )
   }
 
   function speak(model: Model) {

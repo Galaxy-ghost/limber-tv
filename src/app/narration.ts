@@ -31,7 +31,7 @@ function remark(before: State | null, state: State): Line | Line[] | null {
   const previous = before?.screen
   const clip = (id: string, text?: string) => ({ text, url: `/voice/${id}.mp3` })
   if (screen.at === 'play' && screen.focus === -1) {
-    if (previous?.at !== 'play') return clip('ui-safety')
+    if (previous?.at !== 'play') return clip(screen.routine.prop === 'dumbbell' ? 'ui-weights' : 'ui-safety')
     const move = cue(screen, previous)
     if (move) return clip(`m-${screen.routine.id}-${move.id}`)
     if (records.care) {

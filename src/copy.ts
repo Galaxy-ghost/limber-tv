@@ -31,6 +31,8 @@ export interface UiCopy {
   normal: string
   lively: string
   safety: string
+  /** The same for a set that holds something heavy. */
+  weights: string
   done: string
   minutes: string
   more: string
@@ -81,6 +83,7 @@ export const copy: Copy = {
     normal: '不快不慢',
     lively: '轻快些',
     safety: '椅子放稳在手边，不舒服就停',
+    weights: '备好两小瓶水，椅子放稳，不舒服就停',
     done: '动了就好',
     minutes: '{n} 分钟',
     more: '再动一会',
@@ -210,13 +213,13 @@ export const copy: Copy = {
       moves: {
         'warm-swing': { name: '摆臂热身', cue: '握轻哑铃或水瓶，向旁点脚' },
         'biceps-curl': { name: '弯举', cue: '手肘贴身，弯起再慢放' },
-        'sit-squat': { name: '坐蹲', cue: '往后蹲，坐着就伸腿' },
-        'overhead-press': { name: '推举', cue: '从耳朵两旁往上推' },
+        'sit-squat': { name: '坐蹲', cue: '站着往后蹲，坐着伸直腿' },
+        'overhead-press': { name: '推举', cue: '耳旁往上推，推时呼气' },
         'hip-hinge': { name: '俯身', cue: '背挺直，从胯往前弯' },
         'bent-row': { name: '俯身划船', cue: '背挺直，两肘往后拉' },
         'side-raise': { name: '侧平举', cue: '手肘微弯，抬到肩膀高' },
-        'arm-extend': { name: '向后伸臂', cue: '手肘不动，小臂往后伸' },
-        'calf-raise': { name: '抬脚跟', cue: '脚跟抬高，慢慢落下' },
+        'arm-extend': { name: '向后伸臂', cue: '俯身夹肘，小臂往后伸' },
+        'calf-raise': { name: '抬脚跟', cue: '放下哑铃，扶椅抬脚跟' },
         'let-go': { name: '放松', cue: '肩膀往后绕，慢慢呼气' },
       },
     },

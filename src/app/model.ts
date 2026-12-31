@@ -69,7 +69,7 @@ export interface PlayModel extends Look {
   beat: number
   move: string
   cue: string
-  next: { label: string; name: string; pose: Pose } | null
+  next: { label: string; name: string; pose: Pose; view: number } | null
   progress: Progress
   /** A short answer to the last key press, such as the new pace. */
   note: string | null
