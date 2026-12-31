@@ -147,3 +147,64 @@
     0 2px 6px #000,
     0 0 12px #000;
 }
+
+.view-vine,
+.view-vine-line,
+.view-vine-line > div,
+.view-vine-time {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.view-vine {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s ease-out,
+    visibility 0.25s;
+}
+
+.view-vine.is-up,
+.view.is-film > .view-vine.is-up {
+  opacity: 1;
+  visibility: visible;
+}
+
+.view-vine canvas {
+  position: static;
+  display: block;
+}
+
+.view-vine-clip {
+  overflow: hidden;
+}
+
+.view-vine-clip,
+.view-vine-behind,
+.view-vine-rider {
+  will-change: transform;
+}
+
+.view-vine .view-vine-time {
+  left: auto;
+  line-height: 1;
+  white-space: pre;
+}
+
+.view-vine .is-elapsed {
+  color: #ffc933;
+}
+
+.view-vine-shade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 21%;
+  background: linear-gradient(rgba(36, 16, 58, 0), rgba(36, 16, 58, 0.66) 55%, rgba(36, 16, 58, 0.85));
+}

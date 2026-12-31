@@ -11,6 +11,7 @@ import { type Bounds, clearFace, dancer, dress, reachOf } from './dancer.ts'
 import { type Dye, dyeOf, leaf, pink, sky, type Vat } from './dye.ts'
 import { createPace } from './pace.ts'
 import { cottonSheet } from './screen.ts'
+import { createVine } from './vine.ts'
 import { outfits } from './wardrobe.ts'
 import { createWords } from './words.ts'
 
@@ -68,11 +69,6 @@ function wearer(model: Model): Vat {
   return model.stops[((Math.round(model.position) % n) + n) % n]?.id ?? 'jiamusi'
 }
 
-function clock(seconds: number) {
-  const s = Math.floor(seconds % 60)
-  return `${Math.floor(seconds / 60)}:${s < 10 ? '0' : ''}${s}`
-}
-
 export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   const stageNode = document.createElement('div')
   stageNode.className = 'view'
@@ -92,6 +88,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     crowd = layer(true),
     coach = layer(true)
   const words = createWords(stageNode, tap)
+  const vine = createVine(stageNode)
   const beat: Beat = createBeat()
   const pace = createPace()
 
@@ -128,7 +125,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   const box: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
   const coachWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 },
     crowdWas: Bounds = { left: 0, top: 0, right: 0, bottom: 0 }
-  const picture = { stops: [], since: -1, progress: null } as unknown as Picture
+  const picture = { stops: [], since: -1 } as unknown as Picture
   const look: BeatLook = { r: 0, lit: pink, deep: '', numerals: true }
 
   window.addEventListener('resize', () => {
@@ -330,12 +327,9 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     p.position = model.at === 'square' ? model.position : p.position
     const opening = model.at === 'done' && model.since < bloomSeconds
     const next = model.at === 'play' ? model.next : null
-    const progress = model.at === 'play' ? model.done : -1
-    const total = model.at === 'play' ? model.total : 0
-    const watched = model.at === 'cinema' && model.length ? Math.floor((model.time / model.length) * 8) : -1
     const days = model.at === 'square' ? model.days : 0
     const stops = model.at === 'square' ? model.stops : p.stops
-    const key = `${p.position} ${stops.length} ${days} ${progress}/${total} ${watched} ${next ? next.name : ''}`
+    const key = `${p.position} ${stops.length} ${days} ${next ? next.name : ''}`
     if (!moving && !spreading && !opening && key === painted) return
     painted = moving || spreading || opening ? '' : key
     p.width = width
@@ -348,7 +342,6 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     p.stops = stops
     if (model.at === 'square') p.days = model.days
     p.since = model.at === 'done' ? model.since : -1
-    p.progress = progress >= 0 ? { done: progress, total } : watched >= 0 ? { done: watched, total: 8 } : null
     const sliding =
       pace.quality < 1 && model.at === 'square' && (moving || spreading || !Number.isInteger(model.position))
     const pixels = sliding ? quick : fine
@@ -369,16 +362,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const n = square ? model.stops.length : 1
     const middle = square ? model.stops[((Math.round(model.position) % n) + n) % n] : null
     words.write('title', middle ? middle.name : play ? model.move : 'title' in model ? model.title : null)
-    words.write(
-      'cue',
-      play
-        ? model.cue
-        : model.at === 'done'
-          ? model.detail
-          : model.at === 'cinema' && model.length
-            ? `${clock(model.time)} / ${clock(model.length)}`
-            : null,
-    )
+    words.write('cue', play ? model.cue : model.at === 'done' ? model.detail : null)
     words.write('say', model.at === 'talk' ? model.say : null)
     words.write('next', play && model.next ? model.next.name : null)
     const place =
@@ -420,6 +404,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       petalKey = ''
     }
     if (!made || !scene) return
+    vine(made.vine, 'progress' in model ? model.progress : null, unit, fine)
     if (scene.phase === 'film' && model.at === 'cinema') {
       words.write('note', model.note)
       return

@@ -30,7 +30,6 @@ export interface Picture {
   stops: readonly Stop[]
   position: number
   days: number
-  progress: { done: number; total: number } | null
   /** Seconds since the finish, or -1 when nothing has been finished. */
   since: number
 }
@@ -199,28 +198,17 @@ function today(ctx: Canvas, p: Picture) {
   ctx.restore()
 }
 
-function beads(ctx: Canvas, p: Picture) {
-  const { beads: row } = p.made
-  if (!row || !p.progress) return
-  const { done, total } = p.progress
-  const step = Math.min(66, row.width / Math.max(1, total))
-  const r = Math.min(27, step * 0.46)
-  const flower = blossom(r, [pink, hot, yolk])
-  for (let i = 0; i < Math.floor(done); i++)
-    ctx.drawImage(flower, row.x + (i + 0.5) * step - flower.width / 2, row.y - flower.height / 2)
-  ctx.fillStyle = white
-  ctx.beginPath()
-  for (let i = Math.floor(done); i < total; i++)
-    dot(ctx, row.x + (i + 0.5) * step, row.y, i === done ? 13 : 7)
-  ctx.fill()
-}
-
 function night(ctx: Canvas, p: Picture) {
   const { screen, portrait } = p.made
   if (!screen) return
   const { x, y, width, height } = screen
   const floor = portrait ? y + height + 260 : p.height
-  stars(ctx, portrait ? p.width * 0.5 : x - 90, p.width, portrait ? y : p.height * 0.9)
+  stars(
+    ctx,
+    portrait ? p.width * 0.5 : x - 90,
+    p.width,
+    portrait ? y : p.height * (p.made.loaded ? 0.58 : 0.9),
+  )
   if (!portrait) beam(ctx, x, y, width, height, floor)
   cottonSheet(ctx, x, y, width, height, floor + 20, !p.made.loaded)
   if (!portrait) audience(ctx, x, width, floor, 118, p.dye)
@@ -253,5 +241,4 @@ export function paint(ctx: Canvas, p: Picture) {
   if (!p.made.screen) great(ctx, p, deep)
   if (stage.crowd > 0) beds(ctx, p)
   if (p.since >= 0) today(ctx, p)
-  beads(ctx, p)
 }

@@ -54,6 +54,19 @@ export interface Rect {
   height: number
 }
 
+/** The progress bar with its times: the middle of the stem, and the size of words and flowers. */
+export interface Vine {
+  x: number
+  y: number
+  width: number
+  size: number
+  r: number
+  /** From the stem down to the middle of the times, or 0 when they stand at its two ends. */
+  under: number
+  /** Darkens the foot of a film, whose colours nobody knows. */
+  shade: boolean
+}
+
 export type WordId =
   'title' | 'cue' | 'say' | 'label' | 'next' | 'note' | 'start' | 'days' | 'count' | 'source'
 
@@ -68,7 +81,7 @@ export interface Composition {
   row: { y: number; scale: number; first: number; step: number; seen: number; name: number; width: number }
   /** Small figure showing the next move. */
   peek: { x: number; y: number; scale: number } | null
-  beads: { x: number; y: number; width: number } | null
+  vine: Vine | null
   numerals: boolean
   /** The cotton sheet of the film night. */
   screen: Rect | null
@@ -146,7 +159,7 @@ function blank(portrait: boolean, stage: Stage): Composition {
     list: null,
     row: noRow,
     peek: null,
-    beads: null,
+    vine: null,
     numerals: false,
     screen: null,
     loaded: false,
@@ -227,14 +240,16 @@ function play(scene: Scene, w: number, h: number): Composition {
     made.list = list(90, h - 70, 660, care ? 128 : 112, care ? 72 : 62, Math.min(scene.choices, 4))
     return made
   }
+  const vine = { x: 90, y: h - 74, size: 0, under: 0, shade: false }
   if (care) {
+    made.vine = { ...vine, y: h - 62, width: 560, r: 26 }
     if (phase === 'ready') made.words.cue = beside('title', prose(text(90, 20, 'top', 72, 48, width, 3)))
     made.words.count = text(76, h - 40, 'bottom', 520, 520, 420, 1)
     made.words.note = text(90, h - 500, 'bottom', 78, 56, width, 2)
     if (!resting) return made
     made.words.count = undefined
     made.words.label = beside('next', text(90, 8, 'bottom', 60, 56, width, 1))
-    made.words.next = text(90, h - 90, 'bottom', 116, 64, width, 2)
+    made.words.next = text(90, h - 130, 'bottom', 116, 64, width, 2)
     return made
   }
   made.words.cue = beside('title', prose(text(90, 26, 'top', 52, 40, 540, 3)))
@@ -243,7 +258,7 @@ function play(scene: Scene, w: number, h: number): Composition {
   made.peek = { x: 196, y: foot, scale: resting ? 128 : 112 }
   made.words.label = beside('next', text(330, 4, 'bottom', 44, 40, 320, 1))
   made.words.next = text(330, foot + 14, 'bottom', resting ? 92 : 68, 44, resting ? 400 : 330, 2)
-  made.beads = { x: 90, y: h - 78, width: 520 }
+  made.vine = { ...vine, width: 520, r: 25 }
   return made
 }
 
@@ -332,13 +347,18 @@ function cinema(scene: Scene, w: number, h: number): Composition {
     crowd: 0,
   }
   const made = blank(false, stage)
-  made.screen = { x: w - 90 - width, y: 96, width, height }
   made.loaded = scene.length > 0
-  made.words.note = text(90, phase === 'list' ? 325 : h - 70, 'bottom', care ? 64 : 55, 42, 710, 1)
-  if (phase === 'film') return made
+  made.screen = { x: w - 90 - width, y: made.loaded ? 60 : 96, width, height }
+  made.words.note = text(90, phase === 'list' ? 325 : h - 200, 'bottom', care ? 64 : 55, 42, 710, 1)
+  if (phase === 'film') {
+    const size = care ? 108 : 76
+    made.vine = { x: 90, y: h - 96, width: w - 180, size, r: care ? 36 : 28, under: 0, shade: true }
+    return made
+  }
+  // Between the sheet and the heads of the audience.
+  if (made.loaded)
+    made.vine = { x: made.screen.x, y: 674, width, size: care ? 88 : 76, r: 24, under: 86, shade: false }
   made.words.title = text(90, 88, 'top', care ? 128 : 116, 54, 640, 2)
-  if (scene.length) made.words.cue = beside('title', text(90, 20, 'top', care ? 68 : 60, 44, 640, 1))
-  made.beads = scene.length ? { x: 90, y: 468, width: 460 } : null
   made.list = list(90, h - 70, 660, care ? 122 : 106, care ? 64 : 54, Math.min(scene.choices, care ? 4 : 5))
   if (phase === 'list' && !scene.length) {
     made.list.detail = care ? 60 : 48
@@ -414,6 +434,7 @@ function playTall(scene: Scene, w: number, h: number): Composition {
     return made
   }
   const foot = h - 170
+  made.vine = { x: 90, y: h - (care ? 64 : 76), width: 900, size: 0, r: 28, under: 0, shade: false }
   if (care) {
     if (phase === 'ready') made.words.cue = beside('title', prose(text(70, 18, 'top', 72, 56, 940, 2)))
     made.words.count = text(70, h - 40, 'bottom', 420, 420, 400, 1)
@@ -425,7 +446,6 @@ function playTall(scene: Scene, w: number, h: number): Composition {
     made.words.note = text(70, foot - 260, 'bottom', 84, 56, 940, 2)
     made.words.cue = beside('title', prose(text(70, 18, 'top', 58, 52, 940, 2)))
     made.peek = { x: 190, y: foot, scale: 118 }
-    made.beads = { x: 90, y: h - 76, width: 900 }
   }
   made.words.label = beside('next', text(350, 4, 'bottom', 60, 52, 660, 1))
   made.words.next = text(350, foot + 12, 'bottom', 96, 56, 660, 1)
@@ -494,9 +514,13 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
     940,
     1,
   )
-  if (scene.phase === 'film') return made
+  const vine = { x: 70, width: 940, size: scene.care ? 110 : 96, r: 32, under: 122, shade: false }
+  if (scene.phase === 'film') {
+    // On the black under the picture.
+    made.vine = { ...vine, y: Math.min(h - 200, h / 2 + (w * 9) / 32 + 100) }
+    return made
+  }
   made.words.title = text(70, 80, 'top', 130, 72, 940, 2)
-  if (scene.length) made.words.cue = text(70, h * 0.56, 'top', 72, 56, 940, 1)
   made.list = list(
     70,
     h - 80,
@@ -505,6 +529,7 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
     scene.care ? 74 : 64,
     Math.min(scene.choices, 5),
   )
+  if (made.loaded) made.vine = { ...vine, y: made.screen.y + made.screen.height + 88 }
   made.list.grow = 1.35
   if (scene.phase === 'list' && !scene.length) {
     made.list.detail = scene.care ? 70 : 56

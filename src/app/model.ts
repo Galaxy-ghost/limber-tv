@@ -34,6 +34,16 @@ export interface Stop {
   pose: Pose
 }
 
+/** How far a film or a routine has come. The view draws it the same way for both. */
+export interface Progress {
+  /** Seconds of a film, or moves with a fraction. `of` is 0 while the length is unknown. */
+  at: number
+  of: number
+  /** Buds on the way: the moves of a routine, or the eighths of a film. */
+  parts: number
+  words: { at: string; of: string } | null
+}
+
 export interface SquareModel extends Look {
   at: 'square'
   stops: readonly Stop[]
@@ -60,9 +70,7 @@ export interface PlayModel extends Look {
   move: string
   cue: string
   next: { label: string; name: string; pose: Pose } | null
-  /** Moves finished, and moves in all. */
-  done: number
-  total: number
+  progress: Progress
   /** A short answer to the last key press, such as the new pace. */
   note: string | null
   /** Present only while paused. */
@@ -100,9 +108,8 @@ export interface CinemaModel extends Look {
   cover?: string
   nearby: readonly string[]
   note: string | null
-  /** Seconds. */
-  time: number
-  length: number
+  /** Null while the bar is away. */
+  progress: Progress | null
   /** The film list before a film starts, the pause menu while it is stopped, null while it runs. */
   menu: Menu | null
 }
