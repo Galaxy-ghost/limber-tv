@@ -156,7 +156,7 @@ export function createVine(root: HTMLElement) {
     node.className = up ? 'view-vine is-up' : 'view-vine'
     if (!place || !progress) return
     const { words, parts, at, of } = progress
-    const next = `${Object.values(place).join()} ${unit} ${fine} ${parts} ${words ? words.of.length : 0} ${of > 0}`
+    const next = `${JSON.stringify(place)} ${unit} ${fine} ${parts} ${words ? words.of.length : 0} ${of > 0}`
     if (next !== key) {
       key = next
       arrange(place, progress, unit, fine)
