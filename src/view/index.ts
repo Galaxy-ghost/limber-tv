@@ -175,15 +175,17 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
     const full = phase === 'film'
     stageNode.className = full ? 'view is-film' : 'view'
     film.style.visibility = full || loaded ? 'visible' : 'hidden'
-    const tall = composition.portrait ? (width * 9) / 16 : height
-    film.style.width = `${width * unit}px`
+    // On the sheet as wide as a film is, however wide the screen.
+    const broad = full ? width : Math.min(width, (height * 16) / 9)
+    const tall = full && !composition.portrait ? height : (broad * 9) / 16
+    film.style.width = `${broad * unit}px`
     film.style.height = `${tall * unit}px`
     const { screen } = composition
     if (full || !screen) {
       film.style.transform = `translateY(${((height - tall) / 2) * unit}px)`
       return
     }
-    const k = (screen.width * 0.955) / width
+    const k = (screen.width * 0.955) / broad
     const x = screen.x + screen.width * 0.0225,
       y = screen.y + screen.height * 0.5 - (tall * k) / 2 + screen.height * 0.01
     film.style.transform = `translate(${x * unit}px,${y * unit}px) scale(${k})`

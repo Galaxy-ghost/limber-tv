@@ -333,8 +333,10 @@ function programme(scene: Scene, w: number, h: number): Composition {
 
 function cinema(scene: Scene, w: number, h: number): Composition {
   const { care, phase } = scene
-  const width = w - 90 - 830,
-    height = (width * 9) / 16
+  const loaded = scene.length > 0
+  // Clear of the menu, and of the heads of the audience with the vine and the times above them.
+  const height = Math.min(((w - 920) * 9) / 16, h - 517),
+    width = (height * 16) / 9
   const stage = {
     x: w - 90 - width / 2,
     y: h + 700,
@@ -347,17 +349,18 @@ function cinema(scene: Scene, w: number, h: number): Composition {
     crowd: 0,
   }
   const made = blank(false, stage)
-  made.loaded = scene.length > 0
-  made.screen = { x: w - 90 - width, y: made.loaded ? 60 : 96, width, height }
+  made.loaded = loaded
+  made.screen = { x: (830 + w - 90 - width) / 2, y: loaded ? 60 : 96, width, height }
   made.words.note = text(90, phase === 'list' ? 325 : h - 200, 'bottom', care ? 64 : 55, 42, 710, 1)
   if (phase === 'film') {
     const size = care ? 108 : 76
     made.vine = { x: 90, y: h - 96, width: w - 180, size, r: care ? 36 : 28, under: 0, shade: true }
     return made
   }
-  // Between the sheet and the heads of the audience.
-  if (made.loaded)
-    made.vine = { x: made.screen.x, y: 674, width, size: care ? 88 : 76, r: 24, under: 86, shade: false }
+  if (loaded) {
+    const y = made.screen.y + height + 52
+    made.vine = { x: made.screen.x, y, width, size: care ? 88 : 76, r: 24, under: 86, shade: false }
+  }
   made.words.title = text(90, 88, 'top', care ? 128 : 116, 54, 640, 2)
   made.list = list(90, h - 70, 660, care ? 122 : 106, care ? 64 : 54, Math.min(scene.choices, care ? 4 : 5))
   if (phase === 'list' && !scene.length) {
@@ -491,6 +494,7 @@ function doneTall(scene: Scene, w: number, h: number): Composition {
 }
 
 function cinemaTall(scene: Scene, w: number, h: number): Composition {
+  const { care, phase } = scene
   const stage = {
     x: w / 2,
     y: h + 700,
@@ -503,38 +507,35 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
     crowd: 0,
   }
   const made = blank(true, stage)
-  made.screen = { x: 90, y: 480, width: 900, height: 506 }
-  made.loaded = scene.length > 0
-  made.words.note = text(
-    70,
-    scene.phase === 'list' ? h * 0.58 : h - 70,
-    'bottom',
-    scene.care ? 77 : 64,
-    48,
-    940,
-    1,
-  )
-  const vine = { x: 70, width: 940, size: scene.care ? 110 : 96, r: 32, under: 122, shade: false }
-  if (scene.phase === 'film') {
-    // On the black under the picture.
-    made.vine = { ...vine, y: Math.min(h - 200, h / 2 + (w * 9) / 32 + 100) }
+  const note = care ? 77 : 64
+  const vine: Vine = { x: 70, y: 0, width: 940, size: care ? 110 : 96, r: 32, under: 122, shade: false }
+  if (phase === 'film') {
+    // The black over the picture is for the note, the black under it for the vine.
+    const edge = (w * 9) / 32
+    made.words.note = text(70, h / 2 - edge - 40, 'bottom', note, 48, 940, 1)
+    made.vine = { ...vine, y: Math.min(h - 200, h / 2 + edge + 100) }
     return made
   }
-  made.words.title = text(70, 80, 'top', 130, 72, 940, 2)
-  made.list = list(
-    70,
-    h - 80,
-    940,
-    Math.min(140, h * 0.064),
-    scene.care ? 74 : 64,
-    Math.min(scene.choices, 5),
-  )
-  if (made.loaded) made.vine = { ...vine, y: made.screen.y + made.screen.height + 88 }
-  made.list.grow = 1.35
-  if (scene.phase === 'list' && !scene.length) {
-    made.list.detail = scene.care ? 70 : 56
-    made.list.y -= made.list.detail * 1.25
+  const loaded = scene.length > 0
+  const rows = list(70, h - 80, 940, Math.min(140, h * 0.064), care ? 74 : 64, Math.min(scene.choices, 5))
+  rows.grow = 1.35
+  if (phase === 'list' && !loaded) {
+    rows.detail = care ? 70 : 56
+    rows.y -= rows.detail * 1.25
   }
+  // A tablet is too short for two lines of title over the sheet, or for the times under the vine.
+  const short = rows.y < 986 + (loaded ? 290 : 30)
+  const y = short ? 270 : 480
+  const height = short ? Math.min(506, rows.y - y - (loaded ? 160 : 90)) : 506
+  const width = (height * 16) / 9
+  made.loaded = loaded
+  made.screen = { x: (w - width) / 2, y, width, height }
+  made.list = rows
+  made.words.title = text(70, 80, 'top', short ? 108 : 130, short ? 56 : 72, 940, short ? 1 : 2)
+  made.words.note = text(70, phase === 'list' ? h * 0.58 : h - 70, 'bottom', note, 48, 940, 1)
+  if (loaded) made.vine = { ...vine, y: y + height + 88 }
+  if (made.vine && short)
+    made.vine = { ...made.screen, y: y + height + 75, size: care ? 80 : 72, r: 26, under: 0, shade: false }
   return made
 }
 

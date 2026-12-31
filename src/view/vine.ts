@@ -26,7 +26,8 @@ export function createVine(root: HTMLElement) {
   const elapsed = add('p', 'view-vine-time is-elapsed', node)
   const total = add('p', 'view-vine-time', node)
 
-  let key = '',
+  let where: Vine | null = null,
+    key = '',
     placed = -1,
     length = 0,
     rise = 0,
@@ -156,8 +157,9 @@ export function createVine(root: HTMLElement) {
     node.className = up ? 'view-vine is-up' : 'view-vine'
     if (!place || !progress) return
     const { words, parts, at, of } = progress
-    const next = `${JSON.stringify(place)} ${unit} ${fine} ${parts} ${words ? words.of.length : 0} ${of > 0}`
-    if (next !== key) {
+    const next = `${unit} ${fine} ${parts} ${words ? words.of.length : 0} ${of > 0}`
+    if (place !== where || next !== key) {
+      where = place
       key = next
       arrange(place, progress, unit, fine)
     }

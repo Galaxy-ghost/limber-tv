@@ -91,7 +91,7 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
 
   function play(next: Playback) {
     const token = ++attempt
-    if (!next.ready) buffering()
+    if (!next.ready || next.waiting) buffering()
     const playing = video.play()
     playing?.catch(() => {
       if (token === attempt) send({ type: 'failed' })

@@ -55,6 +55,7 @@ export interface Playback {
   /** Failures in a row, and the seconds played when the last one came. */
   failures: number
   failedAt: number
+  /** The picture has run, so its place and length are known. A change of line does not undo that. */
   ready: boolean
   waiting: boolean
   seconds: number
@@ -565,8 +566,7 @@ export function reduce(state: State, event: Event, now: number): State {
           retry: retry + 1,
           failures,
           failedAt: seconds,
-          ready: false,
-          waiting: screen.waiting || failures > 1,
+          waiting: screen.waiting || screen.ready || failures > 1,
         },
       }
     }
