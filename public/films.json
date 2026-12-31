@@ -885,6 +885,119 @@
       ]
     },
     {
+      "id": "strength",
+      "films": [
+        {
+          "id": "strength-stretch",
+          "title": "谭成义 全身拉伸",
+          "seconds": 1673,
+          "at": 836,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1EkV96nEyg"
+            }
+          ]
+        },
+        {
+          "id": "strength-roller",
+          "title": "谭成义 泡沫轴放松",
+          "seconds": 658,
+          "at": 220,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1Xs97BqEsQ"
+            }
+          ]
+        },
+        {
+          "id": "strength-legs",
+          "title": "谭成义 居家腿腹训练",
+          "seconds": 916,
+          "at": 366,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1LbcWzyE64"
+            }
+          ]
+        },
+        {
+          "id": "strength-shoulder",
+          "title": "谭成义 肩后束训练",
+          "seconds": 596,
+          "at": 417,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1FL2MBME3G"
+            }
+          ]
+        },
+        {
+          "id": "strength-curl",
+          "title": "谭成义 杠铃弯举",
+          "seconds": 176,
+          "at": 70,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1hjWgzREJn"
+            }
+          ]
+        },
+        {
+          "id": "strength-press",
+          "title": "谭成义 上斜哑铃卧推",
+          "seconds": 575,
+          "at": 287,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1TdxDzME5G"
+            }
+          ]
+        },
+        {
+          "id": "strength-extension",
+          "title": "谭成义 仰卧臂屈伸",
+          "seconds": 564,
+          "at": 323,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1hyWwzeETh"
+            }
+          ]
+        },
+        {
+          "id": "strength-pulldown",
+          "title": "谭成义 高位下拉",
+          "seconds": 567,
+          "at": 396,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1fv4izEExY"
+            }
+          ]
+        },
+        {
+          "id": "strength-row",
+          "title": "谭成义 坐姿绳索划船",
+          "seconds": 597,
+          "at": 434,
+          "sources": [
+            {
+              "site": "bilibili",
+              "id": "BV1cK1aBBEBd"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "health",
       "films": [
         {
