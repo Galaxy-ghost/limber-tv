@@ -205,6 +205,21 @@ export const copy: Copy = {
         'let-go': { name: '放松', cue: '两臂轻轻抬，落下呼气' },
       },
     },
+    strength: {
+      name: '健身',
+      moves: {
+        'warm-swing': { name: '摆臂热身', cue: '握轻哑铃或水瓶，向旁点脚' },
+        'biceps-curl': { name: '弯举', cue: '手肘贴身，弯起再慢放' },
+        'sit-squat': { name: '坐蹲', cue: '往后蹲，坐着就伸腿' },
+        'overhead-press': { name: '推举', cue: '从耳朵两旁往上推' },
+        'hip-hinge': { name: '俯身', cue: '背挺直，从胯往前弯' },
+        'bent-row': { name: '俯身划船', cue: '背挺直，两肘往后拉' },
+        'side-raise': { name: '侧平举', cue: '手肘微弯，抬到肩膀高' },
+        'arm-extend': { name: '向后伸臂', cue: '手肘不动，小臂往后伸' },
+        'calf-raise': { name: '抬脚跟', cue: '脚跟抬高，慢慢落下' },
+        'let-go': { name: '放松', cue: '肩膀往后绕，慢慢呼气' },
+      },
+    },
     chair: {
       name: '椅上操',
       moves: {

@@ -103,7 +103,8 @@ export interface Move {
   seated?: readonly Key[]
 }
 
-export type RoutineId = 'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair'
+export type RoutineId =
+  'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair' | 'strength'
 
 export type Prop = 'none' | 'fan' | 'kerchief' | 'dumbbell'
 

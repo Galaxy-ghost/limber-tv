@@ -41,6 +41,7 @@ const ring = [
   local(routines.baduanjin),
   local(routines.yangko),
   { id: 'walk', name: copy.ui.walk, set: null, dancer: dancer(routines.jiamusi, 'trunk-turn') },
+  local(routines.strength),
   { id: 'health', name: copy.ui.health, set: null, dancer: dancer(routines.clap, 'arm-pat') },
   local(routines.clap),
   local(routines.animals),

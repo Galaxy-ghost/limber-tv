@@ -28,6 +28,7 @@ const vats: Readonly<Record<Vat, Dye>> = {
   chair: { base: '#a80a24', deep: '#780417' },
   dance: { base: '#781069', deep: '#4c0744' },
   walk: { base: '#1a4fa0', deep: '#0c2f66' },
+  strength: { base: '#91374d', deep: '#5d1832' },
   health: { base: '#086051', deep: '#034035' },
   cinema: { base: '#2a2350', deep: '#17122f' },
   talk: { base: '#6a3d00', deep: '#432500' },

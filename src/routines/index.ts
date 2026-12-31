@@ -5,6 +5,7 @@ import { chair } from './chair.ts'
 import { clap } from './clap.ts'
 import { jiamusi } from './jiamusi.ts'
 import { neck } from './neck.ts'
+import { strength } from './strength.ts'
 import { taichi } from './taichi.ts'
 import { yangko } from './yangko.ts'
 
@@ -17,4 +18,5 @@ export const routines: Record<RoutineId, Routine> = {
   clap,
   neck,
   chair,
+  strength,
 }
