@@ -754,6 +754,56 @@
     "text": "两肩提起，停住，再放下",
     "seed": 1
   },
+  "m-strength-arm-extend": {
+    "key": "69263107a309f5c9",
+    "text": "手肘不动，小臂往后伸",
+    "seed": 1
+  },
+  "m-strength-bent-row": {
+    "key": "b7a16539ce3addcd",
+    "text": "背挺直，两肘往后拉",
+    "seed": 1
+  },
+  "m-strength-biceps-curl": {
+    "key": "da5980ec56e9e70c",
+    "text": "手肘贴身，弯起再慢放",
+    "seed": 1
+  },
+  "m-strength-calf-raise": {
+    "key": "7df0bd79cf187d9b",
+    "text": "脚跟抬高，慢慢落下",
+    "seed": 1
+  },
+  "m-strength-hip-hinge": {
+    "key": "cb9a2f486b07e180",
+    "text": "背挺直，从胯往前弯",
+    "seed": 1
+  },
+  "m-strength-let-go": {
+    "key": "aa210933c5bdc520",
+    "text": "肩膀往后绕，慢慢呼气",
+    "seed": 1
+  },
+  "m-strength-overhead-press": {
+    "key": "be70a1a161ca5076",
+    "text": "从耳朵两旁往上推",
+    "seed": 1
+  },
+  "m-strength-side-raise": {
+    "key": "393ca4235724bd09",
+    "text": "手肘微弯，抬到肩膀高",
+    "seed": 1
+  },
+  "m-strength-sit-squat": {
+    "key": "ad60e22c7f7834bc",
+    "text": "往后蹲，坐着就伸腿",
+    "seed": 1
+  },
+  "m-strength-warm-swing": {
+    "key": "25049863fb1ddfe9",
+    "text": "握轻哑铃或水瓶，向旁点脚",
+    "seed": 1
+  },
   "m-taichi-birds-tail": {
     "key": "d2ac6d898c625660",
     "text": "两手前撑，后带，再推两次",
@@ -862,6 +912,11 @@
   "r-neck": {
     "key": "0e80c23fc31ae157",
     "text": "肩颈操",
+    "seed": 1
+  },
+  "r-strength": {
+    "key": "0acabbce5c5a6c3b",
+    "text": "健身",
     "seed": 1
   },
   "r-taichi": {
