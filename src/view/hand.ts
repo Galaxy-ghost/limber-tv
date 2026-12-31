@@ -179,7 +179,7 @@ export function hand(
   // The bar runs across the knuckles. Seen end-on, its two plates become one round disk.
   const { x, y, tx, ty, metre } = held
   const span = Math.sqrt(tx * tx + ty * ty) / frame.unit
-  const end = 0.124 * metre * span
+  const end = 0.14 * metre * span
   const radius = 0.063 * metre
   const half = radius * (1 - 0.44 * span)
   const angle = Math.atan2(ty, tx)
@@ -188,6 +188,7 @@ export function hand(
   ctx.rotate(angle)
   ctx.beginPath()
   capsule(ctx, -end, 0, 0.021 * metre + gap, end, 0, 0.021 * metre + gap)
+  for (const dx of [-end, end]) capsule(ctx, dx, half - radius, half + gap, dx, radius - half, half + gap)
   fill(ctx, water)
   ctx.fillStyle = white
   ctx.fillRect(-end, -0.021 * metre, end * 2, 0.042 * metre)
@@ -198,9 +199,6 @@ export function hand(
   ctx.translate(x, y)
   ctx.rotate(angle)
   for (const dx of [-end, end]) {
-    ctx.beginPath()
-    capsule(ctx, dx, half - radius, half + gap, dx, radius - half, half + gap)
-    fill(ctx, water)
     ctx.beginPath()
     capsule(ctx, dx, half - radius, half, dx, radius - half, half)
     fill(ctx, sky)
