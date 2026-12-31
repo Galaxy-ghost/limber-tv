@@ -533,9 +533,10 @@ function cinemaTall(scene: Scene, w: number, h: number): Composition {
   made.list = rows
   made.words.title = text(70, 80, 'top', short ? 108 : 130, short ? 56 : 72, 940, short ? 1 : 2)
   made.words.note = text(70, phase === 'list' ? h * 0.58 : h - 70, 'bottom', note, 48, 940, 1)
-  if (loaded) made.vine = { ...vine, y: y + height + 88 }
-  if (made.vine && short)
-    made.vine = { ...made.screen, y: y + height + 75, size: care ? 80 : 72, r: 26, under: 0, shade: false }
+  if (!loaded) return made
+  made.vine = short
+    ? { ...vine, y: y + height + 75, size: care ? 80 : 72, r: 26, under: 0 }
+    : { ...vine, y: y + height + 88 }
   return made
 }
 

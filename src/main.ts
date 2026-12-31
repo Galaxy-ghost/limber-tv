@@ -150,6 +150,10 @@ function run(root: HTMLElement) {
     window.addEventListener(change, () => {
       askedAt = Number.NEGATIVE_INFINITY
     })
+  // The film page is drawn only when something changes, and a new shape is a change.
+  window.addEventListener('resize', () => {
+    dirty = true
+  })
   frame()
   const remember = flowerBook(state.records.flowers, (days) => send({ type: 'flowers', days }))
   if (stored.pending !== state.records.pending) persist(now)

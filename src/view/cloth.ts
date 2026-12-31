@@ -199,11 +199,12 @@ function today(ctx: Canvas, p: Picture) {
 }
 
 function night(ctx: Canvas, p: Picture) {
-  const { screen, portrait, list } = p.made
+  const { screen, portrait, list, vine } = p.made
   if (!screen) return
   const { x, y, width, height } = screen
-  // Held up, the poles end over the menu.
-  const floor = portrait ? Math.min(y + height + 260, (list ? list.y : p.height) - 60) : p.height
+  // Held up, the poles end over the menu, and over times that stand beside the vine.
+  const below = vine && !vine.under ? vine.y - 65 : (list ? list.y : p.height) - 60
+  const floor = portrait ? Math.min(y + height + 260, below) : p.height
   stars(
     ctx,
     portrait ? p.width * 0.5 : x - 90,
