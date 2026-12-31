@@ -83,7 +83,7 @@ export const copy: Copy = {
     normal: '不快不慢',
     lively: '轻快些',
     safety: '椅子放稳在手边，不舒服就停',
-    weights: '备好两小瓶水，椅子放稳，不舒服就停',
+    weights: '水瓶椅子放手边，不舒服就停',
     done: '动了就好',
     minutes: '{n} 分钟',
     more: '再动一会',
