@@ -27,6 +27,7 @@ export interface Outfit {
   scarf: string | null
   fan: boolean
   kerchief: boolean
+  dumbbells: boolean
   stool: string
   /** Metres: how far the jacket falls below the hips and half its width there. */
   hem: number
@@ -59,6 +60,7 @@ const plain: Outfit = {
   scarf: null,
   fan: false,
   kerchief: false,
+  dumbbells: false,
   stool: leaf,
   hem: 0.07,
   flare: 0.158,

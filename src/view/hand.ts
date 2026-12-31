@@ -1,6 +1,7 @@
 import type { Joints, Point } from '../core/body.ts'
 import type { Hand } from '../core/types.ts'
 import { type Canvas, capsule, clamp, turn } from './cut.ts'
+import { sky, white, yolk } from './dye.ts'
 import { skin } from './head.ts'
 
 /**
@@ -164,10 +165,58 @@ function look(wrist: Point, tip: Point, thumb: Point, palm: Point) {
   held.metre = m
 }
 
-export function hand(ctx: Canvas, limb: Joints['L'], glove: string | null, water: string, gap: number) {
+export function hand(
+  ctx: Canvas,
+  limb: Joints['L'],
+  glove: string | null,
+  water: string,
+  gap: number,
+  weighted: boolean,
+) {
   look(limb.hand, limb.tip, limb.thumb, limb.palm)
+  if (!weighted) return fingersOf(ctx, limb.grip, glove, water, gap)
+
+  // The bar runs across the knuckles. Seen end-on, its two plates become one round disk.
+  const { x, y, tx, ty, metre } = held
+  const span = Math.sqrt(tx * tx + ty * ty) / frame.unit
+  const end = 0.124 * metre * span
+  const radius = 0.063 * metre
+  const half = radius * (1 - 0.44 * span)
+  const angle = Math.atan2(ty, tx)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.beginPath()
+  capsule(ctx, -end, 0, 0.021 * metre + gap, end, 0, 0.021 * metre + gap)
+  fill(ctx, water)
+  ctx.fillStyle = white
+  ctx.fillRect(-end, -0.021 * metre, end * 2, 0.042 * metre)
+  ctx.restore()
+  fingersOf(ctx, 'fist', glove, water, 0)
+
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  for (const dx of [-end, end]) {
+    ctx.beginPath()
+    capsule(ctx, dx, half - radius, half + gap, dx, radius - half, half + gap)
+    fill(ctx, water)
+    ctx.beginPath()
+    capsule(ctx, dx, half - radius, half, dx, radius - half, half)
+    fill(ctx, sky)
+    ctx.beginPath()
+    capsule(ctx, dx, half - radius, half * 0.66, dx, radius - half, half * 0.66)
+    fill(ctx, '#164494')
+    ctx.beginPath()
+    ctx.arc(dx, 0, half * 0.38, 0, turn)
+    fill(ctx, yolk)
+  }
+  ctx.restore()
+}
+
+function fingersOf(ctx: Canvas, grip: Hand, glove: string | null, water: string, gap: number) {
   const { facing, unit } = frame
-  const fingers = shapes[limb.grip]
+  const fingers = shapes[grip]
   const palmUp = facing > 0
   const colour = glove || (palmUp ? palmSkin : skin)
 
@@ -183,7 +232,7 @@ export function hand(ctx: Canvas, limb: Joints['L'], glove: string | null, water
   const shown = clamp((Math.abs(facing) - 0.12) * 3)
   const thin = Math.max(1, Math.min(gap * 0.5, unit * 0.055))
   if (palmUp && shown) {
-    const closed = limb.grip === 'fist' || limb.grip === 'paw'
+    const closed = grip === 'fist' || grip === 'paw'
     if (!closed) {
       // The blush of an open palm. No back of a hand has it.
       ctx.save()
@@ -193,7 +242,7 @@ export function hand(ctx: Canvas, limb: Joints['L'], glove: string | null, water
       ctx.restore()
       fill(ctx, glove ? gloveShade : blush)
     }
-    if (limb.grip === 'paw') {
+    if (grip === 'paw') {
       ctx.beginPath()
       strip(ctx, [0.3, 0.16, 0.3], 0.09, [0.3, -0.16, 0.3], 0.09, 0)
       fill(ctx, glove ? gloveShade : crease)
@@ -215,7 +264,7 @@ export function hand(ctx: Canvas, limb: Joints['L'], glove: string | null, water
   ctx.lineWidth = unit * 0.05
   ctx.lineCap = 'round'
   ctx.beginPath()
-  const long = limb.grip === 'fist' || limb.grip === 'paw' ? 0.6 : 0.58
+  const long = grip === 'fist' || grip === 'paw' ? 0.6 : 0.58
   for (const t of [0.155, 0, -0.15]) line(ctx, [0.36, t * 0.9, 0], [long, t * 1.1, 0])
   ctx.stroke()
 }

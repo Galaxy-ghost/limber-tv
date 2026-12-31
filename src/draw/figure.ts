@@ -1,6 +1,7 @@
 import type { Joints, Point } from '../core/body.ts'
 import { seatHeight } from '../core/seat.ts'
 import type { Prop } from '../core/types.ts'
+import { hand } from '../view/hand.ts'
 
 export interface Skin {
   left: string
@@ -104,7 +105,7 @@ export function figure(ctx: Canvas, body: Joints, skin: Skin) {
   add(body.waist, inset(body.chest, body.waist, 0.38), skin.shirt, skin.torsoWidth, 0)
   add(body.L.shoulder, body.R.shoulder, skin.shirt, 1.14, -0.01)
   add(body.neck, body.head, skin.face, 0.75, -0.01)
-  add(body.head, body.head, skin.face, 1, 0.04)
+  add(body.head, body.head, skin.face, 1, skin.prop === 'dumbbell' ? Infinity : 0.04)
   for (const side of ['L', 'R'] as const) {
     const l = body[side],
       color = side === 'L' ? skin.left : skin.right
@@ -114,6 +115,10 @@ export function figure(ctx: Canvas, body: Joints, skin: Skin) {
     add(l.shoulder, l.elbow, color, skin.limbWidth, 0.015)
     add(l.elbow, l.hand, color, skin.limbWidth * 0.85, 0.025)
     const near = Math.max(0.035, (l.elbow.z - l.hand.z) * 0.5 + 0.03)
+    if (skin.prop === 'dumbbell') {
+      add(l.hand, l.hand, skin.face, 1, near)
+      continue
+    }
     const closed = l.grip === 'fist' || l.grip === 'paw'
     // Light palm, dark back: a turned hand has to be readable on a contact sheet.
     const flesh = l.palm.z > l.hand.z ? '#f6cfa6' : '#c98a55'
@@ -122,6 +127,10 @@ export function figure(ctx: Canvas, body: Joints, skin: Skin) {
   }
   parts.sort((a, b) => a.depth - b.depth)
   for (const { a, b, width, color } of parts) {
+    if (skin.prop === 'dumbbell' && (a === body.L.hand || a === body.R.hand)) {
+      hand(ctx, a === body.L.hand ? body.L : body.R, null, skin.shoe, 0.6, true)
+      continue
+    }
     if (a === body.R.hand && skin.prop !== 'none') accessory(ctx, a, skin.prop)
     if (a === body.L.hand && skin.prop === 'kerchief') accessory(ctx, a, skin.prop)
     capsule(ctx, a, b, a.r * width, b.r * width, color)

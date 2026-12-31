@@ -284,7 +284,7 @@ function arm(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
   const cx = mix(elbow.x, wrist.x, 0.74),
     cy = mix(elbow.y, wrist.y, 0.74)
   const mouth = clamp(Math.abs(depth))
-  if (away) hand(ctx, body[side], outfit.glove, water, gap)
+  if (away) hand(ctx, body[side], outfit.glove, water, gap, outfit.dumbbells)
 
   ctx.beginPath()
   capsule(ctx, shoulder.x, shoulder.y, s + gap, elbow.x, elbow.y, e + gap)
@@ -316,7 +316,7 @@ function arm(ctx: Canvas, body: Joints, side: Side, wear: Dress, water: string, 
     ctx.beginPath()
     capsule(ctx, cx, cy, f, wrist.x, wrist.y, f)
     fill(ctx, skin)
-    hand(ctx, body[side], outfit.glove, water, gap)
+    hand(ctx, body[side], outfit.glove, water, gap, outfit.dumbbells)
   }
   props(ctx, body.head, side, wear, water, gap, now)
 }
@@ -639,9 +639,11 @@ export function dancer(
   trunk(ctx, body, outfit, water, gap)
   if (liftedFar) leg(ctx, body, farLeg, wear, water, gap)
   if (liftedNear) leg(ctx, body, nearLeg, wear, water, gap)
-  if (!behindTrunk(body, far) && besideHead(body, far)) arm(ctx, body, far, wear, water, gap, now)
-  if (!behindTrunk(body, near) && besideHead(body, near)) arm(ctx, body, near, wear, water, gap, now)
+  const farBehindHead = outfit.dumbbells || besideHead(body, far)
+  const nearBehindHead = outfit.dumbbells || besideHead(body, near)
+  if (!behindTrunk(body, far) && farBehindHead) arm(ctx, body, far, wear, water, gap, now)
+  if (!behindTrunk(body, near) && nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
   crown(ctx, body, wear, water, gap)
-  if (!behindTrunk(body, far) && !besideHead(body, far)) arm(ctx, body, far, wear, water, gap, now)
-  if (!behindTrunk(body, near) && !besideHead(body, near)) arm(ctx, body, near, wear, water, gap, now)
+  if (!behindTrunk(body, far) && !farBehindHead) arm(ctx, body, far, wear, water, gap, now)
+  if (!behindTrunk(body, near) && !nearBehindHead) arm(ctx, body, near, wear, water, gap, now)
 }

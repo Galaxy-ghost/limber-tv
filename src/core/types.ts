@@ -105,7 +105,7 @@ export interface Move {
 
 export type RoutineId = 'jiamusi' | 'baduanjin' | 'taichi' | 'yangko' | 'animals' | 'clap' | 'neck' | 'chair'
 
-export type Prop = 'none' | 'fan' | 'kerchief'
+export type Prop = 'none' | 'fan' | 'kerchief' | 'dumbbell'
 
 export interface Routine {
   id: RoutineId
