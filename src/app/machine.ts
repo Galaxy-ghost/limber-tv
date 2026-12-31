@@ -62,6 +62,7 @@ export interface Playback {
   length: number
   focus: number
   seek: number
+  barUntil: number
 }
 type Screen = Square | Dance | Done | Talk | List | Playback
 
@@ -191,6 +192,7 @@ function start(state: State, item: Programme, sit?: boolean): State {
         failedAt: 0,
         ready: false,
         waiting: false,
+        barUntil: 0,
       },
     }
   }
@@ -492,13 +494,20 @@ function credit(state: State, delta: number, day: string, earned: boolean, now: 
   }
 }
 
+/** Every key and every start of the picture brings the progress bar, which then leaves by itself. */
+function showBar(state: State, now: number): State {
+  const { screen, records } = state
+  if (screen.at !== 'film') return state
+  return { ...state, screen: { ...screen, barUntil: now + (records.care ? 8000 : 4500) } }
+}
+
 export function reduce(state: State, event: Event, now: number): State {
   const { screen } = state
   switch (event.type) {
     case 'key':
-      return press({ ...state, lastInput: now }, event.key, event.held, now)
+      return showBar(press({ ...state, lastInput: now }, event.key, event.held, now), now)
     case 'tap':
-      return tap({ ...state, lastInput: now }, event.tap, now)
+      return showBar(tap({ ...state, lastInput: now }, event.tap, now), now)
     case 'tick':
       return tick(state, event.beat, event.day, now)
     case 'sleep':
@@ -537,17 +546,13 @@ export function reduce(state: State, event: Event, now: number): State {
           : state
       return { ...updated, screen: { ...screen, seconds, time: event.time, length: event.length } }
     }
-    case 'playing':
-    case 'waiting':
+    case 'playing': {
       if (screen.at !== 'film') return state
-      return {
-        ...state,
-        screen: {
-          ...screen,
-          ready: screen.ready || event.type === 'playing',
-          waiting: event.type === 'waiting',
-        },
-      }
+      const playing = { ...state, screen: { ...screen, ready: true, waiting: false } }
+      return screen.ready && !screen.waiting ? playing : showBar(playing, now)
+    }
+    case 'waiting':
+      return screen.at === 'film' ? { ...state, screen: { ...screen, waiting: true } } : state
     case 'failed': {
       if (screen.at !== 'film') return state
       const { seconds, retry } = screen
