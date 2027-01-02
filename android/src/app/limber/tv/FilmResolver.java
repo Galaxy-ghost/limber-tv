@@ -22,13 +22,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 
 final class FilmResolver {
     private static final long CACHE_TTL_MS = 90L * 60 * 1000;
-    // The page spaces its own retries. This only joins requests that arrive together.
     private static final long REFRESH_COOLDOWN_MS = 1500;
     private static final int HTML5_CALLS = 3;
     private static final String BILIBILI_API = "https://api.bilibili.com/x/";
@@ -39,10 +39,12 @@ final class FilmResolver {
     static final class Line {
         final String url;
         final String referer;
+        final String object;
         volatile long size;
         volatile boolean dead;
 
-        Line(String url, String referer, long size) {
+        Line(String url, String referer, long size, String object) {
+            this.object = object;
             this.url = url;
             this.referer = referer;
             this.size = size;
@@ -63,20 +65,24 @@ final class FilmResolver {
         }
     }
 
-    Playback playback(FilmCatalogue.Film film, int retry) {
+    Playback playback(FilmCatalogue.Film film, String session, int retry) {
         synchronized (cache) {
             Lines lines = cache.get(film.id);
             long now = SystemClock.elapsedRealtime();
-            // A seek must stay in the file that the page already plays.
-            long total = lines != null && lines.current.retry == retry ? lines.current.total : 0;
+            Playback previous = lines == null ? null : lines.current;
+            if (previous != null && !Objects.equals(previous.session, session)) previous = null;
+            boolean same = previous != null && previous.retry == retry;
             if (lines == null || lines.expired || now - lines.created >= CACHE_TTL_MS
-                || (now - lines.created >= REFRESH_COOLDOWN_MS && lines.current.retry != retry
-                    && lines.exhausted())) {
+                || (!same && lines.exhausted() && (previous == null || now - lines.created >= REFRESH_COOLDOWN_MS))) {
                 lines = new Lines(this, film.sources);
                 cache.put(film.id, lines);
             }
-            if (lines.current == null || lines.current.retry != retry) {
-                lines.current = new Playback(lines, retry, total);
+            if (!same || previous.lines != lines) {
+                lines.current = new Playback(lines, session, retry);
+                if (previous != null) {
+                    if (same) lines.current.renew(previous);
+                    else lines.current.retryAfter(previous);
+                }
             }
             return lines.current;
         }
@@ -86,29 +92,60 @@ final class FilmResolver {
     // Only a new page retry may change the rendition.
     static final class Playback {
         private final Lines lines;
+        private final String session;
         private final int retry;
-        private volatile long total;
+        private final Set<String> failedObjects = new HashSet<>();
         private volatile Line preferred;
+        private String object;
+        private String validator;
+        private long total;
         volatile boolean stopped;
 
-        Playback(Lines lines, int retry, long total) {
+        Playback(Lines lines, String session, int retry) {
             this.lines = lines;
+            this.session = session;
             this.retry = retry;
-            this.total = total;
         }
 
-        boolean matchesSize(Line line) {
-            return total <= 0 || line.size <= 0 || total == line.size;
-        }
-
-        synchronized boolean accept(Line line, long length) {
-            if ((total > 0 && total != length)
-                || (preferred != null && length <= 0 && preferred != line)) {
-                return false;
+        private void renew(Playback previous) {
+            synchronized (previous) {
+                failedObjects.addAll(previous.failedObjects);
+                total = previous.total;
+                object = previous.object;
+                validator = previous.validator;
             }
+        }
+
+        private void retryAfter(Playback previous) {
+            synchronized (previous) {
+                failedObjects.addAll(previous.failedObjects);
+                if (previous.object != null) failedObjects.add(previous.object);
+            }
+        }
+
+        synchronized boolean matches(Line line) {
+            return object == null || (object.equals(line.object)
+                && (line.size <= 0 || total == line.size));
+        }
+
+        synchronized boolean accept(Line line, long length, String tag) {
+            if (!matches(line) || (line.size > 0 && line.size != length)) return false;
+            if (object != null && (total != length || (length <= 0 && preferred != line)
+                || (validator != null && !validator.equals(tag)))) return false;
             total = length;
+            object = line.object;
+            validator = tag;
             preferred = line;
             return true;
+        }
+
+        boolean hasAlternative() {
+            synchronized (lines) {
+                for (Line candidate : lines.known) {
+                    if (!candidate.dead && !matches(candidate)) return true;
+                }
+                return false;
+            }
         }
 
         Line next(Set<Line> tried) throws IOException {
@@ -130,7 +167,8 @@ final class FilmResolver {
         boolean expired;
         FutureTask<List<Line>> pending;
         int index;
-        int biliCall;
+        int html5Lookups;
+        boolean standard;
         long cid;
 
         Lines(FilmResolver resolver, List<FilmCatalogue.Source> sources) {
@@ -156,20 +194,15 @@ final class FilmResolver {
 
             while (index < sources.size() && FilmCatalogue.SITE_URL.equals(sources.get(index).site)) {
                 String url = sources.get(index++).url;
-                if (keys.add(url)) known.add(new Line(url, null, 0));
+                if (keys.add(url)) known.add(new Line(url, null, 0, url));
             }
-            int count = known.size();
-            // An explicit retry can ask for the next unseen line. Larger counts wrap immediately.
-            if (preferred == null && play.retry == count && tried.isEmpty() && index < sources.size()) {
-                return null;
+            Line fallback = null;
+            for (Line line : known) {
+                if (line.dead || tried.contains(line) || !play.matches(line)) continue;
+                if (!play.failedObjects.contains(line.object)) return line;
+                if (fallback == null || line == preferred) fallback = line;
             }
-            for (int i = 0; i < count; i++) {
-                Line line = known.get((play.retry % count + i) % count);
-                if (line.dead || tried.contains(line)) continue;
-                if (!play.matchesSize(line)) continue;
-                return line;
-            }
-            return null;
+            return index == sources.size() ? fallback : null;
         }
 
         Line next(Playback play, Set<Line> tried) throws IOException {
@@ -177,7 +210,7 @@ final class FilmResolver {
                 FutureTask<List<Line>> lookup;
                 synchronized (this) {
                     Line line = select(play, tried);
-                    if (line != null || index == sources.size()) return line;
+                    if (line != null || index == sources.size() || play.hasAlternative()) return line;
                     if (pending == null) pending = new FutureTask<>(this::resolve);
                     lookup = pending;
                 }
@@ -195,6 +228,7 @@ final class FilmResolver {
                 }
                 synchronized (this) {
                     if (pending != lookup) continue;
+                    int before = known.size();
                     for (Line line : found) {
                         Uri uri = Uri.parse(line.url);
                         // The same Bilibili host and path can have a fresh signature on each call.
@@ -202,9 +236,13 @@ final class FilmResolver {
                             ? uri.getHost().toLowerCase(Locale.US) + uri.getEncodedPath() : line.url;
                         if (keys.add(key)) known.add(line);
                     }
-                    if (biliCall == 0 || biliCall > HTML5_CALLS) {
+                    if (cid <= 0 || standard) {
                         index++;
-                        biliCall = 0;
+                        html5Lookups = 0;
+                        standard = false;
+                        cid = 0;
+                    } else if (known.size() == before || html5Lookups >= HTML5_CALLS) {
+                        standard = true;
                     }
                     pending = null;
                 }
@@ -217,12 +255,12 @@ final class FilmResolver {
                 if (FilmCatalogue.SITE_TANGDOU.equals(source.site)) {
                     return Collections.singletonList(resolver.tangdou(source.id));
                 }
-                if (biliCall == 0) {
+                if (cid == 0) {
                     cid = resolver.bilibiliCid(source);
                     if (cid <= 0) throw new IOException("Invalid Bilibili CID");
                 }
-                boolean html5 = biliCall++ < HTML5_CALLS;
-                return resolver.bilibiliLines(source.id, cid, html5);
+                if (!standard) html5Lookups++;
+                return resolver.bilibiliLines(source.id, cid, !standard);
             } catch (IOException | JSONException e) {
                 Log.w("LimberTV", source.site + " lookup failed: " + e.getClass().getSimpleName());
                 return Collections.emptyList();
@@ -236,7 +274,7 @@ final class FilmResolver {
         if (!id.equals(data.getString("vid")) || !isHttpsHost(url, ".tangdou.com")) {
             throw new IOException("Invalid Tangdou video");
         }
-        return new Line(url, null, 0);
+        return new Line(url, null, 0, url);
     }
 
     private long bilibiliCid(FilmCatalogue.Source source) throws IOException, JSONException {
@@ -255,15 +293,21 @@ final class FilmResolver {
         String query = html5 ? "platform=html5&high_quality=1&qn=80" : "fnval=1&qn=64";
         JSONObject data = api(BILIBILI_API + "player/playurl?bvid=" + Uri.encode(id)
             + "&cid=" + cid + "&" + query);
-        JSONObject file = data.getJSONArray("durl").getJSONObject(0);
+        JSONArray files = data.getJSONArray("durl");
+        if (files.length() != 1) throw new IOException("Expected a single MP4");
+        JSONObject file = files.getJSONObject(0);
         String referer = html5 ? null : "https://www.bilibili.com/";
-        long size = file.optLong("size", 0);
+        long size = file.getLong("size");
+        if (size <= 0) throw new IOException("Missing MP4 length");
         List<Line> lines = new ArrayList<>();
         JSONArray backups = file.optJSONArray("backup_url");
         int count = backups == null ? 0 : backups.length();
         for (int i = 0; i <= count; i++) {
             String url = i == 0 ? file.optString("url") : backups.optString(i - 1);
-            if (isHttpsHost(url, ".bilivideo.com")) lines.add(new Line(url, referer, size));
+            if (isHttpsHost(url, ".bilivideo.com")) {
+                String object = id + "/" + cid + Uri.parse(url).getEncodedPath();
+                lines.add(new Line(url, referer, size, object));
+            }
         }
         return lines;
     }

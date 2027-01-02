@@ -176,7 +176,7 @@ final class AssetServer {
         int retry = parseRetry(uri.getQueryParameter("retry"));
         String rangeHeader = findHeader(request.getRequestHeaders(), "Range");
 
-        FilmResolver.Playback playback = filmResolver.playback(film, retry);
+        FilmResolver.Playback playback = filmResolver.playback(film, uri.getQueryParameter("tv"), retry);
         if (playback.stopped) return filmUnavailable();
         FilmStream stream = new FilmStream(context, playback);
         try {

@@ -57,7 +57,7 @@ final class FilmStream extends InputStream {
                     if (header != null && header.startsWith("bytes */")) {
                         candidate.size = Long.parseLong(header.substring(8).trim());
                     }
-                    if (line != null || !playback.matchesSize(candidate)) continue;
+                    if (line != null || !playback.matches(candidate)) continue;
                     line = candidate;
                     return conn;
                 }
@@ -89,16 +89,18 @@ final class FilmStream extends InputStream {
                 || (length != null && Long.parseLong(length) != last - start + 1)) {
                 throw new IOException("Wrong media range");
             }
-        } else if (status == 200) {
+        } else if (status == 200 && (range == null || "bytes=0-".equalsIgnoreCase(range.trim()))) {
             total = length == null ? -1 : Long.parseLong(length);
             last = total - 1;
         } else {
             throw new IOException("Media HTTP " + status);
         }
-        candidate.size = total;
+        String tag = conn.getHeaderField("ETag");
+        if (tag == null || tag.startsWith("W/")) tag = conn.getHeaderField("Last-Modified");
         if (line != null && (status != 206 || start != position || last != end)) return false;
         InputStream input = head ? null : conn.getInputStream();
-        if (closed || !playback.accept(candidate, total)) return false;
+        if (closed || !playback.accept(candidate, total, tag)) return false;
+        candidate.size = total;
         if (line == null) leadingSkip = start;
         line = candidate;
         body = input;
@@ -178,7 +180,7 @@ final class FilmStream extends InputStream {
                 resume();
                 return !closed;
             } catch (IOException e) {
-                if (SystemClock.elapsedRealtime() + wait >= deadline) break;
+                if (playback.hasAlternative() || SystemClock.elapsedRealtime() + wait >= deadline) break;
             }
             try {
                 if (closing.await(wait, TimeUnit.MILLISECONDS)) return false;
