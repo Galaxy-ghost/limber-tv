@@ -1,6 +1,7 @@
 package media
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -23,6 +24,7 @@ type Movie struct {
 	Moov, MoovEnd              int64
 	Front                      bool
 	object, referer, validator string
+	rotation                   *rotation
 }
 
 var lastResponse atomic.Int64
@@ -46,7 +48,7 @@ var client = http.Client{
 		cdn := strings.HasSuffix(from.Host, ".bilivideo.com") && from.Path == to.Path &&
 			(strings.HasSuffix(to.Host, ".bilivideo.com") || strings.HasSuffix(to.Host, ".yirujs.com") || strings.HasSuffix(to.Host, ".nexitech.cn"))
 		tangdou := strings.HasSuffix(from.Hostname(), ".tangdou.com") && strings.HasSuffix(from.Path, ".mp4") &&
-			(strings.HasSuffix(to.Hostname(), ".tangdou.com") || strings.HasSuffix(to.Hostname(), ".qrstuvwxyzab.com"))
+			(strings.HasSuffix(to.Hostname(), ".tangdou.com") || strings.HasSuffix(to.Hostname(), ".qrstuvwxyzab.com") || to.Host == "ctyunsw2dcdn.qnqcdn.net")
 		if tangdou {
 			r.Header.Del("Referer")
 		}
@@ -101,16 +103,16 @@ func request(ctx context.Context, link, referer, span, validator string) (*http.
 var Expired = errors.New("expired media link")
 
 func (m *Movie) Read(ctx context.Context, mirror int, p []byte, off int64) error {
-	return m.ReadProgress(ctx, mirror, p, off, nil)
+	return m.ReadProgress(ctx, m.Links[mirror], p, off, nil)
 }
 
-func (m *Movie) ReadProgress(ctx context.Context, mirror int, p []byte, off int64, progress func(int)) error {
+func (m *Movie) ReadProgress(ctx context.Context, link string, p []byte, off int64, progress func(int)) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	timer := time.AfterFunc(Silence, func() { cancel(context.DeadlineExceeded) })
 	defer timer.Stop()
 	end := off + int64(len(p)) - 1
-	res, err := request(ctx, m.Links[mirror], m.referer, fmt.Sprintf("bytes=%d-%d", off, end), m.validator)
+	res, err := request(ctx, link, m.referer, fmt.Sprintf("bytes=%d-%d", off, end), m.validator)
 	if err != nil {
 		return err
 	}
@@ -190,24 +192,7 @@ func Probe(ctx context.Context, s Source, m *Movie) (*Movie, error) {
 	}
 	ctx, stop := context.WithTimeout(ctx, Silence)
 	defer stop()
-	head := make([]byte, 4096)
-	var err error
-	for i := range m.Links {
-		timeout := Silence
-		if i+1 < len(m.Links) {
-			timeout = Silence / time.Duration(len(m.Links))
-		}
-		probe, cancel := context.WithTimeout(ctx, timeout)
-		err = m.Read(probe, i, head, 0)
-		cancel()
-		if errors.Is(err, Limited) {
-			return nil, err
-		}
-		if err == nil {
-			m.Links[0], m.Links[i] = m.Links[i], m.Links[0]
-			break
-		}
-	}
+	head, err := m.connect(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -220,6 +205,80 @@ func Probe(ctx context.Context, s Source, m *Movie) (*Movie, error) {
 		return nil, err
 	}
 	return m, nil
+}
+
+func (m *Movie) connect(ctx context.Context) ([]byte, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type answer struct {
+		mirror int
+		head   []byte
+		err    error
+	}
+	answers := make(chan answer)
+	var found chan []string
+	start, next := time.Now(), time.NewTimer(Silence)
+	defer next.Stop()
+	tried, pending := 0, 0
+	nextProbe := func() time.Duration {
+		mirrors := len(m.Links)
+		if m.CanDiscover() {
+			mirrors++
+		}
+		return time.Until(start.Add(Silence * time.Duration(tried) / time.Duration(mirrors)))
+	}
+	tryNext := func() {
+		if ctx.Err() != nil || found != nil {
+			return
+		}
+		if tried < len(m.Links) {
+			i, link := tried, m.Links[tried]
+			tried++
+			pending++
+			go func() {
+				head := make([]byte, 4096)
+				err := m.ReadProgress(ctx, link, head, 0, nil)
+				answers <- answer{i, head, err}
+			}()
+			next.Reset(nextProbe())
+		} else if m.CanDiscover() {
+			links := make(chan []string)
+			found = links
+			go func() { links <- m.Discover(ctx) }()
+		}
+	}
+	tryNext()
+	var best *answer
+	var err error
+	for pending > 0 || found != nil {
+		select {
+		case <-next.C:
+			tryNext()
+		case links := <-found:
+			found = nil
+			m.Links = append(m.Links, links...)
+			tryNext()
+		case a := <-answers:
+			pending--
+			if best != nil || errors.Is(err, Limited) {
+				continue
+			}
+			err = a.err
+			if err == nil {
+				best = &a
+			}
+			if err == nil || errors.Is(err, Limited) {
+				cancel()
+			} else {
+				tryNext()
+			}
+		}
+	}
+	if best == nil {
+		return nil, cmp.Or(err, ctx.Err())
+	}
+	m.Links[0], m.Links[best.mirror] = m.Links[best.mirror], m.Links[0]
+	return best.head, nil
 }
 
 // Skip top-level boxes by their declared size, including a large mdat before moov.

@@ -110,6 +110,53 @@ type mirror struct {
 	retryAt time.Time
 }
 
+func (f *film) addMirrors(n int) {
+	for range n {
+		f.mirrors = append(f.mirrors, new(mirror))
+	}
+}
+
+func (f *film) canFind() bool { return f.mirrorSearch != nil || f.movie.CanDiscover() }
+
+var errYield = errors.New("another film needs the site")
+
+func (s *filmStore) yieldsToForeground(f *film) bool {
+	return s.foreground > 0 && len(f.readers) == 0
+}
+
+func (s *filmStore) preemptSearchesFor(f *film) {
+	for _, other := range s.order {
+		if other.stopSearch != nil && (other == f || len(other.readers) == 0) {
+			other.stopSearch()
+		}
+	}
+}
+
+func (s *filmStore) findMirror(f *film) <-chan struct{} {
+	if f.mirrorSearch != nil {
+		return f.mirrorSearch
+	}
+	if len(f.readers) > 0 {
+		s.preemptSearchesFor(f)
+	}
+	m, done := f.movie, make(chan struct{})
+	ctx, cancel := context.WithTimeout(context.Background(), media.Silence)
+	f.mirrorSearch, f.stopSearch = done, cancel
+	go func() {
+		defer cancel()
+		found := m.Discover(ctx)
+		s.Lock()
+		defer s.Unlock()
+		defer close(done)
+		if f.movie == m {
+			m.Links = append(m.Links, found...)
+			f.addMirrors(len(found))
+			f.mirrorSearch, f.stopSearch = nil, nil
+		}
+	}()
+	return done
+}
+
 func (m *mirror) blocked() bool {
 	return time.Now().Before(m.retryAt)
 }
@@ -125,7 +172,7 @@ func (f *film) pickMirror(tried []int) int {
 		if slices.Contains(tried, i) {
 			continue
 		}
-		m := &f.mirrors[i]
+		m := f.mirrors[i]
 		cost := max(time.Millisecond, m.elapsed) * time.Duration(m.active+1)
 		if m.blocked() {
 			cost += time.Hour
@@ -182,7 +229,7 @@ func (s *filmStore) nextChunk() (*film, int) {
 		if (f.width == 1 && len(f.readers) > 0) || (f.width < workers && full) {
 			single = true
 		}
-		if full {
+		if full || s.yieldsToForeground(f) {
 			continue
 		}
 		choose := func(i, rank int) {
@@ -221,6 +268,7 @@ func (s *filmStore) nextChunk() (*film, int) {
 
 type transfer struct {
 	mirror   int
+	link     *mirror
 	data     []byte
 	start    time.Time
 	received atomic.Int64
@@ -236,7 +284,7 @@ func (t *transfer) remaining() time.Duration {
 const headStart = 1300 * time.Millisecond
 
 func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error) {
-	m, links := f.movie, f.mirrors
+	m := f.movie
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan *transfer, len(buffers))
@@ -245,13 +293,21 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 	var lastByte atomic.Int64
 	start := time.Now()
 	together := len(f.busy)
-	launch := func(i int, buf []byte) {
+	launch := func(i int) {
+		slot := 0
+		if len(pending) > 0 {
+			slot = len(tried)
+		}
+		if buffers[slot] == nil {
+			buffers[slot] = make([]byte, chunk)
+		}
 		tried = append(tried, i)
-		links[i].active++
-		t := &transfer{mirror: i, data: buf[:min(chunk, m.Size-off)], start: time.Now()}
+		link := m.Links[i]
+		t := &transfer{mirror: i, link: f.mirrors[i], data: buffers[slot][:min(chunk, m.Size-off)], start: time.Now()}
+		t.link.active++
 		pending[t] = true
 		go func() {
-			t.err = m.ReadProgress(ctx, i, t.data, off, func(n int) {
+			t.err = m.ReadProgress(ctx, link, t.data, off, func(n int) {
 				t.received.Add(int64(n))
 				lastByte.Store(int64(time.Since(start)))
 			})
@@ -259,16 +315,44 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 			done <- t
 		}()
 	}
-	launch(f.pickMirror(nil), buffers[0])
+	launch(f.pickMirror(nil))
 	timer := time.NewTimer(headStart)
 	defer timer.Stop()
 	var data []byte
 	var err error
-	for len(pending) > 0 {
+	var found <-chan struct{}
+	search := func() {
+		if f.resolving || s.yieldsToForeground(f) {
+			err = errYield
+			cancel()
+			return
+		}
+		found = s.findMirror(f)
+	}
+	tryNextMirror := func() {
+		if len(tried) >= len(f.mirrors) && f.canFind() {
+			search()
+		} else if len(tried) < len(f.mirrors) || (len(f.mirrors) == 1 && len(tried) == 1 && !errors.Is(err, media.Expired)) {
+			launch(f.pickMirror(tried))
+			timer.Reset(headStart)
+		}
+	}
+	for len(pending) > 0 || (found != nil && ctx.Err() == nil) {
 		s.Unlock()
 		var t *transfer
 		select {
 		case t = <-done:
+		case <-found:
+			s.Lock()
+			found = nil
+			if f.movie != m || ctx.Err() != nil {
+				cancel()
+			} else if len(pending) == 0 {
+				tryNextMirror()
+			} else {
+				timer.Reset(0)
+			}
+			continue
 		case <-timer.C:
 			s.Lock()
 			if f.movie != m || ctx.Err() != nil {
@@ -277,32 +361,40 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 			}
 			idle := time.Since(start) - time.Duration(lastByte.Load())
 			if idle >= media.Silence {
-				err = context.DeadlineExceeded
+				if !errors.Is(err, media.Expired) {
+					err = context.DeadlineExceeded
+				}
 				cancel()
 				continue
 			}
-			if len(tried) >= len(links) || len(tried) >= len(buffers) {
+			next := -1
+			discover := len(tried) >= len(f.mirrors) && f.canFind()
+			if len(tried) < len(f.mirrors) {
+				next = f.pickMirror(tried)
+			}
+			if len(tried) >= len(buffers) || (next < 0 && !discover) {
 				timer.Reset(media.Silence - idle)
 				continue
 			}
-			next := f.pickMirror(tried)
 			if idle < headStart {
-				if next = f.fasterMirror(pending, tried); next < 0 {
+				next, discover = f.fasterMirror(pending, tried)
+				if next < 0 && !discover {
 					timer.Reset(headStart - idle)
 					continue
 				}
 			}
-			slot := len(tried)
-			if buffers[slot] == nil {
-				buffers[slot] = make([]byte, chunk)
+			if discover {
+				search()
+				timer.Reset(media.Silence - idle)
+				continue
 			}
-			launch(next, buffers[slot])
+			launch(next)
 			timer.Reset(headStart)
 			continue
 		}
 		s.Lock()
 		delete(pending, t)
-		link := &links[t.mirror]
+		link := t.link
 		link.active--
 		if t.err != nil && (ctx.Err() == nil || (t.received.Load() == 0 && t.elapsed >= headStart)) {
 			link.elapsed = 0
@@ -331,9 +423,8 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 		}
 		if errors.Is(t.err, media.Limited) || time.Since(start)-time.Duration(lastByte.Load()) >= media.Silence {
 			cancel()
-		} else if len(pending) == 0 && (len(tried) < len(links) || (len(links) == 1 && len(tried) == 1 && !errors.Is(err, media.Expired))) {
-			launch(f.pickMirror(tried), t.data)
-			timer.Reset(headStart)
+		} else if len(pending) == 0 {
+			tryNextMirror()
 		}
 	}
 	if data != nil {
@@ -344,17 +435,17 @@ func (s *filmStore) fetch(f *film, off int64, buffers *[3][]byte) ([]byte, error
 
 // An unknown mirror is worth a try beside one that crawls at less than half
 // the speed of the film.
-func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) int {
+func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) (index int, discover bool) {
 	left := time.Duration(1<<63 - 1)
 	for t := range pending {
 		if t.received.Load() == 0 {
-			return -1
+			return -1, false
 		}
 		left = min(left, t.remaining())
 	}
 	best, unknown := -1, -1
 	for i := range f.mirrors {
-		m := &f.mirrors[i]
+		m := f.mirrors[i]
 		if slices.Contains(tried, i) || m.blocked() {
 			continue
 		}
@@ -365,18 +456,19 @@ func (f *film) fasterMirror(pending map[*transfer]bool, tried []int) int {
 		}
 	}
 	if best < 0 && len(pending) == 1 && left > 2*f.playTime() {
-		return unknown
+		return unknown, unknown < 0 && f.canFind()
 	}
-	return best
+	return best, false
 }
 
-func (s *filmStore) worker() {
+func (s *filmStore) worker(ctx context.Context) {
 	buffers := [3][]byte{make([]byte, chunk)}
 	s.Lock()
-	for {
+	defer s.Unlock()
+	for ctx.Err() == nil {
 		f, i := s.nextChunk()
 		if f == nil {
-			s.wait(context.Background())
+			s.wait(ctx)
 			continue
 		}
 		m, r := f.movie, f.reel
@@ -391,7 +483,7 @@ func (s *filmStore) worker() {
 			if err = s.persist(f, i, data); err != nil {
 				s.diskError(f, err)
 			}
-		} else if !f.resolving {
+		} else if !f.resolving && !errors.Is(err, errYield) {
 			var networkError net.Error
 			last := f.failed+1 >= len(f.Sources) && m.Alternative == nil
 			if errors.Is(err, media.Limited) || (last && errors.As(err, &networkError)) {

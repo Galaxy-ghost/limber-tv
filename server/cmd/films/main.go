@@ -57,6 +57,9 @@ func main() {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 		m, err := media.Open(ctx, src)
+		for err == nil && m.CanDiscover() {
+			m.Links = append(m.Links, m.Discover(ctx)...)
+		}
 		cancel()
 		if err != nil {
 			enc.Encode(map[string]string{"error": err.Error()})

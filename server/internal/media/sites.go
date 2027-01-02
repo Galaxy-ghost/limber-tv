@@ -9,8 +9,8 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -31,23 +31,40 @@ var sites = map[string]func(context.Context, Source) (*Movie, error){
 
 var Limited = errors.New("site rate limit")
 
-var biliGate struct {
-	sync.Mutex
+type siteGate struct {
+	turn  chan struct{}
 	next  time.Time
 	until time.Time
 	delay time.Duration
 }
 
+var biliGate = siteGate{turn: make(chan struct{}, 1)}
+
+func (g *siteGate) acquire(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case g.turn <- struct{}{}:
+		return nil
+	}
+}
+
+func (g *siteGate) release() { <-g.turn }
+
 func biliAPI(ctx context.Context, query string, out any) error {
-	biliGate.Lock()
-	defer biliGate.Unlock()
+	if err := biliGate.acquire(ctx); err != nil {
+		return err
+	}
+	defer biliGate.release()
 	if time.Now().Before(biliGate.until) {
 		return Limited
 	}
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
 	case <-time.After(time.Until(biliGate.next)):
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	biliGate.next = time.Now().Add(510 * time.Millisecond)
 	res, err := request(ctx, "https://api.bilibili.com/x/"+query, "", "", "")
@@ -103,22 +120,8 @@ func bilibili(ctx context.Context, s Source) (*Movie, error) {
 		return nil, err
 	}
 
-	// A repeat signals the end of this CDN rotation. Extra requests are
-	// useful only for the HTML5 file that will actually play.
-	if html != nil && (standard == nil || html.Quality > standard.Quality || html.sameFile(standard)) {
-		for len(html.Links) < 3 {
-			extra, err := biliFile(ctx, htmlQuery)
-			if err != nil || !html.sameFile(extra) {
-				break
-			}
-			n := len(html.Links)
-			for _, link := range extra.Links {
-				html.add(link)
-			}
-			if len(html.Links) == n {
-				break
-			}
-		}
+	if html != nil && len(html.Links) < 3 {
+		html.rotation = &rotation{htmlQuery, &Movie{Links: slices.Clone(html.Links), Size: html.Size, object: html.object}}
 	}
 	if standard == nil {
 		return html, nil
@@ -131,6 +134,7 @@ func bilibili(ctx context.Context, s Source) (*Movie, error) {
 			standard.add(link)
 		}
 		standard.Quality = max(standard.Quality, html.Quality)
+		standard.rotation = html.rotation
 		return standard, nil
 	}
 	if html.Quality > standard.Quality {
@@ -138,6 +142,47 @@ func bilibili(ctx context.Context, s Source) (*Movie, error) {
 	}
 	standard.Alternative = html
 	return standard, nil
+}
+
+// Each HTML5 reply names one or more CDNs of the file, and the next reply may
+// name others.
+type rotation struct {
+	query string
+	seen  *Movie
+}
+
+func (m *Movie) CanDiscover() bool { return m.rotation != nil }
+
+// Discover asks the site for mirrors that Links lacks. Every request waits its
+// turn at the API, so call it only when the known mirrors do not suffice. The
+// caller adds the result to Links, and runs one Discover at a time. Canceling
+// ctx leaves the rotation as it was, for a later call.
+func (m *Movie) Discover(ctx context.Context) []string {
+	for m.rotation != nil {
+		seen := m.rotation.seen
+		n := len(seen.Links)
+		extra, err := biliFile(ctx, m.rotation.query)
+		if err != nil && errors.Is(ctx.Err(), context.Canceled) {
+			return nil
+		}
+		if err == nil && seen.sameFile(extra) {
+			for _, link := range extra.Links {
+				seen.add(link)
+			}
+		}
+		// A repeat signals the end of this CDN rotation.
+		if len(seen.Links) == n || len(seen.Links) >= 3 {
+			m.rotation = nil
+		}
+		known := &Movie{Links: slices.Clone(m.Links), object: m.object}
+		for _, link := range seen.Links[n:] {
+			known.add(link)
+		}
+		if found := known.Links[len(m.Links):]; len(found) > 0 {
+			return found
+		}
+	}
+	return nil
 }
 
 func (m *Movie) sameFile(other *Movie) bool {

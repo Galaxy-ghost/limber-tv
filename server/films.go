@@ -40,8 +40,10 @@ type film struct {
 	next, lastSwitch         time.Time
 	readers                  map[*playback]int
 	busy                     map[int]bool
-	mirrors                  []mirror
+	mirrors                  []*mirror
 	mirror                   int
+	mirrorSearch             chan struct{}
+	stopSearch               context.CancelFunc
 	// How many chunks may arrive together. See measure.
 	width   int
 	single  time.Duration
@@ -87,7 +89,7 @@ func newFilms(videos videoLibrary) *filmStore {
 	}
 	s.publish()
 	for range workers {
-		go s.worker()
+		go s.worker(context.Background())
 	}
 	s.active.Store(time.Now().Unix())
 	go s.monitor()
@@ -252,7 +254,6 @@ func (s *filmStore) scan() {
 					s.wait(context.Background())
 				}
 				cancel()
-				s.prefetch, s.cancel = nil, nil
 			}
 			s.Unlock()
 		}
@@ -268,13 +269,20 @@ func (s *filmStore) advance(f *film, count int) {
 	s.resolve(context.Background(), f, f.source+1, count, alternate)
 }
 
+func (s *filmStore) prioritize(f *film) {
+	s.foreground++
+	if s.prefetch == f {
+		s.prefetch, s.cancel = nil, nil
+	} else if s.prefetch != nil {
+		s.cancel()
+	}
+	s.preemptSearchesFor(f)
+}
+
 func (s *filmStore) resolve(parent context.Context, f *film, start, count int, alternate *media.Movie) {
-	background := s.prefetch == f && parent.Done() != nil
+	background := s.prefetch == f
 	if !background {
-		s.foreground++
-		if s.prefetch != nil && s.prefetch != f {
-			s.cancel()
-		}
+		s.prioritize(f)
 	}
 	f.resolving = true
 	source := f.source
@@ -320,10 +328,19 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 		defer s.Unlock()
 		defer s.notify()
 		f.resolving = false
-		if !background {
+		promoted := background && s.prefetch != f
+		if s.prefetch == f {
+			s.prefetch, s.cancel = nil, nil
+		} else {
 			s.foreground--
 		}
-		if f.reel.complete() || parent.Err() != nil {
+		if f.reel.complete() {
+			return
+		}
+		if parent.Err() != nil {
+			if promoted && !s.offline {
+				s.resolve(context.Background(), f, start, count, alternate)
+			}
 			return
 		}
 		f.lookup++
@@ -356,7 +373,8 @@ func (s *filmStore) resolve(parent context.Context, f *film, start, count int, a
 		}
 		f.source = i
 		f.busy = map[int]bool{}
-		f.mirrors = make([]mirror, len(m.Links))
+		f.mirrors, f.mirrorSearch, f.stopSearch = nil, nil, nil
+		f.addMirrors(len(m.Links))
 		f.mirror, f.width, f.single, f.crowded = 0, 1, 0, false
 		if f.reel != nil && f.reel.Tag != m.Tag {
 			f.reel.drop()
@@ -449,7 +467,9 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	// Behind a proxy or a container network every TV has the same address.
 	v := f.viewer(host+" "+r.URL.Query().Get("tv"), retry)
-	if !f.resolving && !f.reel.complete() && !s.offline {
+	if s.prefetch == f {
+		s.prioritize(f)
+	} else if !f.resolving && !f.reel.complete() && !s.offline {
 		if f.movie == nil || time.Now().After(f.expires) {
 			s.resolve(context.Background(), f, f.source, len(f.Sources), nil)
 		} else if retry > v.retry && f.reel != nil && v.tag == f.reel.Tag && v.lookup == f.lookup {
@@ -482,6 +502,9 @@ func (s *filmStore) stream(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		s.Lock()
 		delete(f.readers, p)
+		if (f.resolving || s.yieldsToForeground(f)) && f.stopSearch != nil {
+			f.stopSearch()
+		}
 		s.notify()
 		s.Unlock()
 	}()
