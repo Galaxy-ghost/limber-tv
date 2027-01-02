@@ -3,7 +3,7 @@ import { stand } from '../core/pose.ts'
 import { sampleMove } from '../core/sample.ts'
 import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
-import { body, countIn, current, tempo } from './dance.ts'
+import { countIn, current, tempo } from './dance.ts'
 import { actions, chosen, focus, here, type Playback, position, type State, seated } from './machine.ts'
 import type { Menu, Model, Progress, Stop } from './model.ts'
 import { type Programme, programmeId, resumeAt, title } from './programmes.ts'
@@ -12,20 +12,32 @@ function posture(pose: Pose, sit: boolean) {
   return sit ? seat(pose) : pose
 }
 
+function continuation(state: State, item: Programme) {
+  if (item.kind !== 'set') return ''
+  const move = state.records.moves[item.routine.id]
+  if (!move) return ''
+  const index = item.routine.moves.findIndex((m) => m.id === move)
+  return copy.ui.continueSet.replace('{n}', String(index + 1))
+}
+
 function dancers(state: State, now: number): Stop[] {
   return state.stands.map((standInfo, index) => {
-    const { id, name, dancer, items } = standInfo
-    const item = chosen(state, standInfo)
-    const sit = item.kind === 'set' && seated(state, item.routine)
-    const pose = dancer ? sampleMove(dancer.move, (now * dancer.bpm) / 60000 + index) : stand
-    const start = items.length > 1 ? title(item) : copy.ui.start
-    return { id, name, start, pose: posture(pose, sit) }
+    const { id, name, dancer, set } = standInfo
+    return {
+      id,
+      name,
+      move: dancer?.move ?? null,
+      beat: dancer ? (now * dancer.bpm) / 60000 + index : 0,
+      seated: !!set && seated(state, set) && chosen(state, standInfo).kind === 'set',
+    }
   })
 }
 
 function description(state: State, item: Programme) {
   const { ui } = copy
   if (item.kind === 'set') {
+    const resume = continuation(state, item)
+    if (resume) return resume
     const { moves, bpm } = item.routine
     const minutes = moves.reduce((n, m) => n + m.cycles * m.beats, 0) / bpm
     return `${ui.coach} ${ui.minutes.replace('{n}', String(Math.round(minutes)))}，${ui.canSit}`
@@ -91,7 +103,11 @@ export function present(state: State, now: number): Model {
   const { screen, records } = state
   const { care } = records
   const item = chosen(state)
-  const sit = item.kind === 'set' && seated(state, item.routine)
+  const programme = screen.at === 'done' ? screen.programme : item
+  const sit =
+    screen.at === 'play'
+      ? seated(state, screen.routine)
+      : programme.kind === 'set' && seated(state, programme.routine)
   const look = { care, seated: sit }
   const { ui } = copy
   switch (screen.at) {
@@ -101,6 +117,8 @@ export function present(state: State, now: number): Model {
         ...look,
         at: 'square',
         stops: dancers(state, now),
+        center: state.center,
+        start: continuation(state, item) || (here(state).items.length > 1 ? title(item) : ui.start),
         position: position(state, now),
         menu: menu(state),
         days,
@@ -109,7 +127,7 @@ export function present(state: State, now: number): Model {
     }
     case 'play': {
       const frame = current(screen)
-      const ready = screen.beat < 0
+      const ready = screen.beat < screen.firstBeat
       const paused = screen.focus >= 0
       const id = screen.routine.id
       const words = copy.routines[id]
@@ -123,10 +141,10 @@ export function present(state: State, now: number): Model {
         at: 'play',
         routine: id,
         phase: paused ? 'paused' : ready ? 'ready' : frame.resting ? 'resting' : 'moving',
-        pose: posture(body(screen, frame.pose), sit),
+        pose: posture(frame.pose, sit),
         view: frame.view,
         near: frame.near,
-        count: ready ? Math.floor(screen.beat) + countIn + 1 : frame.count,
+        count: ready ? Math.floor(screen.beat - screen.firstBeat) + countIn + 1 : frame.count,
         beat: screen.beat - Math.floor(screen.beat),
         move: ready ? ui.ready : frame.resting ? ui.rest : (move?.name ?? words.name),
         cue: ready

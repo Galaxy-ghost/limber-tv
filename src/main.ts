@@ -28,6 +28,7 @@ function run(root: HTMLElement) {
   let lastFrame = now
   let lastWall = Date.now()
   let savedAt = now
+  let cancelDiscovery: (() => void) | undefined
   let askedAt = Number.NEGATIVE_INFINITY
   let dirty = true
 
@@ -71,6 +72,7 @@ function run(root: HTMLElement) {
       if (
         records.flowers !== before.records.flowers ||
         records.pending !== before.records.pending ||
+        records.moves !== before.records.moves ||
         screen.at !== before.screen.at ||
         time - savedAt >= 5000
       )
@@ -124,7 +126,8 @@ function run(root: HTMLElement) {
       const { screen } = state
       if (screen.at === 'square' && time - askedAt > 60000) {
         askedAt = time
-        discover(send)
+        cancelDiscovery?.()
+        cancelDiscovery = discover(send)
       }
       if (checkDay) {
         day = localDay(new Date(wall))

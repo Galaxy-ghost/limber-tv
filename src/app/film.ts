@@ -2,20 +2,26 @@ import type { Event, Playback } from './machine.ts'
 import { resumeAt } from './programmes.ts'
 import { localDay } from './records.ts'
 
-// Tells TVs apart that reach the server from one address.
-const tv = Math.random().toString(36).slice(2)
+export function openingTime(film: Playback, duration: number) {
+  const { time, length, retry, seek, video } = film
+  if (!video.seconds && !retry && !seek) return resumeAt(time, duration)
+  if (time > 0 && duration <= time && !(seek && time === length)) return null
+  return time
+}
 
 export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   let current: Playback | null = null
   let attempt = 0
   let waiting = 0
-  let reopen = 0
+  let tv = ''
+  let opening = false
+  let retryTimer = 0
   let from: number | null = null
   video.controls = false
   video.playsInline = true
 
   function position() {
-    if (!current || video.readyState < 1 || video.seeking || video.error) return
+    if (!current || opening || video.readyState < 1 || video.seeking || video.error) return
     const time = video.currentTime
     const length = Number.isFinite(video.duration) ? video.duration : current.length
     const played = from === null ? 0 : Math.max(0, time - from)
@@ -30,8 +36,13 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     if (video.readyState >= 1) video.currentTime = Math.min(time, video.duration || Infinity)
   }
   video.onloadedmetadata = () => {
-    if (!current) return
-    const time = current.retry || current.seek ? current.time : resumeAt(current.time, video.duration)
+    if (!current || !opening || video.readyState < 1) return
+    const time = openingTime(current, video.duration)
+    if (time === null) {
+      send({ type: 'failed', reason: 'incompatible' })
+      return
+    }
+    opening = false
     if (time) seek(time)
     else position()
   }
@@ -49,11 +60,11 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
   }
 
   function buffering() {
-    if (waiting || reopen || !current || current.focus >= 0) return
+    if (waiting || retryTimer || !current || current.focus >= 0) return
     const patience = 20000
     waiting = window.setTimeout(() => {
       send({ type: 'waiting' })
-      waiting = window.setTimeout(() => send({ type: 'failed' }), patience - 1000)
+      waiting = window.setTimeout(() => send({ type: 'failed', reason: 'stalled' }), patience - 1000)
     }, 1000)
   }
   function clearWait() {
@@ -66,25 +77,30 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     send({ type: 'playing' })
   }
   video.onplaying = () => {
-    if (!current || video.paused || video.seeking) return
+    if (!current || opening || video.paused || video.seeking) return
     from = video.currentTime
     resumed()
   }
   video.onpause = () => {
-    if (!current || reopen || !video.paused || video.error) return
+    if (!current || opening || !video.paused || video.error) return
     position()
     from = null
     // The TV can stop a film by itself, for a call or another app.
     if (current.focus < 0 && !video.ended) send({ type: 'sleep' })
   }
   video.onended = () => {
-    if (current && video.ended) send({ type: 'ended' })
+    if (current && !opening && video.ended) send({ type: 'ended' })
+  }
+  function failed() {
+    const reason = video.error?.code === MediaError.MEDIA_ERR_DECODE ? 'incompatible' : 'unavailable'
+    send({ type: 'failed', reason })
   }
   video.onerror = () => {
-    if (current && !reopen && video.error) send({ type: 'failed' })
+    if (current && !retryTimer && video.error) failed()
   }
 
   function open(next: Playback) {
+    opening = true
     video.src = `${next.video.url}?tv=${tv}&retry=${next.retry}`
     if (next.focus < 0) play(next)
   }
@@ -94,41 +110,40 @@ export function cinema(video: HTMLVideoElement, send: (event: Event) => void) {
     if (!next.ready || next.waiting) buffering()
     const playing = video.play()
     playing?.catch(() => {
-      if (token === attempt) send({ type: 'failed' })
+      if (token === attempt) failed()
     })
   }
+
+  function reconnect() {
+    if (!retryTimer || !current || current.focus >= 0) return
+    clearTimeout(retryTimer)
+    retryTimer = 0
+    open(current)
+  }
+  window.addEventListener('online', reconnect)
 
   return (next: Playback | null) => {
     const old = current
     current = next
-    if (!next) {
-      clearTimeout(reopen)
-      reopen = 0
+    if (!next || !old || next.retry !== old.retry) {
       attempt++
       clearWait()
+      clearTimeout(retryTimer)
+      retryTimer = 0
       from = null
+      opening = !!next
+      if (!old && next) tv = Math.random().toString(36).slice(2)
+      if (next && !next.retryDelay) return open(next)
       video.pause()
       video.removeAttribute('src')
       video.load()
+      if (next) retryTimer = window.setTimeout(reconnect, next.retryDelay)
       return
     }
-    if (!old || next.retry !== old.retry) {
-      attempt++
-      clearWait()
-      from = null
-      if (next.failures < 2) return open(next)
-      reopen = window.setTimeout(
-        () => {
-          reopen = 0
-          if (current) open(current)
-        },
-        1000 * 2 ** (next.failures - 1),
-      )
-      video.removeAttribute('src')
-      video.load()
+    if (retryTimer) {
+      if (old.focus >= 0 && next.focus < 0) reconnect()
       return
     }
-    if (reopen) return
     if (next.seek !== old.seek) seek(next.time)
     const wasPlaying = old.focus < 0
     const willPlay = next.focus < 0

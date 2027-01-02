@@ -1,4 +1,5 @@
 import type { RoutineId } from '../core/types.ts'
+import { routines } from '../routines/index.ts'
 import { routineIds, type StopId, stopIds } from './programmes.ts'
 
 export const speeds = { slow: 0.8, normal: 1, lively: 1.1 }
@@ -15,6 +16,9 @@ export interface Records {
   day: string
   seconds: number
   films: Record<string, number>
+  practiceBeats: Partial<Record<RoutineId, number>>
+  watchSeconds: Record<string, number>
+  moves: Partial<Record<RoutineId, string>>
 }
 
 export function localDay(date: Date) {
@@ -31,6 +35,8 @@ export function recordDay(records: Records, day: string, earned: boolean): Recor
     day,
     pending: false,
     seconds: records.day === day ? records.seconds : 0,
+    practiceBeats: records.day === day ? records.practiceBeats : {},
+    watchSeconds: records.day === day ? records.watchSeconds : {},
     flowers: add ? [...records.flowers, day] : records.flowers,
   }
 }
@@ -43,13 +49,33 @@ export function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
+function positive(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+}
+
+function filmTimes(value: unknown) {
+  const result: Record<string, number> = {}
+  const times = fields(value)
+  for (const url of Object.keys(times)) {
+    const time = positive(times[url])
+    if (url.startsWith('/') && time) result[url] = time
+  }
+  return result
+}
+
 export function parseRecords(value: unknown): Records {
   const raw = fields(value)
   const seated: Records['seated'] = {}
   const pace: Records['pace'] = {}
-  const films: Records['films'] = {}
+  const moves: Records['moves'] = {}
+  const practiceBeats: Records['practiceBeats'] = {}
   for (const id of routineIds) {
     if (fields(raw.seated)[id] === true) seated[id] = true
+    const beats = positive(fields(raw.practiceBeats)[id])
+    if (beats) practiceBeats[id] = beats
+    const move = fields(raw.moves)[id]
+    if (typeof move === 'string' && routines[id].moves.some((m, i) => i > 0 && m.id === move))
+      moves[id] = move
     const p = fields(raw.pace)[id]
     if (p === 'slow' || p === 'lively' || p === 'normal') pace[id] = p
   }
@@ -59,22 +85,18 @@ export function parseRecords(value: unknown): Records {
     const key = saved[id]
     if (typeof key === 'string' && /^[rf]-./.test(key)) selected[id] = key
   }
-  const positions = fields(raw.films)
-  for (const url of Object.keys(positions)) {
-    const time = positions[url]
-    if (url.startsWith('/') && typeof time === 'number' && Number.isFinite(time) && time > 0)
-      films[url] = time
-  }
   return {
     care: raw.care === true,
     selected,
     last: stopIds.find((id) => raw.last === id) ?? 'jiamusi',
     seated,
     pace,
-    films,
+    films: filmTimes(raw.films),
+    watchSeconds: filmTimes(raw.watchSeconds),
+    practiceBeats,
+    moves,
     day: isFlower(raw.day) ? raw.day : '',
-    seconds:
-      typeof raw.seconds === 'number' && Number.isFinite(raw.seconds) && raw.seconds > 0 ? raw.seconds : 0,
+    seconds: positive(raw.seconds),
     pending: raw.pending === true,
     flowers: Array.isArray(raw.flowers) ? Array.from(new Set(raw.flowers.filter(isFlower))) : [],
   }

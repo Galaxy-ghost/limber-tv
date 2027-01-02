@@ -37,7 +37,7 @@ The films are public videos from Bilibili, Tangdou, the Chinese Health Qigong As
 
 All nine strength films come from the Bilibili account of Tan Chengyi (谭成义) himself. They were filmed upright, so the TV leaves black at both sides. He is a competitive bodybuilder, and the last five films use gym equipment. Learn the movement from them, not the weight.
 
-- **Lines change by themselves.** Most films have several lines, and some have a second source. When one fails, the server takes the next and goes on from the same second.
+- **Playback switches automatically.** The server starts with the available links and looks for more if one slows down or fails. Mirrors of the same file can resume the download. For a different copy, the player reopens the film at the saved time.
 - **Films start quickly.** The server keeps the beginning of every film ready. A film that has been played stays on disk as a whole. All of them together take 20 GB at most. `FILMS_GB` in `.env` changes that, and the film not seen for the longest time goes first.
 - **Films work without a network.** The square then lists only films that are completely on disk, and the nine drawn routines.
 
@@ -65,12 +65,12 @@ Stop if anything feels wrong. Ask a doctor first if you have an injury or an ill
 
 ## The remote
 
-| Key         | On the square                       | During a routine                    |
-| ----------- | ----------------------------------- | ----------------------------------- |
-| OK          | Begin                               | Pause                               |
-| Left, right | Another dancer                      | Previous move, next move            |
-| Up, down    | Down opens the options on the right | Faster, slower                      |
-| Back        | Closes the options                  | Pause, and once more for the square |
+| Key         | On the square                      | During a routine                    |
+| ----------- | ---------------------------------- | ----------------------------------- |
+| OK          | Begin                              | Pause                               |
+| Left, right | Another dancer                     | Previous move, next move            |
+| Up, down    | Down opens the menu, up moves back | Faster, slower                      |
+| Back        | Closes the options                 | Pause, and once more for the square |
 
 In a film, left and right go back or forward by 15 seconds, and faster while held. Back returns to the list of films.
 
@@ -78,9 +78,11 @@ A vine runs along the bottom of the screen. The flower on it shows how far the f
 
 To pick another film, press down for **换一套** (Change), then up and down. The app remembers the film chosen at each dancer and where it stopped.
 
-**Care mode** enlarges the words, slows the pace, replaces the small print with one very large count, and reads out every choice. It is the option **Bigger, slower** on the square, and it stays on.
+When you choose **跟着领操练** (Follow the coach) and leave after the first move, the square shows where to resume. For example, **继续第 3 节** means the third move. Press OK for an eight-beat count-in, or press down and choose **从头练** to start over. Finishing the routine clears the saved move.
 
-The app uses simplified Chinese and Mandarin voice cues. Three minutes of a film or half a routine a day opens one more flower on the square.
+Select **关怀模式** (Care mode) on the square for larger text, a large beat count and spoken feedback on choices and settings. The coach slows down and rests for eight beats between moves. Speed changes last for this session. **标准模式** (Standard mode) keeps its previous pace. Films play at their original speed.
+
+The app uses simplified Chinese and Mandarin voice cues. Practice across sessions counts toward one flower a day. Complete half of one routine or follow one exercise film for three minutes. For films shorter than six minutes, half the film is enough. Count-ins, rests and skipped sections do not count.
 
 ## Deploy with one command
 
@@ -144,8 +146,8 @@ The steps for both brands come from these pages. They have not been tried on a r
 
 ## What I tested, and what I did not
 
-- Every screen was walked through with remote control keys in Chromium 159, in Chromium 53, and in an Android 14 emulator. Chromium 53 stands in for a TV from 2016.
-- All 120 sources of the online films were checked for playing and for their length. One of them, 珍惜今天 among the health exercises, fails now and then, because Tangdou sometimes sends it to an address that the server does not accept. Line changes were tested on simulated slow, broken, and dead connections. When a line dies and the same file has another, the picture goes on. A change to another source takes about 5 seconds.
+- For 1.3, remote key tests covered choosing a session, changing settings and resuming practice in Chromium 159 and an Android 14 emulator. Earlier versions also went through every screen in Chromium 53.
+- All 120 sources were checked for playback and duration when the library was assembled. Local HTTP tests exercise slow and broken connections, expired links and the Tangdou redirect. A separate playback test checked that the player skips a replacement copy that ends before the saved time.
 - 87 of the 102 films have only one source. If its site deletes it, that film leaves the list.
 - The image was built from scratch twice, once through the Chinese mirrors. It has not been built on ARM.
 - It has not run on a real TV. No instructor or physiotherapist has looked at the moves.
@@ -175,6 +177,8 @@ npm run dev
 The films are listed in `public/films.json`. `node tools/films.mjs check` tests whether every source plays and has the right length, and `node tools/films.mjs covers` makes the covers again. Both accept the ids of single films and need ffmpeg.
 
 `node tools/sheet.mjs taichi --seated --out taichi.png` draws every beat of a routine and lists unsafe moves. The Jiamusi dance swings the arms faster, so check it with `--speed 3.9`. Run `npm run check` before you commit.
+
+With Chromium and ffmpeg installed, run `npm run test:playback` to check that playback resumes after a six-second outage and a replacement file that ends too soon. Run `npm run build`, then `go test -race ./...` in `server` to check source selection and switching. Both tests use local servers.
 
 ## License
 

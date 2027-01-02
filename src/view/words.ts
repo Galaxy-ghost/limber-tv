@@ -31,7 +31,6 @@ interface Word {
   node: HTMLElement
   text: string
   era: number
-  flip: boolean
   fitted: Fitted | null
   /** Edges in units, for a word that stands beside this one. */
   top: number
@@ -63,7 +62,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
   for (const [id, tag] of tags) {
     const node = add(tag, root)
     node.setAttribute('data-word', id)
-    words[id] = { node, text: '', era: -1, flip: false, fitted: null, top: 0, bottom: 0 }
+    words[id] = { node, text: '', era: -1, fitted: null, top: 0, bottom: 0 }
   }
   words.title.node.setAttribute('aria-live', 'polite')
   words.say.node.setAttribute('aria-live', 'polite')
@@ -86,8 +85,8 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
     lastStart = false
   let nameEra = -1,
     lastPosition = -1,
-    lastShown = false,
-    lastCount = 0
+    lastShown = false
+  let lastStops: readonly Stop[] = []
 
   // A finger never moves the browser's own focus: keys belong to the app.
   root.addEventListener('mousedown', (event) => event.preventDefault())
@@ -159,7 +158,6 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const want = (box && text) || ''
       if (word.text === want && word.era === era) return
       const { node } = word
-      const fresh = word.text !== want
       word.text = want
       word.era = era
       node.style.visibility = want ? '' : 'hidden'
@@ -187,9 +185,6 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       word.bottom = word.top + height
       node.style.top = px(word.top)
       for (const [beside] of tags) if (made?.words[beside]?.next === id) words[beside].era = -1
-      if (!fresh || id === 'count' || id === 'start' || id === 'label') return
-      word.flip = !word.flip
-      node.style.animation = `view-in-${word.flip ? 'a' : 'b'} 0.36s ease-out`
     },
 
     menu(menu, start) {
@@ -197,14 +192,16 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       const choices = (list && menu?.choices) || null
       const focus = menu ? menu.focus : -1
       const info = menu?.detail ?? ''
-      const texts = choices ? choices.map((item) => item.text).join('\n') + info : ''
+      const texts = choices
+        ? choices.map((item) => item.text).join('\n') + info + (start ? words.start.text : '')
+        : ''
       if (menuEra === era && lastFocus === focus && lastChoices === texts && lastStart === start) return
       const rearranged = menuEra !== era
       menuEra = era
       lastFocus = focus
       lastChoices = texts
       lastStart = start
-      cursor.style.transition = rearranged ? 'none' : list?.detail ? 'transform 0.12s ease-out' : ''
+      cursor.style.transition = rearranged ? 'none' : ''
       detail.textContent = info
       const extra = info && list?.detail ? list.detail * 1.25 : 0
       const startLit = start && focus < 0
@@ -225,7 +222,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
           item.node.removeAttribute('role')
           continue
         }
-        item.node.style.transition = entering ? 'none' : list.detail ? 'transform 0.12s ease-out' : ''
+        item.node.style.transition = entering ? 'none' : ''
         choice(item, choices[i]?.text ?? '', list)
         const lit = i === focus
         const gutter = list.align === 'left' ? list.size * 1.35 : list.size * 1.2
@@ -250,7 +247,11 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
     },
 
     names(stops, position, shown) {
-      const same = position === lastPosition && shown === lastShown && stops.length === lastCount
+      const same =
+        position === lastPosition &&
+        shown === lastShown &&
+        stops.length === lastStops.length &&
+        stops.every((stop, i) => stop.id === lastStops[i]?.id)
       if (!made || (nameEra === era && same)) return
       const { row: place } = made
       const at = { x: 0, y: 0, scale: 0 }
@@ -287,7 +288,7 @@ export function createWords(root: HTMLElement, tap: (tap: Tap) => void): Words {
       nameEra = era
       lastPosition = position
       lastShown = shown
-      lastCount = stops.length
+      lastStops = stops
     },
   }
 }

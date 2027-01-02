@@ -16,7 +16,10 @@ function request(url: string, body: string | null, receive: (data: unknown) => v
   } catch {
     receive(null)
   }
-  return () => xhr.abort()
+  return () => {
+    xhr.onloadend = null
+    xhr.abort()
+  }
 }
 
 function catalogue(data: unknown): Shelves | null {
@@ -52,13 +55,18 @@ function catalogue(data: unknown): Shelves | null {
 
 /** What the server offers may change while the TV stays on. A server that does not answer changes nothing. */
 export function discover(send: (event: Event) => void) {
-  request('/api/companion', null, (data) => {
+  const cancelCompanion = request('/api/companion', null, (data) => {
     if (data) send({ type: 'companion', on: fields(data).on === true })
   })
-  request('/api/films', null, (data) => {
+  const cancelFilms = request('/api/films', null, (data) => {
     const shelves = catalogue(data)
     if (shelves) send({ type: 'catalogue', shelves })
+    else if (!navigator.onLine) send({ type: 'catalogue', shelves: {} })
   })
+  return () => {
+    cancelCompanion()
+    cancelFilms()
+  }
 }
 
 export function ask(talk: Talk, records: Records, send: (event: Event) => void) {

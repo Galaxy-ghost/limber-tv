@@ -11,12 +11,13 @@ export interface Dance {
   track: ReturnType<typeof timeline>
   pace: Pace
   beat: number
+  firstBeat: number
   moved: number
   seconds: number
   required: number
   focus: number
   noteUntil: number
-  jump: { pose: Pose; beat: number } | null
+  jump: { pose: Pose; view: number; near: number; beat: number } | null
 }
 
 function trackOf(routine: Routine, sit: boolean, care: boolean) {
@@ -28,14 +29,23 @@ export function changeSeat(dance: Dance, sit: boolean, care: boolean): Dance {
   return { ...dance, track: trackOf(dance.routine, sit, care) }
 }
 
-export function begin(routine: Routine, sit: boolean, care: boolean, pace: Pace): Dance {
+export function begin(
+  routine: Routine,
+  sit: boolean,
+  care: boolean,
+  pace: Pace,
+  move: string | undefined,
+): Dance {
+  const track = trackOf(routine, sit, care)
+  const firstBeat = track.starts[routine.moves.findIndex((m) => m.id === move)] ?? 0
   const required = routine.moves.reduce((sum, m) => sum + m.beats * m.cycles, 0) / 2
   return {
     at: 'play',
     routine,
-    track: trackOf(routine, sit, care),
+    track,
+    firstBeat,
     pace: care ? 'slow' : pace,
-    beat: -countIn,
+    beat: firstBeat - countIn,
     moved: 0,
     seconds: 0,
     required,
@@ -50,15 +60,18 @@ export function tempo(dance: Dance) {
 }
 
 export function current(dance: Dance) {
-  return dance.track.at(dance.beat)
-}
-
-export function body(dance: Dance, pose: Pose) {
-  const { jump, beat } = dance
-  if (beat < 0) return blend(stand, pose, Math.max(0, 1 + beat / 2))
-  if (!jump || beat >= jump.beat + 1) return pose
-  const t = beat - jump.beat
-  return blend(jump.pose, pose, t * t * (3 - 2 * t))
+  const { jump, beat, firstBeat } = dance
+  const frame = dance.track.at(Math.max(firstBeat, beat))
+  if (beat < firstBeat) {
+    frame.pose = blend(stand, frame.pose, Math.max(0, 1 + (beat - firstBeat) / 2))
+  } else if (jump && beat < jump.beat + 1) {
+    const t = beat - jump.beat
+    const weight = t * t * (3 - 2 * t)
+    frame.pose = blend(jump.pose, frame.pose, weight)
+    frame.view = jump.view + (frame.view - jump.view) * weight
+    frame.near = jump.near + (frame.near - jump.near) * weight
+  }
+  return frame
 }
 
 export function seek(dance: Dance, step: number): Dance {
@@ -66,7 +79,8 @@ export function seek(dance: Dance, step: number): Dance {
   const start = dance.track.starts[Math.max(0, frame.index + step)]
   if (start === undefined) return dance
   const beat = start
-  return { ...dance, beat, focus: -1, jump: { pose: body(dance, frame.pose), beat } }
+  const { pose, view, near } = frame
+  return { ...dance, beat, firstBeat: 0, focus: -1, jump: { pose, view, near, beat } }
 }
 
 export function advance(dance: Dance, clock: number): Dance {
@@ -74,7 +88,7 @@ export function advance(dance: Dance, clock: number): Dance {
   if (dance.focus >= 0 || !(beat > dance.beat)) return dance
   // Intersect with movement spans so seeking, rests and the count-in earn no credit.
   let delta = 0
-  const from = dance.beat
+  const from = Math.max(dance.firstBeat, dance.beat)
   const to = beat
   for (const [i, start] of dance.track.starts.entries()) {
     if (start >= to) break

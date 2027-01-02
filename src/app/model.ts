@@ -1,4 +1,4 @@
-import type { Pose, RoutineId } from '../core/types.ts'
+import type { Move, Pose, RoutineId } from '../core/types.ts'
 import type { StopId } from './programmes.ts'
 
 export type { StopId }
@@ -30,8 +30,9 @@ export interface Menu {
 export interface Stop {
   id: StopId
   name: string
-  start: string
-  pose: Pose
+  move: Move | null
+  beat: number
+  seated: boolean
 }
 
 /** How far a film or a routine has come. The view draws it the same way for both. */
@@ -47,6 +48,8 @@ export interface Progress {
 export interface SquareModel extends Look {
   at: 'square'
   stops: readonly Stop[]
+  center: number
+  start: string
   /** Index of the person in the middle. Fractional while walking. The square is a ring. */
   position: number
   menu: Menu

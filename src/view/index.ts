@@ -1,6 +1,9 @@
 import './view.css'
-import type { Model, StopId, Tap, View } from '../app/model.ts'
+import type { Model, Stop, StopId, Tap, View } from '../app/model.ts'
 import { joints, project, solve } from '../core/body.ts'
+import { poseBuffer, stand } from '../core/pose.ts'
+import { sampleMove } from '../core/sample.ts'
+import { seat } from '../core/seat.ts'
 import type { Pose } from '../core/types.ts'
 import { type Beat, type BeatLook, createBeat } from './beat.ts'
 import { bloomSeconds, covered, type Picture, paint } from './cloth.ts'
@@ -91,6 +94,14 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   const vine = createVine(stageNode)
   const beat: Beat = createBeat()
   const pace = createPace()
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const standingPose = poseBuffer(),
+    sittingPose = poseBuffer()
+  function squarePose(stop: Stop) {
+    if (!stop.move) return stand
+    const raw = sampleMove(stop.move, stop.beat, standingPose)
+    return stop.seated ? seat(raw, sittingPose) : raw
+  }
 
   // Size of the screen: units wide and high, pixels per unit on the page and in the canvases.
   let stale = true,
@@ -281,7 +292,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
         spot(made, index - position, at)
         const x = at.x + side * (1 - stage.crowd) * width * 0.7
         const detail = Math.abs(index - position) < 1 ? stage.scale : made.row.scale
-        figure(crowd, stop.id, stop.pose, 0, x, at.y, at.scale, quick, detail, now + index * 700)
+        figure(crowd, stop.id, squarePose(stop), 0, x, at.y, at.scale, quick, detail, now + index * 700)
         keep(crowdWas)
       }
     }
@@ -372,8 +383,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
   function speak(model: Model) {
     const square = model.at === 'square',
       play = model.at === 'play'
-    const n = square ? model.stops.length : 1
-    const middle = square ? model.stops[((Math.round(model.position) % n) + n) % n] : null
+    const middle = square ? model.stops[model.center] : null
     words.write('title', middle ? middle.name : play ? model.move : 'title' in model ? model.title : null)
     words.write('cue', play ? model.cue : model.at === 'done' ? model.detail : null)
     words.write('say', model.at === 'talk' ? model.say : null)
@@ -384,7 +394,7 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
         : null
     words.write('label', play && model.next ? model.next.label : place)
     words.write('note', play || model.at === 'cinema' ? model.note : null)
-    words.write('start', middle?.start ?? null)
+    words.write('start', square ? model.start : null)
     words.write('days', square ? model.daysText : null)
     words.write('count', play ? String(model.count) : null)
     words.write('source', model.at === 'talk' ? model.source : null)
@@ -395,7 +405,9 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
 
   function render(model: Model, now: number) {
     frame++
-    if (pace.tick(now) && !stale) {
+    const still = reduced.matches
+    if (still && model.at === 'square') model = { ...model, position: model.center }
+    if ((model.at !== 'cinema' || model.page !== 'playing') && pace.tick(now) && !stale) {
       quick = Math.min(fine, 2560 / Math.max(width, height)) * pace.quality
       resizeQuick()
     }
@@ -433,13 +445,13 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
       petalKey = ''
     }
     vat = wanted
-    if (under && now - dyeStart >= dyeTime) {
+    if (under && (still || now - dyeStart >= dyeTime)) {
       under = null
       painted = ''
     }
 
-    const t = ramp(0, walkTime, now - moveStart)
-    const moving = now - moveStart < walkTime
+    const t = still ? 1 : ramp(0, walkTime, now - moveStart)
+    const moving = !still && now - moveStart < walkTime
     for (const key of keys) stage[key] = mix(from[key], made.stage[key], t)
 
     if (model.at === 'cinema' && model.cover && moving) {
@@ -461,7 +473,8 @@ export function createView(root: HTMLElement, tap: (tap: Tap) => void): View {
         middle = Math.round(position)
       const walking = position !== middle
       if (walking || moving || frame % 2 || crowdAt !== position) neighbours(model, now)
-      pose = stops[((middle % n) + n) % n]?.pose ?? null
+      const stop = stops[((middle % n) + n) % n]
+      pose = stop ? squarePose(stop) : null
       yaw = 0
       const d = middle - position
       spot(made, d, at)

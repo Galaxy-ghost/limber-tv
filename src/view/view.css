@@ -46,7 +46,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: transform 0.24s ease-out;
+  transition: transform 0.12s ease-out;
 }
 
 .view [data-on="stop"] {
@@ -63,11 +63,11 @@
 
 .view [data-word="start"] {
   transform-origin: 0 50%;
-  transition: transform 0.24s ease-out;
+  transition: transform 0.12s ease-out;
 }
 
 .view-cursor {
-  transition: transform 0.24s ease-out;
+  transition: transform 0.12s ease-out;
 }
 
 .view-cursor canvas {
@@ -95,26 +95,16 @@
   }
 }
 
-@keyframes view-in-a {
-  from {
-    opacity: 0;
-    transform: translateY(0.18em);
-  }
-}
-
-@keyframes view-in-b {
-  from {
-    opacity: 0;
-    transform: translateY(0.18em);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .view * {
-    /* biome-ignore lint/complexity/noImportantStyles: it must win over the animation set on each word. */
-    animation: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: as above. */
-    transition: none !important;
+  .view-cursor canvas {
+    animation: none;
+  }
+
+  .view [data-on="choice"],
+  .view [data-word="start"],
+  .view .view-cursor,
+  .view .view-vine {
+    transition: none;
   }
 }
 

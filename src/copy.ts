@@ -26,6 +26,8 @@ export interface UiCopy {
   rest: string
   resume: string
   again: string
+  fromStart: string
+  continueSet: string
   home: string
   slow: string
   normal: string
@@ -78,6 +80,8 @@ export const copy: Copy = {
     rest: '歇一歇',
     resume: '继续',
     again: '再来一次',
+    fromStart: '从头练',
+    continueSet: '继续第 {n} 节',
     home: '回广场',
     slow: '慢慢来',
     normal: '不快不慢',

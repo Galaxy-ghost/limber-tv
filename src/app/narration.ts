@@ -1,8 +1,8 @@
 import { copy } from '../copy.ts'
 import type { Answer } from './companion.ts'
 import { cue } from './dance.ts'
-import { actions, focus, here, type State } from './machine.ts'
-import { programmeId, title } from './programmes.ts'
+import { actions, chosen, focus, here, type State } from './machine.ts'
+import { type Programme, programmeId, title } from './programmes.ts'
 
 /** A clip, words for the TV's own voice, or a clip with the words to fall back on. */
 export interface Line {
@@ -50,6 +50,16 @@ function remark(before: State | null, state: State): Line | Line[] | null {
       return records.care ? [clip('ui-offline'), clip('ui-talk')] : clip('ui-offline')
     }
   }
+  if (screen.at === 'square' && previous?.at === 'square' && before) {
+    if (records.care !== before.records.care) {
+      const mode = records.care ? 'care' : 'careOff'
+      return clip(`ui-${mode}`, copy.ui[mode])
+    }
+    if (records.care && records.seated !== before.records.seated) {
+      const mode = screen.option === 'stand' ? 'sit' : 'stand'
+      return clip(`ui-${mode}`, copy.ui[mode])
+    }
+  }
   if (!records.care) {
     if (screen.at === 'done' && previous?.at !== 'done')
       return clip(screen.rest ? 'ui-enough' : `ui-done-${1 + (records.flowers.length % 4)}`)
@@ -62,25 +72,37 @@ function remark(before: State | null, state: State): Line | Line[] | null {
     here(before).id === here(state).id &&
     focus(before) === index &&
     before.records.care &&
-    actions(before)[index] === actions(state)[index]
+    actions(before)[index] === actions(state)[index] &&
+    (screen.at !== 'square' || index !== -1 || programmeId(chosen(before)) === programmeId(chosen(state)))
   )
     return null
+  function announce(item: Programme) {
+    const text = title(item)
+    if (item.kind === 'film' && (item.film.voice || !item.film.cover)) return { text, url: item.film.voice }
+    return clip(programmeId(item), text)
+  }
   if (screen.at === 'square' && index === -1) {
     const { id, name, set } = here(state)
-    return clip(set ? `r-${id}` : `ui-${id}`, name)
+    const category = clip(set ? `r-${id}` : `ui-${id}`, name)
+    const item = chosen(state)
+    if (item.kind === 'set')
+      return records.moves[item.routine.id] ? [category, clip('ui-resume', copy.ui.resume)] : category
+    if (before && previous?.at === 'square' && here(before).id === id && focus(before) === -1)
+      return announce(item)
+    return [category, announce(item)]
   }
   if (screen.at === 'list') {
     const item = here(state).items[index]
     if (!item) return null
-    const text = title(item)
-    if (item.kind === 'film' && (item.film.voice || !item.film.cover)) return { text, url: item.film.voice }
-    return clip(programmeId(item), text)
+    const name = announce(item)
+    return screen.failed ? [{ text: copy.ui.unavailable }, name] : name
   }
   if (screen.at === 'talk' && screen.answer && screen.answer !== 'waiting') {
     const choice = screen.answer.choices[index]
     return choice ? aloud(choice) : null
   }
   const action = actions(state)[index]
+  if (action === 'fromStart') return clip('ui-again', copy.ui.fromStart)
   return action ? clip(`ui-${action}`, copy.ui[action]) : null
 }
 
