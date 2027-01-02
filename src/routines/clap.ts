@@ -102,6 +102,7 @@ function palms(beat: number) {
 
 const palmClap: Move = {
   id: 'palm-clap',
+  joinBeats: { body: 1 },
   beats: 8,
   cycles: 8,
   alternate: false,

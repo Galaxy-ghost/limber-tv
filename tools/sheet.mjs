@@ -99,14 +99,13 @@ function check(move, start, end, sample, phase) {
       if (leg > legLength + 0.00001 || p.legs[s].up < 0)
         report(beat, `${s} foot unreachable`, `${leg.toFixed(4)} m`)
       if (insideTrunk(l.hand, b)) report(beat, `${s} hand inside trunk`, '')
-      if (
-        prev &&
-        p.legs[s].up === 0 &&
-        prev.pose.legs[s].up === 0 &&
-        Math.hypot(p.legs[s].to[0] - prev.pose.legs[s].to[0], p.legs[s].to[1] - prev.pose.legs[s].to[1]) >
-          1e-7
-      )
-        report(beat, `${s} planted foot slides`, '')
+      if (prev)
+        for (const part of ['heel', 'toe']) {
+          const a = prev.body[s][part]
+          const b = l[part]
+          if (a.y <= a.r + 1e-7 && b.y <= b.r + 1e-7 && Math.hypot(b.x - a.x, b.z - a.z) > 1e-6)
+            report(beat, `${s}.${part} slides on the floor`, '')
+        }
     }
     const all = points(b)
     if (prev) {
@@ -115,7 +114,7 @@ function check(move, start, end, sample, phase) {
         if (!Number.isFinite(speed) || speed > fastest) report(beat, `${k} speed`, `${speed.toFixed(2)} m/s`)
       }
     }
-    prev = { pose: p, body: b, points: all, beat }
+    prev = { body: b, points: all, beat }
   }
   for (const beat of [start, end]) {
     const left = sample(beat - 1e-6),
@@ -133,7 +132,7 @@ for (const move of moves) {
   check(move, 0, move.beats, sample, 'cycle')
   if (move.alternate) check(move, move.beats, move.beats * 2, sample, 'mirrored')
 }
-for (const rest of [0, 4]) {
+for (const rest of [0, 8]) {
   const track = timeline(routine, rest)
   for (const [i, move] of routine.moves.entries()) {
     if (!moves.includes(move) || i === routine.moves.length - 1) continue

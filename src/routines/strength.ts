@@ -94,7 +94,7 @@ const curl: Move = {
   view: 32,
   near: true,
   keys: curlKeys(curlStart),
-  seated: curlKeys(pose(ready, { arms: both(grip([0.335, -0.9, 0.22], 21, inward)) })),
+  seated: curlKeys(pose(ready, { arms: both(grip([0.315, -0.88, 0.3], 21, inward)) })),
 }
 
 const squat = pose(ready, {

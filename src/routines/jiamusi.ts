@@ -68,7 +68,7 @@ const low = pose(stand, {
   head: [0, 0, -30],
 })
 const bow = pose(stand, {
-  arms: { L: open([-0.055, 0, 0.22], floor, inward), R: open(outward, floor) },
+  arms: { L: open([-0.055, 0, 0.22], floor, inward), R: open(outward, [0, -0.8, 0.6]) },
   head: [0, 0, -50],
 })
 const startSweep = pose(stand, {
@@ -179,6 +179,7 @@ const kicks: Move = {
     key(3.7, tips, support, 'settle'),
   ]),
   view: 36,
+  joinBeats: { feet: 0.3 },
 }
 
 const waist = both({ ...open([0.02, -0.5, 0.11], [-0.63, 0, -0.77], [-0.73, -0.29, 0.61]), elbow: 80 })

@@ -98,6 +98,7 @@ export interface Move {
   view?: number
   /** The work is in the neck, shoulders or hands, so the coach is shown from the hips up and larger. */
   near?: boolean
+  joinBeats?: { body?: number; feet?: number }
   keys: readonly Key[]
   /** Keys for a seated body, where the hands of the standing ones would miss the level thighs. */
   seated?: readonly Key[]

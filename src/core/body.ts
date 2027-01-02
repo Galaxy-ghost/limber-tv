@@ -1,4 +1,4 @@
-import type { Arm, Hand, Pose, Reach, Side } from './types.ts'
+import type { Arm, Hand, Leg, Pose, Reach, Side } from './types.ts'
 
 export interface Point {
   x: number
@@ -55,6 +55,8 @@ export interface Camera {
 export const hipHeight = 0.937
 export const armLength = 0.64
 export const legLength = 0.875
+export const toeLength = 0.165
+const heelLength = 0.055
 const degrees = Math.PI / 180
 const world = joints(),
   screen = joints()
@@ -190,6 +192,18 @@ function solveArm(body: Joints, p: Pose, side: Side, sign: number) {
   solveHand(l, p.arms[side], sign)
 }
 
+function pivot(sine: number) {
+  return (sine > 0 ? toeLength : -heelLength) * sine
+}
+
+export function floorRise(pitch: number) {
+  return pitch ? pivot(Math.sin(pitch * degrees)) : 0
+}
+
+export function clearance(leg: Leg) {
+  return Math.max(0, leg.up - floorRise(leg.pitch))
+}
+
 function solveLeg(body: Joints, p: Pose, side: Side, sign: number) {
   const l = body[side]
   const { to, up, turn, pitch } = p.legs[side]
@@ -198,14 +212,14 @@ function solveLeg(body: Joints, p: Pose, side: Side, sign: number) {
     dz = Math.cos(turn * degrees)
   const s = Math.sin(pitch * degrees),
     c = Math.cos(pitch * degrees)
-  const h = Math.max(up, 0.165 * s, -0.055 * s)
+  const h = Math.max(up, pivot(s))
   // Roll around the contacting toe or heel, keeping that point anchored on the floor.
-  const roll = (s > 0 ? 0.165 : -0.055) * (1 - c)
+  const roll = (s > 0 ? toeLength : -heelLength) * (1 - c)
   const x = sign * (0.1 + to[0]) + roll * dx,
     z = to[1] + roll * dz
   set(l.ankle, x, 0.075 + h, z)
-  set(l.heel, x - 0.055 * c * dx, 0.047 + h + 0.055 * s, z - 0.055 * c * dz)
-  set(l.toe, x + 0.165 * c * dx, 0.045 + h - 0.165 * s, z + 0.165 * c * dz)
+  set(l.heel, x - heelLength * c * dx, 0.047 + h + heelLength * s, z - heelLength * c * dz)
+  set(l.toe, x + toeLength * c * dx, 0.045 + h - toeLength * s, z + toeLength * c * dz)
   hinge(l.knee, l.hip, l.ankle, legLength, dx + front.x, 0, dz + front.z)
 }
 

@@ -1,3 +1,4 @@
+import { clearance, floorRise } from './body.ts'
 import type { Arm, Leg, Pose, Reach, Side } from './types.ts'
 
 const relaxed: Arm = { to: [0.21, -0.96, 0.09], elbow: 12, hand: 'open' }
@@ -195,8 +196,12 @@ export function blend(a: Pose, b: Pose, t: number, out = poseBuffer(), curve = s
       bl = b.legs[s],
       ql = q.legs[s]
     const leg = out.legs[s]
-    leg.up = value(pl.up, al.up, bl.up, ql.up, f, u, v)
     leg.pitch = value(pl.pitch, al.pitch, bl.pitch, ql.pitch, f, u, v)
+    leg.up = value(pl.up, al.up, bl.up, ql.up, f, u, v)
+    if (al.pitch || bl.pitch) {
+      const lift = value(clearance(pl), clearance(al), clearance(bl), clearance(ql), f, u, v)
+      leg.up = Math.max(leg.up, floorRise(leg.pitch) + lift)
+    }
     leg.turn = value(pl.turn, al.turn, bl.turn, ql.turn, f, u, v)
     for (const i of xy) leg.to[i] = value(pl.to[i], al.to[i], bl.to[i], ql.to[i], f, u, v)
   }

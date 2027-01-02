@@ -1,4 +1,4 @@
-import { hipHeight, legLength } from './body.ts'
+import { clearance, floorRise, hipHeight, legLength, toeLength } from './body.ts'
 import { poseBuffer } from './pose.ts'
 import type { Pose, Routine } from './types.ts'
 
@@ -34,11 +34,11 @@ export function seat(p: Pose, out = poseBuffer()) {
     const leg = out.legs[s],
       source = p.legs[s]
     leg.to[0] = 0.025 + 0.09 * Math.tanh(source.to[0] * 4)
-    leg.up = 0.3 * Math.tanh(source.up * 3)
-    const drop = hip - ankle - leg.up
     leg.pitch = source.pitch * 0.4
+    leg.up = floorRise(leg.pitch) + 0.3 * Math.tanh(clearance(source) * 3)
+    const drop = hip - ankle - leg.up
     // solveLeg pushes the ankle ahead as the toes point down, so a pointed foot reaches less far.
-    const pointed = 0.165 * (1 - Math.cos((Math.max(0, leg.pitch) * Math.PI) / 180))
+    const pointed = toeLength * (1 - Math.cos((Math.max(0, leg.pitch) * Math.PI) / 180))
     const straight = Math.sqrt(0.98 * legLength * legLength - drop * drop - leg.to[0] * leg.to[0]) - pointed
     const front = source.to[1]
     // A kick straightens the knee ahead of the chair; a step back only tucks the foot under.

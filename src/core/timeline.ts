@@ -1,3 +1,4 @@
+import { clearance, floorRise, toeLength } from './body.ts'
 import { blend, type PoseBuffer, poseBuffer, stand } from './pose.ts'
 import { sampleMove } from './sample.ts'
 import type { Move, Pose, Routine, Side } from './types.ts'
@@ -6,7 +7,7 @@ function smooth(t: number) {
   return t * t * (3 - 2 * t)
 }
 
-function step(a: Pose, b: Pose, side: Side, t: number, out: PoseBuffer) {
+function step(a: Pose, b: Pose, side: Side, t: number, out: PoseBuffer, liftAt: number) {
   const start = a.legs[side],
     end = b.legs[side],
     leg = out.legs[side]
@@ -17,26 +18,23 @@ function step(a: Pose, b: Pose, side: Side, t: number, out: PoseBuffer) {
   leg.to[1] = start.to[1] + z * f
   leg.pitch = start.pitch + (end.pitch - start.pitch) * f
   leg.turn = start.turn + (end.turn - start.turn) * f
-  const lift = Math.min(0.055, Math.sqrt(x * x + z * z) * 0.45)
-  leg.up = start.up + (end.up - start.up) * f + lift * 16 * t * t * (1 - t) * (1 - t)
+  const lift = Math.min(0.055, Math.hypot(x, z, (toeLength * (end.turn - start.turn) * Math.PI) / 180) * 0.45)
+  leg.up =
+    floorRise(leg.pitch) +
+    clearance(start) * (1 - f) +
+    clearance(end) * smooth(liftAt) +
+    lift * 16 * t * t * (1 - t) * (1 - t)
 }
 
-/** Feet leave `a` one after the other while arms and trunk finish the phrase in `moving` and turn toward `b`. */
-function transition(moving: Pose, a: Pose, b: Pose, t: number, out: PoseBuffer) {
-  blend(moving, b, smooth(t), out)
-  // Put the airborne foot down before lifting the other one.
+function moveFeet(a: Pose, b: Pose, t: number, out: PoseBuffer) {
   const leftFirst = a.legs.L.up > 0 || (a.legs.R.up === 0 && b.legs.L.up === 0)
-  const first = Math.min(1, 2 * t),
-    second = Math.max(0, 2 * t - 1)
-  step(a, b, 'L', leftFirst ? first : second, out)
-  step(a, b, 'R', leftFirst ? second : first, out)
   const landing = leftFirst ? 'L' : 'R'
-  if (b.legs[landing].up > 0) {
-    const foot = out.legs[landing]
-    foot.up = a.legs[landing].up * (1 - smooth(first)) + b.legs[landing].up * smooth(Math.max(0, 4 * t - 3))
-    step(a, b, leftFirst ? 'R' : 'L', Math.min(1, second * 2), out)
-  }
-  return out
+  const liftsAgain = clearance(b.legs[landing]) > 0
+  const first = Math.min(1, 2 * t)
+  const second = Math.min(1, Math.max(0, 2 * t - 1) * (liftsAgain ? 2 : 1))
+  const takeoff = liftsAgain ? Math.max(0, 4 * t - 3) : first
+  step(a, b, landing, first, out, takeoff)
+  step(a, b, leftFirst ? 'R' : 'L', second, out, second)
 }
 
 /** Whether an arm that keeps moving never points straight away from where it has to go next. */
@@ -67,7 +65,9 @@ export function timeline(routine: Pick<Routine, 'moves' | 'bpm'>, restBeats = 0)
     const next: Move | undefined = routine.moves[index + 1]
     const end = start + length
     totalBeats = end + (next ? rest : 0)
-    const exit = Math.max(start, end - bridge)
+    const turn = Math.max(start, end - bridge)
+    const exit = move.joinBeats?.body ? end - move.joinBeats.body : turn
+    const plant = move.joinBeats?.feet ? end - move.joinBeats.feet : exit
     const entryPose = next ? sampleMove(next, 0) : stand
     const first = move.keys[0]
     const joinsDirectly =
@@ -81,7 +81,10 @@ export function timeline(routine: Pick<Routine, 'moves' | 'bpm'>, restBeats = 0)
       next,
       start,
       end,
+      turn,
       exit,
+      plant,
+      landing: plant === exit ? null : sampleMove(move, plant - start),
       exitPose: sampleMove(move, exit - start),
       entryPose,
       flowing: flows(move, exit - start, length, rest ? stand : entryPose),
@@ -105,20 +108,35 @@ export function timeline(routine: Pick<Routine, 'moves' | 'bpm'>, restBeats = 0)
     const beatInCycle = resting ? 0 : local - cycle * move.beats
     const beatsUntilNext = next ? end + rest - time : end - time
     if (resting) {
-      transition(stand, stand, entryPose, Math.max(0, 1 - beatsUntilNext / Math.min(2, rest)), out)
+      const t = Math.max(0, 1 - beatsUntilNext / Math.min(2, rest))
+      blend(stand, entryPose, smooth(t), out)
+      moveFeet(stand, entryPose, t, out)
     } else if (next && !span.joinsDirectly && time >= exit) {
       const t = (time - exit) / (end - exit)
-      const moving = span.flowing ? sampleMove(move, local, phrase) : exitPose
-      transition(moving, exitPose, rest ? stand : entryPose, t, out)
+      const moving = span.flowing || span.landing ? sampleMove(move, local, phrase) : exitPose
+      const goal = rest ? stand : entryPose
+      blend(span.flowing ? moving : exitPose, goal, smooth(t), out)
+      const weight = Math.max(0, (time - span.plant) / (end - span.plant))
+      if (span.landing) {
+        const f = smooth(weight)
+        out.rise = moving.rise + (goal.rise - moving.rise) * f
+        for (const axis of [0, 1] as const)
+          out.shift[axis] = moving.shift[axis] + (goal.shift[axis] - moving.shift[axis]) * f
+      }
+      moveFeet(time < span.plant ? moving : (span.landing ?? exitPose), goal, weight, out)
     } else {
       sampleMove(move, local, out)
     }
     const count = 1 + (Math.floor(resting ? time - end : local) % 8)
-    const turned = next ? smooth(Math.max(0, Math.min(1, (time - exit) / (end - exit)))) : 0
+    const turned = next ? smooth(Math.max(0, Math.min(1, (time - span.turn) / (end - span.turn)))) : 0
     const from = move.view ?? 0
     const view = from + ((next?.view ?? 0) - from) * turned
     const near = Number(!!move.near) * (1 - turned) + Number(!!next?.near) * turned
     return { index, move, cycle, beatInCycle, count, next, beatsUntilNext, resting, view, near, pose: out }
   }
-  return { totalBeats, starts: spans.map((span) => span.start), at }
+  function resumeMove(beat: number) {
+    const span = spans.find((item) => item.end > beat)
+    return span?.index ? span.move.id : undefined
+  }
+  return { totalBeats, starts: spans.map((span) => span.start), at, resumeMove }
 }
